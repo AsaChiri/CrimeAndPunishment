@@ -1,0 +1,161 @@
+# Research — Vanilla crime system
+
+> As of 2026-11-23. **[D]** read in the decompiled code of 1.7.104, matched by Address Library ID. **[P]** name and address agree between the 1.6.1170 PDB (Nexus 59818) and
+> Address Library. **[E]** read in Skyrim.esm or Dragonborn.esm. **[C]** read in the source named. **[R]** reported elsewhere, not re-checked. IDs are for AE.
+
+Sources: CommonLibSSE-NG v16.11.1 · [SkyrimCoop notes](https://github.com/blockheads/SkyrimCoop/blob/HEAD/docs/re/systems/crime.md) ·
+[vanilla scripts](https://github.com/digital-apple/TESVScripts) · [UESP](https://en.uesp.net/wiki/Skyrim:Crime) · the game's data files.
+
+**1.6.1170 and 1.7.104.** The code was read in 1.7.104 and compared with 1.6.1170 by the function tables. Of 88,772 functions that both versions share, 97% have the same size. Every function
+listed in §2 and [03 §4](../design/03-engine-integration.md#4-hooks) that has a table entry has the same size and the same unwind data (prologue, saved registers, stack use).
+Equal size and unwind data make equal code very likely, but don't prove it.
+
+## 1. Data
+
+- Crime types: steal 0, pickpocket 1, trespass 2, attack 3, murder 4, escape 5, werewolf 6. Attack and murder are violent **[D]**.
+- `TESFaction`: crime values, jail marker, evidence and belongings chests, jail outfit, crime group **[C]**.
+- `PlayerCharacter`: crime gold map with infamy, prison faction, sentence, flags for escaping and going to jail **[C]**.
+
+`Crime`, from its constructor (42502) and users **[D]**:
+
+| Offset | Member | Offset | Member |
+| --- | --- | --- | --- |
+| 00 | number of witnesses ever | 48 | running number |
+| 04 | type | 4C | flag, read for trespass |
+| 08 | victim or target handle | 50, 54 | date; timer value when it happened |
+| 0C | criminal handle | 58 | **amount; 0 means not reported yet** |
+| 10 | reported after a warning | 60 | crime faction |
+| 18, 20 | item, count | 68 | final: no longer withdrawn |
+| 28 | witness handles | 6A | comments made |
+| 40 | owner | 6C | lock |
+
+The amount is written by 37679 and, for an owner who isn't found, by the trespass alarm 37427. It is read by 37554, 39631 (reports only while it is 0), 41363 and 42509.
+
+## 2. Functions
+
+| Function | AE | |
+| --- | --- | --- |
+| `SetCrimeGoldValue`, `ModCrimeGoldValue`, `RemoveCrimeGoldValue` | 40638, 40639, 40640 | [P] |
+| `GetCrimeGoldValue`, violent, non-violent | 40641, 40642, 40643 | [P] |
+| `ClearAllCrimeGold(faction)` | 40653 | [P] |
+| `GoToPrison(faction, removeInventory, realJail)` | 40655 | [P] |
+| `ServePrisonTime` | 40657 | [P] |
+| `PayFine(faction, goToJail, removeStolenItems)` | 40659 | [P] |
+| `SetEscaping(flag, escaped)` | 40660 | [P] |
+| jail release; clear prison (`Game.ClearPrison`) | 40661; 40709 | [D] |
+| confiscate | 16120 | [D] |
+| `StealAlarm`, pickpocket, assault, murder, trespass, werewolf alarms | 37422, 37423, 37425–37428 | [P] for 37422, else [C] |
+| `ReportCrimeAddBounty`; amount of a crime | 37679; 37680 | [D] |
+| `AlertCrimeResponders` | 39695 | [D] |
+| `StartAlarm`; end an alarm | 37554; 37474 | [D] |
+| `ConfrontAlarmTarget`; `SetDialogueWithPlayer` | 40076; 37200 | [D] |
+| arrest on sight | 39748 | [D] |
+| attack on sight (`Actor::AttackPlayerOnSight`) | 37566 | [D] |
+| faction hostile now; faction is enemy; set enemy | 37429; 24504; 24505 | [D] |
+| withdraw crimes; is a crime withdrawn? | 41363; 42509 | [D] |
+| `SetPlayerIsResistingArrestFromMyFaction` | 37430 | [D] |
+| bounty event: source, send; jail escape event: source, send | 41061, 41036; 41065, 41040 | [D] |
+| `BGSStoryEventManager::AddEvent`; escape event constructor | 32359; 32311 | [C]; [D] |
+
+37474 differs by 6 bytes between the two versions; CnP doesn't hook it.
+
+## 3. From crime to arrest
+
+1. An alarm function finds the owner or witnesses. Detection results up to 2 seconds old count. **[C]**
+2. The first two noticed thefts only lead to a warning. Unnoticed theft only adds to the unwitnessed stolen value. **[C]**
+3. A witnessed crime goes through 37679, which fills in the record, adds crime gold, shows the HUD line and, for violent crimes, makes the faction an enemy. Theft, pickpocket,
+   assault, murder, trespass and werewolf all do; so do a kept item after a warning (37474) and a late witness (39631). `SetEscaping` adds its own bounty. **[D]**
+4. Guards are alerted, or decide when they see the player: **[D]**
+
+| Decision | Function | Rule |
+| --- | --- | --- |
+| responding to a crime | 39695 | guards within 4000 units in the same crime faction, and others willing to: combat if the player is resisting for that crime, otherwise an alarm. No bounty read |
+| arrest on sight | 39748 | not in jail, faction not hostile, and: the faction is an enemy with any bounty, or non-violent gold above 1000, or violent above 999 |
+| attack on sight | 37566 | angry; a guard with violent gold above 2999 (the non-violent threshold is 0, which turns it off); for others, the faction is an enemy or the crimes they witnessed add up to 100 |
+| faction hostile | 37429 | the enemy flag is fresh and the player resisted within `fResistArrestTimer`, or is fighting a guard |
+| reaching the player | 40076 | any alarmed actor; see below |
+
+5. Reaching the player (40076): follows when further than 500 units, handles trespass, sends the Story Manager arrest event. Then: no bounty, the alarm ends; a sleeping player
+   is woken; hostile, attack; otherwise the greeting, `SetDialogueWithPlayer(true, true)`. If it succeeds, the enemy flag is cleared and combat stopped. If it fails, nothing
+   happens, and the next update tries again. Ending an alarm also ends a conversation with that actor. **[D]**
+6. A guard of another faction takes a crime over, moving the amount in the record (37554). **[D]**
+7. 42509 decides whether a crime is withdrawn: from 1 until `fKillWitnessesTimerSetting` (30, by its name a time) after it, if every witness is dead and none still has the crime
+   pending. 41363 then takes the amount off and shows a HUD line. After that time 42509 marks the record final and sends the Story Manager's crime gold event with the amount. **[D]**
+8. The assault and murder alarms also make the faction an enemy themselves. **[D]**
+
+**Who reads what [D].** The scan covers direct calls, virtual calls and field offsets; code that reaches the fields another way would be missed.
+
+| State | Readers |
+| --- | --- |
+| crime gold map | only the player's getters and setters, infamy getters, save and load |
+| crime gold | Papyrus, console and condition functions, dialogue text (35305), 39748, 37566, 40076, `PayFine`, `GoToPrison`, `ServePrisonTime` |
+| prison faction, sentence | jail and travel functions, `GetDaysInJail`, pickpocketing, lockpicking, 39748 |
+| on-sight thresholds | 39748 and 37566 only |
+| infamy | condition and Papyrus functions only, which the game's data and scripts don't use |
+| bounty event | `BountyToMiscStatHandler`, the bounty statistics. Sent by the setters of crime gold |
+| crime gold event | no quest in the game's data |
+
+## 4. The arrest conversation
+
+Quest `DialogueCrimeGuards` (267EB, priority 90, starts with the game) **[E]**. The only other record that names it is the quest MS02, for a function. Dragonborn has
+`DLC2DialogueCrimeGuards`, which its quest DLC2MQ04 starts again.
+
+| Topic | Conditions |
+| --- | --- |
+| forced greeting | alarmed, crime gold above 0. One case each for the guard ambush of MS01 and for TG00 |
+| blocking hello → "wanted" | not alarmed, crime gold above 0, not in jail; a day since the guard let it go, or crime gold above 100 |
+| pay | enough gold. Alarmed: `PlayerPayCrimeGold()`, which also moves the player to the jail; else `(true, false)` |
+| jail | per hold: `TGArrestedCheck()`, then `SendPlayerToJail()`. Winterhold keeps the inventory; the Reach calls `SetupCidhnaMine()` |
+| resist | `SetPlayerResistingArrest()` |
+| bribe | not trespassing, the bribe succeeds (`GetBribeSuccess`), guard not bribed yet; either a guild member below 999 violent and 1000 non-violent, or the Bribery perk, nothing violent and below 1000 |
+| persuade | not trespassing, nothing violent, guard not bribed yet; Speech 75 or an Amulet of Articulation |
+| influence | Thane's favor unused in that hold (`FavorJarlsMakeFriends`), crime gold below 2000: sets crime gold to 0, uses the favor |
+| guild payoff | Reach, Rift, Haafingar, Eastmarch, Whiterun, once unlocked: halves the bounty, pays without confiscation |
+| never mind | offered when not alarmed and crime gold 100 or less: the guard's `Variable03` is set to tomorrow |
+| chasing | lines for guards who pursue the player |
+
+- Bribing and persuading mark the guard as bribed and call `StopCombatAlarm()`. Crime gold stays.
+- `GetCrimeGold` is a condition on 41 dialogue lines, 9 Story Manager nodes and 1 quest; `GetAlarmed` on 20 lines.
+- **Other callers [C]:** `SendPlayerToJail` in MS02 and WIDeadBody01, `ClearPrison` in MS02, `SetCrimeGold(0)` in quests, `SetPlayerEnemy` in the vampire, werewolf and Dark
+  Brotherhood scripts. No vanilla script lowers a bounty partly, except the guild line; mods do. Mods also call `SendPlayerToJail` with `abRealJail` off to release the
+  player, and during jail to return them to the cell.
+
+**Starting and refreshing [D].** `TESNPC::Activate` (24715) tests sleep and combat, but not the alarm, before it starts a conversation. The list of lines is built
+again after each answer (35287, 35304), and each line's conditions are checked as it is added (35303).
+
+## 5. What the engine routines do [D]
+
+Effects on crime state are in bold.
+
+| Routine | Effects |
+| --- | --- |
+| confiscate | moves owned, non-quest items to a container |
+| `PayFine` | Story Manager event and statistic, takes gold without checking the player has it, **sets the prison faction**, can confiscate, **clears crime gold**, then queues the trip to the release marker or **clears enemy flag, sentence and prison faction**; stops combat and alarms |
+| `GoToPrison` | **sets the prison faction**, stops combat and alarms, dispels magic, Story Manager event and statistic. With a jail marker: **sentence** = clamp(gold / 100, 1, 7), optionally confiscates, stores belongings and dresses the player; queues the trip to the cell. With `realJail` off it **clears enemy flag, sentence, crime gold and prison faction** instead. During a paired animation the call is delayed |
+| `ServePrisonTime` | needs the prison faction. The first call opens the loading menu; the game's idle loop calls it again. Then: Story Manager event and statistic, autosave, passes the days, skill loss (one skill's progress per 10 gold), returns belongings, then the release: travel, stops combat, **clears enemy flag, sentence, crime gold and prison faction** |
+| `SetEscaping` | not escaped: only sets a flag. Escaped: **adds the escape bounty (non-violent)**, HUD line, Story Manager event, escape event and statistic, **enemy flag** if fighting a guard, **clears prison faction and sentence**. Nothing happens if the faction's escape value is 0. Mods start quests from its Story Manager event. Called by doors (trying, and passing through), lockpicking, 39651 and when alarms stop |
+| `Game.ClearPrison` | **clears enemy flag, sentence, crime gold and prison faction** |
+
+The queued trip goes to the cell if the sentence isn't 0, else to the release marker.
+
+**Jails [E]:** in Skyrim.esm the nine hold factions have a jail marker. Winterhold has no chests; the Reach has its own outfit. A few Dark Brotherhood contract factions have
+one too. The Imperial, Stormcloak, Orc and guild factions have none. Dragonborn.esm was not checked.
+
+## 6. Locations [E]
+
+- In Skyrim.esm 9 of 638 locations name a crime faction: the nine holds. Cities, towns and dungeons are inside them.
+- Of 11,187 exterior cells of Tamriel, 930 have a location, and 911 lead to a hold. Of 590 interiors, 548 do. Open wilderness mostly has none.
+- Solstheim's locations name no crime faction.
+
+## 7. Numbers
+
+| Setting | Default | Setting | Default |
+| --- | --- | --- | --- |
+| `iCrimeGoldAttack` | 40 | `iCrimeGoldEscape` | 100 |
+| `iCrimeGoldMurder` | 1000 | `fCrimeGoldSteal` | 0.5 |
+| `iCrimeGoldPickpocket` | 25 | `iCrimeGoldTrespass` | 5 |
+| `iCrimeGoldWerewolf` | 1000 **[E]** | `iCrimeGoldStealHorse` | 100 **[E]** |
+| `iCrimeDaysInPrisonMod` | 100 | `iCrimeMaxNumberofDaysinJail` | 7 |
+
+- Holds use the defaults; the Reach has escape 0.
+- A theft is value × count × the faction's multiplier, at least 1 gold when the multiplier isn't 0. A horse's value is `iCrimeGoldStealHorse`, so stealing one costs 50. **[D]**
