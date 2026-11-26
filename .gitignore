@@ -1,2 +1,5 @@
-local/
-build/
+/local/
+/build/
+/CMakeUserPresets.json
+/.vs/
+/.vscode/

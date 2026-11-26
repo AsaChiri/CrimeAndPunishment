@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Guard Dialogue Overhaul (NM:22075) | guard dialogue edits; none in the arrest quests (3.0) **[C]** | test T6 with it |
 | Crime Overhaul (NM:19647) | plugin and scripts | likely conflict |
-| No Crime Teleport RE (NM:71691), PlayerPayCrimeGold Tweak (NM:76493) | hook `PayFine` | incompatible; become settings |
+| No Crime Teleport RE (NM:71691), PlayerPayCrimeGold Tweak (NM:76493) | hook `PayFine` | incompatible; their features become parts of the law |
 | Zero Bounty Hostility Fix (NM:95989) | clears hostility at zero bounty | not needed; CnP decides hostility |
 | Crime Bounty Decay (NM:25457) | Papyrus, nightly | replaced by forgetting |
 | NARC Remade (NM:17946), Critters Ain't Snitches (NM:15134) | who reports crimes | unchanged; the engine detects |
