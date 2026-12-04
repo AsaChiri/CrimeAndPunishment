@@ -1,0 +1,141 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/CrimeAndPunishment/schemas/definitions.schema.json",
+  "title": "Crime and Punishment definitions",
+  "description": "Content the law can name by ID: crimes, encounters with their responses, punishments and presenters (docs/design/04 §3). Each ID is defined once, across all kinds and all mods.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "crimes": {
+      "description": "What can be reported",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/crime" }
+    },
+    "encounters": {
+      "description": "What happens when an NPC comes for the player",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/encounter" }
+    },
+    "punishments": {
+      "description": "What a sentence can impose",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/punishment" }
+    },
+    "presenters": {
+      "description": "Ways to hold custody and show sentencing",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/presenter" }
+    }
+  },
+  "definitions": {
+    "id": {
+      "description": "namespace:name; case is ignored",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$"
+    },
+    "name": {
+      "description": "A plain name: a tag, a field, a parameter",
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "text": {
+      "description": "Player-visible text, or a $KEY from a translation file",
+      "type": "string"
+    },
+    "handler": {
+      "description": "A quest, as Plugin.esp|0x800 or an editor ID; for a punishment, also a built-in handler: cnp:fine, cnp:confiscation or cnp:jail",
+      "type": "string",
+      "minLength": 1
+    },
+    "alias": {
+      "description": "The name of a reference alias on the handler's quest",
+      "type": "string",
+      "minLength": 1
+    },
+    "timeoutHours": {
+      "description": "Game hours",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "params": {
+      "description": "Parameters, each with its type. One that nothing sets has its type's empty value: 0, false, empty text or no form",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/name" },
+      "additionalProperties": { "enum": ["int", "float", "bool", "string", "form"] }
+    },
+    "crime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/definitions/text" },
+        "tags": {
+          "description": "Plain names the law matches it by, such as violent",
+          "type": "array",
+          "items": { "$ref": "#/definitions/name" },
+          "uniqueItems": true
+        },
+        "fields": { "$ref": "#/definitions/params", "description": "What a report of it carries, each with its type" }
+      }
+    },
+    "encounter": {
+      "description": "An encounter: its quest, its enforcer alias, its timeout and its responses",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handler", "alias", "timeoutHours"],
+      "properties": {
+        "title": { "$ref": "#/definitions/text" },
+        "handler": { "$ref": "#/definitions/handler" },
+        "alias": { "$ref": "#/definitions/alias", "description": "The enforcer alias, which CnP fills to begin an encounter" },
+        "timeoutHours": { "$ref": "#/definitions/timeoutHours", "description": "From its beginning; then CnP cancels it" },
+        "params": { "$ref": "#/definitions/params", "description": "Set by the enforcement rule that starts it" },
+        "responses": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/id" },
+          "additionalProperties": { "$ref": "#/definitions/response" }
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": { "$ref": "#/definitions/text" },
+        "description": { "$ref": "#/definitions/text" },
+        "params": { "$ref": "#/definitions/params", "description": "Set by the law" }
+      }
+    },
+    "punishment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handler"],
+      "properties": {
+        "title": { "$ref": "#/definitions/text" },
+        "handler": { "$ref": "#/definitions/handler" },
+        "params": { "$ref": "#/definitions/params" },
+        "requires": {
+          "description": "An expression: whether the punishment can be carried out now",
+          "type": "string",
+          "pattern": "^="
+        }
+      }
+    },
+    "presenter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handler", "timeoutHours"],
+      "properties": {
+        "title": { "$ref": "#/definitions/text" },
+        "handler": { "$ref": "#/definitions/handler" },
+        "alias": { "$ref": "#/definitions/alias", "description": "An enforcer alias, which CnP fills with the NPC the player submits to" },
+        "timeoutHours": { "$ref": "#/definitions/timeoutHours", "description": "From the beginning of custody; then CnP ends custody" },
+        "params": { "$ref": "#/definitions/params", "description": "Set by each jurisdiction that names it" }
+      }
+    }
+  }
+}

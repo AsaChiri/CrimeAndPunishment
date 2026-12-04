@@ -1,0 +1,410 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/CrimeAndPunishment/schemas/law.schema.json",
+  "title": "Crime and Punishment law",
+  "description": "The player's law, or a law file (docs/design/04 §4). The names it holds are resolved when it is compiled (04 §5.2).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "jurisdictions": {
+      "description": "Faction → code, enforcement rules, presenter, what it forgets and shares, territory (04 §4.2)",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/jurisdiction" }
+    },
+    "codes": {
+      "description": "Which statutes apply together (04 §4.2)",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/code" }
+    },
+    "statutes": {
+      "description": "Incident → charge, with punishments (04 §4.1)",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/statute" }
+    },
+    "enforcement": {
+      "description": "Named sets of enforcement rules: in which case, which NPCs start which encounter (04 §4.3)",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "$ref": "#/definitions/key" },
+        "additionalProperties": { "$ref": "#/definitions/rule" }
+      }
+    },
+    "encounters": {
+      "description": "Per encounter: which of its responses can be used, and when (04 §4.4)",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/encounter" }
+    },
+    "modifiers": {
+      "description": "What can change a sentence, and when it is available (04 §4.5)",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/modifier" }
+    },
+    "punishments": {
+      "description": "Per punishment: order, merging, conversions (04 §4.5)",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/punishment" }
+    }
+  },
+  "definitions": {
+    "id": {
+      "description": "namespace:name; case is ignored",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$"
+    },
+    "name": {
+      "description": "A plain name: a tag, a field, a parameter",
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "key": {
+      "description": "The key of an entry inside a top-level entry: a plain name or an ID",
+      "type": "string",
+      "pattern": "^([A-Za-z_][A-Za-z0-9_]*|[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+)$"
+    },
+    "ids": { "type": "array", "items": { "$ref": "#/definitions/id" }, "uniqueItems": true },
+    "names": { "type": "array", "items": { "$ref": "#/definitions/name" }, "uniqueItems": true },
+    "text": { "description": "Player-visible text, or a $KEY from a translation file", "type": "string" },
+    "form": { "description": "Plugin.esp|0x123, the form's ID within its plugin, or an editor ID", "type": "string", "minLength": 1 },
+    "expression": { "description": "An expression: text starting with =", "type": "string", "pattern": "^=" },
+    "conditions": {
+      "description": "Creation Kit conditions, all of which must hold: checked on the player with the enforcer, if any, as target",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "days": { "description": "Game days", "type": "number", "minimum": 0 },
+    "order": { "description": "Lower first", "type": "number" },
+    "term": {
+      "description": "A literal value, or an expression",
+      "type": ["number", "boolean", "string"]
+    },
+    "params": {
+      "description": "The values of a definition's params, by name",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/name" },
+      "additionalProperties": { "$ref": "#/definitions/term" }
+    },
+
+    "incidentMatch": {
+      "description": "The incidents it is about. Without it: every incident",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "crimes": { "$ref": "#/definitions/ids" },
+        "tags": { "$ref": "#/definitions/names" }
+      }
+    },
+    "chargeMatch": {
+      "description": "The charges it changes. Without it: all the charges",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "crimes": { "$ref": "#/definitions/ids" },
+        "tags": { "$ref": "#/definitions/names" },
+        "statutes": { "$ref": "#/definitions/ids" }
+      }
+    },
+    "ruleMatch": {
+      "description": "The charges (crimes, tags, statutes, punishments) and punishments due (due) it is about. Without it: every charge and punishment due",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "crimes": { "$ref": "#/definitions/ids" },
+        "tags": { "$ref": "#/definitions/names" },
+        "statutes": { "$ref": "#/definitions/ids" },
+        "punishments": { "$ref": "#/definitions/ids" },
+        "due": { "$ref": "#/definitions/ids" }
+      }
+    },
+
+    "statute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/definitions/text" },
+        "match": { "$ref": "#/definitions/incidentMatch" },
+        "when": { "$ref": "#/definitions/expression" },
+        "conditions": { "$ref": "#/definitions/conditions" },
+        "punishments": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": { "$ref": "#/definitions/statutePunishment" }
+        }
+      }
+    },
+    "statutePunishment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["punishment"],
+      "properties": {
+        "punishment": { "$ref": "#/definitions/id" },
+        "params": { "$ref": "#/definitions/params" },
+        "when": { "$ref": "#/definitions/expression" },
+        "conditions": { "$ref": "#/definitions/conditions" }
+      }
+    },
+
+    "code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statutes": {
+          "description": "Every statute the code applies, by ID",
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/id" },
+          "additionalProperties": { "$ref": "#/definitions/statutePatch" }
+        }
+      }
+    },
+    "statutePatch": {
+      "description": "{} applies the statute as it is; any other value is a JSON Merge Patch (RFC 7396) of the statute that applies in this code only, in which null removes a key",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "anyOf": [{ "$ref": "#/definitions/text" }, { "type": "null" }] },
+        "match": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "crimes": { "anyOf": [{ "$ref": "#/definitions/ids" }, { "type": "null" }] },
+                "tags": { "anyOf": [{ "$ref": "#/definitions/names" }, { "type": "null" }] }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "when": { "anyOf": [{ "$ref": "#/definitions/expression" }, { "type": "null" }] },
+        "conditions": { "anyOf": [{ "$ref": "#/definitions/conditions" }, { "type": "null" }] },
+        "punishments": {
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": { "$ref": "#/definitions/key" },
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "punishment": { "$ref": "#/definitions/id" },
+                      "params": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "propertyNames": { "$ref": "#/definitions/name" },
+                            "additionalProperties": { "anyOf": [{ "$ref": "#/definitions/term" }, { "type": "null" }] }
+                          },
+                          { "type": "null" }
+                        ]
+                      },
+                      "when": { "anyOf": [{ "$ref": "#/definitions/expression" }, { "type": "null" }] },
+                      "conditions": { "anyOf": [{ "$ref": "#/definitions/conditions" }, { "type": "null" }] }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              }
+            },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+
+    "jurisdiction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "presenter"],
+      "properties": {
+        "faction": { "$ref": "#/definitions/form", "description": "The crime faction behind it. Without it: every crime faction that no other jurisdiction names, each apart" },
+        "code": { "$ref": "#/definitions/id" },
+        "enforcement": { "$ref": "#/definitions/id", "description": "The set of enforcement rules it uses. Without it, no NPC comes for its charges" },
+        "presenter": { "$ref": "#/definitions/id" },
+        "presenterParams": { "$ref": "#/definitions/params", "description": "The values of its presenter's params" },
+        "forget": {
+          "description": "What it forgets: an incident that no entry matches is never forgotten",
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": { "$ref": "#/definitions/forget" }
+        },
+        "share": {
+          "description": "What it shares, with which jurisdictions",
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": { "$ref": "#/definitions/share" }
+        },
+        "territory": {
+          "description": "Its locations, and those inside them. Without it: the locations that name its faction",
+          "type": "array",
+          "items": { "$ref": "#/definitions/form" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "forget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["afterDays"],
+      "properties": {
+        "match": { "$ref": "#/definitions/incidentMatch" },
+        "afterDays": { "$ref": "#/definitions/days" },
+        "while": { "$ref": "#/definitions/expression", "description": "When the days count" }
+      }
+    },
+    "share": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["with"],
+      "properties": {
+        "match": { "$ref": "#/definitions/incidentMatch" },
+        "with": { "type": "array", "items": { "$ref": "#/definitions/id" }, "uniqueItems": true, "minItems": 1 },
+        "afterDays": { "$ref": "#/definitions/days", "description": "Without it: at once" },
+        "when": { "$ref": "#/definitions/expression" },
+        "conditions": { "$ref": "#/definitions/conditions" }
+      }
+    },
+
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order", "who", "encounter"],
+      "properties": {
+        "order": { "$ref": "#/definitions/order" },
+        "match": { "$ref": "#/definitions/ruleMatch" },
+        "when": { "$ref": "#/definitions/expression" },
+        "conditions": { "$ref": "#/definitions/conditions" },
+        "who": { "$ref": "#/definitions/who" },
+        "encounter": { "$ref": "#/definitions/id" },
+        "params": { "$ref": "#/definitions/params", "description": "The values of its encounter's params" }
+      }
+    },
+    "who": {
+      "description": "Which NPCs: an NPC must match all that are given. Conditions are checked on the NPC, with the player as target",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "faction": { "$ref": "#/definitions/form" },
+        "keyword": { "$ref": "#/definitions/form" },
+        "conditions": { "$ref": "#/definitions/conditions" }
+      }
+    },
+
+    "encounter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "responses": {
+          "description": "The responses that can be used: {} means always. One that isn't listed can't be used",
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/id" },
+          "additionalProperties": { "$ref": "#/definitions/response" }
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "when": { "$ref": "#/definitions/expression" },
+        "conditions": { "$ref": "#/definitions/conditions" },
+        "params": { "$ref": "#/definitions/params" }
+      }
+    },
+
+    "modifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": { "$ref": "#/definitions/text" },
+        "when": { "$ref": "#/definitions/expression" },
+        "conditions": { "$ref": "#/definitions/conditions" },
+        "match": { "$ref": "#/definitions/chargeMatch" },
+        "effects": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": { "$ref": "#/definitions/effect" }
+        }
+      }
+    },
+    "effect": {
+      "description": "Exactly one of scale, add or remove",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "scale": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["punishment", "param", "by"],
+          "properties": {
+            "punishment": { "$ref": "#/definitions/id" },
+            "param": { "$ref": "#/definitions/name" },
+            "by": { "anyOf": [{ "type": "number" }, { "$ref": "#/definitions/expression" }] }
+          }
+        },
+        "add": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["punishment"],
+          "properties": {
+            "punishment": { "$ref": "#/definitions/id" },
+            "params": { "$ref": "#/definitions/params" }
+          }
+        },
+        "remove": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["punishment"],
+          "properties": {
+            "punishment": { "$ref": "#/definitions/id" }
+          }
+        }
+      }
+    },
+
+    "punishment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "order": { "$ref": "#/definitions/order" },
+        "merge": {
+          "description": "How each parameter merges. A parameter without merge keeps the largest number, true if any is true, and the first text or form",
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/name" },
+          "additionalProperties": { "anyOf": [{ "enum": ["sum", "max"] }, { "$ref": "#/definitions/expression" }] }
+        },
+        "conversions": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": { "$ref": "#/definitions/conversion" }
+        }
+      }
+    },
+    "conversion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "to"],
+      "properties": {
+        "label": { "$ref": "#/definitions/text" },
+        "to": { "$ref": "#/definitions/id" },
+        "partial": { "$ref": "#/definitions/name", "description": "The parameter that can be converted in part. Without it: all or nothing" },
+        "when": { "$ref": "#/definitions/expression" },
+        "conditions": { "$ref": "#/definitions/conditions" },
+        "params": { "$ref": "#/definitions/params", "description": "The values of the punishment it converts into" }
+      }
+    }
+  }
+}

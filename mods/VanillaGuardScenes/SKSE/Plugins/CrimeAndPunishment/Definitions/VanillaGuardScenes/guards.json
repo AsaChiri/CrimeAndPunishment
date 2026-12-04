@@ -1,0 +1,40 @@
+// CnP Starter Pack - Vanilla Guard Scenes: the guards' arrest conversation and their attack as encounters, and the conversation that goes on in
+// custody as a presenter (docs/design/03 §5.2).
+{
+  "$schema": "../../../../../../../schemas/definitions.schema.json",
+  "encounters": {
+    // The enforcer walks up to the player and greets. Coming quietly is submitting, which is always offered besides these responses.
+    "guards:arrest": {
+      "title": "$Guards_Arrest",
+      "handler": "VanillaGuardScenes.esp|0x800",
+      "alias": "Enforcer",
+      "timeoutHours": 1,
+      "responses": {
+        "guards:resist":     { "label": "$Guards_Resist",    "description": "$Guards_Resist_Desc" },
+        // price is the gold the guard takes.
+        "guards:bribe":      { "label": "$Guards_Bribe",     "description": "$Guards_Bribe_Desc", "params": { "price": "int" } },
+        "guards:persuade":   { "label": "$Guards_Persuade",  "description": "$Guards_Persuade_Desc" },
+        "guards:influence":  { "label": "$Guards_Influence", "description": "$Guards_Influence_Desc" },
+        "guards:never_mind": { "label": "$Guards_NeverMind", "description": "$Guards_NeverMind_Desc" }
+      }
+    },
+    // The enforcer attacks, with the guards of its crime faction who see the player, until the player yields or no attacker is left.
+    "guards:attack": {
+      "title": "$Guards_Attack",
+      "handler": "VanillaGuardScenes.esp|0x801",
+      "alias": "Attacker",
+      "timeoutHours": 1
+    }
+  },
+  "presenters": {
+    // The arrest conversation goes on with the guard the player submitted to: the sentence, paying or going to jail.
+    "guards:conversation": {
+      "title": "$Guards_Conversation",
+      "handler": "VanillaGuardScenes.esp|0x800",
+      "alias": "Custody",
+      "timeoutHours": 1,
+      // Whether paying a guard who came for the player moves the player to the jail's release marker, as the original game does.
+      "params": { "moveAfterPaying": "bool" }
+    }
+  }
+}

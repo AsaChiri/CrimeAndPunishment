@@ -1,0 +1,2 @@
+// A top-level key that isn't a kind of definition.
+{ "crimes": { "bad:crime": { "title": "$Bad" } }, "rules": {} }

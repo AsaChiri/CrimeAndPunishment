@@ -1,0 +1,2 @@
+// Changes one amount of the Vanilla law: the theft fine is the whole value stolen.
+{ "statutes": { "vanilla:theft": { "punishments": { "fine": { "params": { "gold": "=incident.count * incident.unitValue" } } } } } }

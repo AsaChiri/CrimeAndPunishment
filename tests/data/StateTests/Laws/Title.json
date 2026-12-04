@@ -1,0 +1,2 @@
+// A part of a law to merge into the tests' small law: a title for its theft statute.
+{ "statutes": { "s:theft": { "title": "$Theft" } } }

@@ -1,0 +1,10 @@
+// Punishments for the punishment tests: an execution, as in the table of docs/design/01 §6; one that requires as much gold as the sentence's
+// fine; and two that differ only by ID, for the order of punishments with equal orders.
+{
+  "punishments": {
+    "test:execution": { "title": "$Execution", "handler": "Execution.esp|0x800" },
+    "test:pledge": { "title": "$Pledge", "handler": "Pledge.esp|0x800", "requires": "=offender.gold >= sentence.value('skyrim:fine', 'gold')" },
+    "a:fine": { "title": "$AFine", "params": { "gold": "int" }, "handler": "AFine.esp|0x800" },
+    "b:labor": { "title": "$BLabor", "params": { "days": "int" }, "handler": "BLabor.esp|0x800" }
+  }
+}

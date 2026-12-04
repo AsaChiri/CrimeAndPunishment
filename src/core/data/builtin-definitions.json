@@ -1,0 +1,14 @@
+// CnP's built-in definitions (04 §3.4): the engine's fine, confiscation and jail, which the built-in handlers carry out, and the escape
+// from its jail. Compiled into CrimeAndPunishment.dll.
+{
+  "crimes": {
+    "skyrim:jail_escape": { "title": "$CnP_Crime_JailEscape" }
+  },
+  "punishments": {
+    "skyrim:fine":         { "title": "$CnP_Fine", "params": { "gold": "int" }, "handler": "cnp:fine",
+                             "requires": "=offender.gold >= params.gold" },
+    "skyrim:confiscation": { "title": "$CnP_Confiscation", "handler": "cnp:confiscation" },
+    "skyrim:jail":         { "title": "$CnP_Jail", "handler": "cnp:jail",
+                             "params": { "days": "int", "skillLoss": "int", "keepBelongings": "bool" } }
+  }
+}

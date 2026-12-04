@@ -1,0 +1,2 @@
+// A mod's skyrim:fine.
+{ "punishments": { "skyrim:fine": { "handler": "cnp:fine", "params": { "gold": "int" } } } }

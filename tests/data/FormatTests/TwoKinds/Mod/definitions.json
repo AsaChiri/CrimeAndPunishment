@@ -1,0 +1,3 @@
+// An encounter and a punishment with the same ID.
+{ "encounters": { "t:x": { "handler": "A.esp|0x800", "alias": "Enforcer", "timeoutHours": 1 } },
+  "punishments": { "t:x": { "handler": "A.esp|0x801" } } }

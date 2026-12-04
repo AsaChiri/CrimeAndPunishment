@@ -1,0 +1,3 @@
+// t:arrest, as one mod defines it.
+{ "encounters": { "t:arrest": { "handler": "A.esp|0x800", "alias": "Enforcer", "timeoutHours": 1,
+                                "responses": { "t:resist": { "label": "$Resist" } } } } }

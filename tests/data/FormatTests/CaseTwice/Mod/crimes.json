@@ -1,0 +1,2 @@
+// Two keys that differ only in case.
+{ "crimes": { "m:a": { "title": "$A" }, "M:A": { "title": "$A" } } }

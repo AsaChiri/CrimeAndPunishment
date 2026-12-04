@@ -1,0 +1,2 @@
+// A tag that isn't a name.
+{ "crimes": { "def:colon": { "title": "$Colon", "tags": ["a:b"] } } }

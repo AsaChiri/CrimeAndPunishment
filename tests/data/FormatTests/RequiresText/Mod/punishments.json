@@ -1,0 +1,2 @@
+// A requirement written without "=".
+{ "punishments": { "fmt:penance": { "title": "$Penance", "handler": "Penance.esp|0x800", "requires": "offender.gold >= 1" } } }

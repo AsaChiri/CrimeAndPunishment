@@ -1,0 +1,2 @@
+// A second reporter's skyrim:theft.
+{ "crimes": { "skyrim:theft": { "title": "$Theft", "tags": ["property"] } } }

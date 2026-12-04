@@ -1,0 +1,2 @@
+// An ID with two colons.
+{ "crimes": { "a:b:c": { "title": "$Theft" } } }

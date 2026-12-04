@@ -1,0 +1,2 @@
+// t:arrest again, from another mod.
+{ "encounters": { "t:arrest": { "handler": "B.esp|0x800", "alias": "Enforcer", "timeoutHours": 1 } } }

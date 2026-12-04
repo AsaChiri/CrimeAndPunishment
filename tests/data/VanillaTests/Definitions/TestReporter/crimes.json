@@ -1,0 +1,12 @@
+// A test reporter's definitions of the six crimes the engine reports, in place of Vanilla Reports' (docs/design/03 §5.3, 04 §3.4).
+{
+  "crimes": {
+    "skyrim:theft":      { "title": "$Test_Theft", "tags": ["property"],
+                           "fields": { "item": "form", "count": "int", "unitValue": "int", "owner": "form" } },
+    "skyrim:pickpocket": { "title": "$Test_Pickpocket", "tags": ["property"] },
+    "skyrim:trespass":   { "title": "$Test_Trespass" },
+    "skyrim:assault":    { "title": "$Test_Assault", "tags": ["violent"] },
+    "skyrim:murder":     { "title": "$Test_Murder", "tags": ["violent"] },
+    "skyrim:werewolf":   { "title": "$Test_Werewolf" }
+  }
+}

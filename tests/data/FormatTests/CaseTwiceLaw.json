@@ -1,0 +1,2 @@
+// A law file to merge, with two keys that differ only in case.
+{ "modifiers": { "m:a": { "label": "$A" }, "M:A": { "label": "$A" } } }

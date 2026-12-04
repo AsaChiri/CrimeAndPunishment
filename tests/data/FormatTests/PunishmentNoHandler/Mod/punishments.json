@@ -1,0 +1,2 @@
+// A punishment without its handler.
+{ "punishments": { "def:chore": { "title": "$Chore" } } }

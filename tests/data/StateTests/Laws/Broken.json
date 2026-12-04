@@ -1,0 +1,2 @@
+// A part of a law to merge into the tests' small law that is refused: its theft statute names a crime that isn't installed.
+{ "statutes": { "s:theft": { "match": { "crimes": ["no:such"] } } } }

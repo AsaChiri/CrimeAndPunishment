@@ -1,0 +1,6 @@
+// A definition file with comments of both kinds; PlainDefinitions holds the same crime without them.
+{
+  "crimes": {
+    /* a crime */ "fmt:noted": { "title": "$Noted", // its name
+                                 "tags": ["noted"], "fields": { "note": "string" } } }
+}

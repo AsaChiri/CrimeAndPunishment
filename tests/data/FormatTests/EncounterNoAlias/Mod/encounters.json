@@ -1,0 +1,2 @@
+// An encounter without its alias.
+{ "encounters": { "def:meet": { "handler": "Meet.esp|0x800", "timeoutHours": 1 } } }

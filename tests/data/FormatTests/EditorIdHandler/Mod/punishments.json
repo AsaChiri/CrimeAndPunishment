@@ -1,0 +1,2 @@
+// A handler named by editor ID.
+{ "punishments": { "def:labor": { "handler": "LaborQuest", "params": { "days": "int" } } } }

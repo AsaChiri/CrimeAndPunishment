@@ -1,0 +1,2 @@
+// A tag given twice.
+{ "crimes": { "def:twice": { "title": "$Twice", "tags": ["holy", "holy"] } } }

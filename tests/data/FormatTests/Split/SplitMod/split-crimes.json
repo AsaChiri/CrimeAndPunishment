@@ -1,0 +1,2 @@
+// One mod's crime; its encounter is in split-encounters.json.
+{ "crimes": { "split:crime": { "title": "$Split_Crime" } } }

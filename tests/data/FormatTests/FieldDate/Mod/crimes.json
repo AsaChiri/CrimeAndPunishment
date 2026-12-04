@@ -1,0 +1,2 @@
+// A field of a type that doesn't exist.
+{ "crimes": { "def:dated": { "title": "$Dated", "fields": { "x": "date" } } } }

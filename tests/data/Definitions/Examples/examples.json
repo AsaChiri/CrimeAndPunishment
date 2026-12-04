@@ -1,0 +1,38 @@
+// The example definitions of docs/design/04 §3 and 05 §3, and the tests' own.
+{
+  "crimes": {
+    "talos:worship": { "title": "$Talos_Worship", "tags": ["heresy"], "fields": { "shrine": "form" } },
+    "burglary:lockpick": { "title": "$Burglary_Lockpick", "tags": ["property"] },
+    // For 04 §4's "=arson.damage(incident.building) * 0.8".
+    "arson:fire": { "title": "$Arson_Fire", "fields": { "building": "form" } },
+    "test:vandalism": { "title": "$Vandalism", "fields": { "damage": "int", "public": "bool", "note": "string" } },
+    // For the tests: a crime of any gold, violent or not.
+    "test:gold": { "title": "$TestGold", "fields": { "gold": "int" } },
+    "test:violent_gold": { "title": "$TestViolentGold", "tags": ["violent"], "fields": { "gold": "int" } }
+  },
+  "encounters": {
+    "ambush:roadside": {
+      "title": "$Ambush_Roadside",
+      "handler": "Ambush.esp|0x800",
+      "alias": "Ambusher",
+      "timeoutHours": 72,
+      "params": { "gang": "int" },
+      "responses": {
+        "ambush:fight": { "label": "$Ambush_Fight", "description": "$Ambush_Fight_Desc" },
+        "ambush:run":   { "label": "$Ambush_Run", "description": "$Ambush_Run_Desc" } } }
+  },
+  "punishments": {
+    // A second fine: a punishment of its own, with the built-in handler (04 §3.3).
+    "realism:penalty": { "title": "$Penalty", "params": { "gold": "int" }, "handler": "cnp:fine" },
+    "labor:service": { "title": "$Labor", "params": { "days": "int" }, "handler": "Labor.esp|0x800",
+                       "requires": "=offender.av('Health') >= 50" },
+    // One parameter of each type, for the tests.
+    "test:mixed": { "title": "$Mixed", "params": { "x": "float", "text": "string", "item": "form", "flag": "bool", "n": "int" }, "handler": "Mixed.esp|0x800" }
+  },
+  "presenters": {
+    "magistrate:court": { "title": "$Courtroom", "handler": "Magistrate.esp|0x800", "alias": "Bailiff", "timeoutHours": 24,
+                          "params": { "courtroom": "form" } },
+    // A presenter without an enforcer alias, such as a message box.
+    "test:notice": { "title": "$Notice", "handler": "Notice.esp|0x800", "timeoutHours": 2 }
+  }
+}

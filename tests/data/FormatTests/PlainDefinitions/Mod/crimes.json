@@ -1,0 +1,5 @@
+{
+  "crimes": {
+    "fmt:noted": { "title": "$Noted",
+                   "tags": ["noted"], "fields": { "note": "string" } } }
+}

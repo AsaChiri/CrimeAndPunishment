@@ -1,0 +1,2 @@
+// A param with a default.
+{ "punishments": { "def:default": { "handler": "Default.esp|0x800", "params": { "n": { "type": "int", "default": 0 } } } } }

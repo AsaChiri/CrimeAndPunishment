@@ -1,0 +1,5 @@
+// Punishments of a mod with CnP's built-in handlers.
+{ "punishments": {
+    "def:tithe": { "handler": "cnp:fine", "params": { "gold": "int" } },
+    "def:seizure": { "handler": "cnp:confiscation" },
+    "def:cell": { "handler": "cnp:jail", "params": { "days": "int", "skillLoss": "int", "keepBelongings": "bool" } } } }

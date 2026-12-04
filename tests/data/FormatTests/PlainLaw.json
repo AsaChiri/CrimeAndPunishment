@@ -1,0 +1,5 @@
+{
+  "statutes": {
+    "fmt:theft": { "match": { "crimes": ["skyrim:theft"] },
+                   "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } } } } }
+}

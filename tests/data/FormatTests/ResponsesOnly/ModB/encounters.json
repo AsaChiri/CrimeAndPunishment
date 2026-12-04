@@ -1,0 +1,2 @@
+// Another mod's entry for t:arrest, with only a response.
+{ "encounters": { "t:arrest": { "responses": { "t:plead": { "label": "$Plead" } } } } }

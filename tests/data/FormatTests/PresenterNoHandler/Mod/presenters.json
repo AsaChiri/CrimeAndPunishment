@@ -1,0 +1,2 @@
+// A presenter without its handler.
+{ "presenters": { "def:desk": { "timeoutHours": 1 } } }
