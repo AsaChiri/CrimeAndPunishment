@@ -109,12 +109,21 @@ Quest `DialogueCrimeGuards` (267EB, priority 90, starts with the game) **[E]**. 
 | resist | `SetPlayerResistingArrest()` |
 | bribe | not trespassing, the bribe succeeds (`GetBribeSuccess`), guard not bribed yet; either a guild member below 999 violent and 1000 non-violent, or the Bribery perk, nothing violent and below 1000 |
 | persuade | not trespassing, nothing violent, guard not bribed yet; Speech 75 or an Amulet of Articulation |
-| influence | Thane's favor unused in that hold (`FavorJarlsMakeFriends`), crime gold below 2000: sets crime gold to 0, uses the favor |
+| influence | Thane's favor unused in that hold, crime gold below 2000: sets crime gold to 0, uses the favor |
 | guild payoff | Reach, Rift, Haafingar, Eastmarch, Whiterun, once unlocked: halves the bounty, pays without confiscation |
 | never mind | offered when not alarmed and crime gold 100 or less: the guard's `Variable03` is set to tomorrow |
 | chasing | lines for guards who pursue the player |
 
 - Bribing and persuading mark the guard as bribed and call `StopCombatAlarm()`. Crime gold stays.
+- **Conditions in detail [E].** "Not trespassing" is `IsTrespassing` on the player now, not a trespass on the record. The guild bribe needs crime gold below 999
+  violent and 1000 non-violent; the perk bribe needs violent crime gold 0 and non-violent below 1000. Persuasion needs violent crime gold 0, and Speech 75
+  (`SpeechHard`) or one of the seven amulets in the form list `TGAmuletofArticulationList` equipped.
+- **Guild payoff [E].** Unlocked per hold by a global set to 1 by the guild's quests: `TGCrimeMarkarthTaken`, `TGCrimeRiftenTaken`, `TGCrimeWhiterunTaken`,
+  `TGCrimeSolitudeTaken`, `TGCrimeWindhelmTaken`. No line checks membership. The price, `GuildCost`, is half the bounty, rounded down; paying removes the whole bounty
+  and pays that half without confiscation and without the trip to the jail.
+- **Influence [E].** Per hold and per side: the guard's `CWImperialFaction` or `CWSonsFaction` and the variable `::<Hold><Imp|Sons>GetOutofJail_var` of
+  `FavorJarlsMakeFriends`: 1 when the player becomes Thane, 2 once used.
+- **Solstheim [E]:** the same lines without influence and guild payoff. **Orc strongholds:** pay, or resist; no jail.
 - `GetCrimeGold` is a condition on 41 dialogue lines, 9 Story Manager nodes and 1 quest; `GetAlarmed` on 20 lines.
 - **Other callers [C]:** `SendPlayerToJail` in MS02 and WIDeadBody01, `ClearPrison` in MS02, `SetCrimeGold(0)` in quests, `SetPlayerEnemy` in the vampire, werewolf and Dark
   Brotherhood scripts. No vanilla script lowers a bounty partly, except the guild line; mods do. Mods also call `SendPlayerToJail` with `abRealJail` off to release the
@@ -138,8 +147,8 @@ Effects on crime state are in bold.
 
 The queued trip goes to the cell if the sentence isn't 0, else to the release marker.
 
-**Jails [E]:** in Skyrim.esm the nine hold factions have a jail marker. Winterhold has no chests; the Reach has its own outfit. A few Dark Brotherhood contract factions have
-one too. The Imperial, Stormcloak, Orc and guild factions have none. Dragonborn.esm was not checked.
+**Jails [E]:** the nine hold factions and Raven Rock's have a jail marker. Winterhold has no chests; the Reach has its own outfit. A few Dark Brotherhood contract
+factions have one too. The Imperial, Stormcloak, Orc and guild factions have none.
 
 ## 6. Locations [E]
 
@@ -157,5 +166,18 @@ one too. The Imperial, Stormcloak, Orc and guild factions have none. Dragonborn.
 | `iCrimeGoldWerewolf` | 1000 **[E]** | `iCrimeGoldStealHorse` | 100 **[E]** |
 | `iCrimeDaysInPrisonMod` | 100 | `iCrimeMaxNumberofDaysinJail` | 7 |
 
-- Holds use the defaults; the Reach has escape 0.
+- Holds use the defaults; the Reach has escape 0 and isn't flagged to use the defaults. Winterhold's guards don't attack on sight (its attack-on-sight value is 0).
 - A theft is value × count × the faction's multiplier, at least 1 gold when the multiplier isn't 0. A horse's value is `iCrimeGoldStealHorse`, so stealing one costs 50. **[D]**
+
+## 8. Records [E]
+
+| Record | ID | Record | ID |
+| --- | --- | --- | --- |
+| `CrimeFactionWhiterun` | Skyrim.esm 267EA | `CrimeFactionReach` | Skyrim.esm 2816C |
+| `CrimeFactionRift` | Skyrim.esm 2816B | `CrimeFactionHjaalmarch` | Skyrim.esm 2816D |
+| `CrimeFactionHaafingar` | Skyrim.esm 29DB0 | `CrimeFactionPale` | Skyrim.esm 2816E |
+| `CrimeFactionEastmarch` | Skyrim.esm 267E3 | `CrimeFactionWinterhold` | Skyrim.esm 2816F |
+| `CrimeFactionFalkreath` | Skyrim.esm 28170 | `DLC2CrimeRavenRockFaction` | Dragonborn.esm 18279 |
+| `ThievesGuildFaction` | Skyrim.esm 29DA9 | `Bribery` (perk) | Skyrim.esm 58F72 |
+| `TGAmuletofArticulationList` | Skyrim.esm F759C | `FavorJarlsMakeFriends` | Skyrim.esm 87E24 |
+| `DialogueCrimeGuards` | Skyrim.esm 267EB | `DLC2DialogueCrimeGuards` | Dragonborn.esm 2C0A5 |

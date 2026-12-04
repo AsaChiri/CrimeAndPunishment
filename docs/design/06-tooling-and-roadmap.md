@@ -35,12 +35,12 @@ Checked versions and licenses are in the [toolchain research](../research/toolch
 | SKSE64, Address Library | required | |
 | powerofthree's Tweaks | recommended | editor IDs in data files |
 | SKSE Menu Framework 3 | recommended | CnP's menu |
-| Dynamic Dialogue Replacer | required by mods that add lines to Guard Conversation | injecting topics |
 
 ## 3. Repository
 
 ```text
 CrimeAndPunishment/
+├── cmake/        CMake helpers
 ├── extern/       CommonLibSSE-NG, CLibUtil (submodules)
 ├── include/      public SDK header
 ├── src/core/     no game dependency
@@ -50,23 +50,24 @@ CrimeAndPunishment/
 ├── papyrus/      CnP.psc
 ├── plugin/       the ESM as text (Spriggit)
 ├── schemas/      JSON Schemas for definitions and the law
-├── mods/         Guard Conversation with the Vanilla law file; the example mods and example law files, each a separate mod
+├── mods/         the CnP Starter Pack: VanillaReports, VanillaGuardScenes, VanillaLaw; the example mods and example law files, each a separate mod
 └── docs/
 ```
 
-Building is described in the [README](../../README.md#building). Working on the plugins needs the Creation Kit or xEdit.
+Building is described in the [README](../../README.md#building). One CMake project builds CnP's DLL and, as a second target, Vanilla Reports' DLL from
+`mods/VanillaReports/`. Working on the plugins needs the Creation Kit or xEdit.
 
 ## 4. Roadmap
 
 | # | Milestone | Done when |
 | --- | --- | --- |
 | **M0** | Toolchain, empty plugin | the plugin logs in game |
-| **M1** | Core without the game | tests show the original amounts with the Vanilla law file, and changing the law mid-scenario behaves as in [04 §5.5](04-definitions-and-the-law.md#55-what-a-change-affects) |
-| **M2** | Hooks in shadow mode, API, saves, built-in definitions, the Vanilla law file | for every original crime, the charge equals the bounty the engine adds |
-| **M3** | Takeover of reports, guard decisions and crime gold; menu with the law, import and export | the engine has no bounty for the player, the engine's guards do nothing on their own, and a change made in the menu takes effect at once |
-| **M4** | Encounters, sentencing, punishments; Guard Conversation | a guard chosen by an enforcement rule walks up, and an arrest in Guard Conversation runs from response to punishment; `skyrim:attack` ends when the player yields |
-| **M5** | NPCs other than guards as enforcers, mods' encounters, responses added to an encounter, modifiers; API frozen | `example-vigilants`, `example-hunters`, `example-ambush`, `example-duel`, `example-war`, `example-magistrate` and `example-cpp` work against the released API |
-| **M6** | Remaining examples and conversions, guides | a new author adds a crime, an encounter and a punishment using only the docs, and a player brings them into the law in the menu |
+| **M1** | Core without the game, built-in definitions, the CnP Starter Pack's definitions and its Vanilla law file | tests show the original game's flow with the Vanilla law file, and changing the law mid-scenario behaves as in [04 §5.5](04-definitions-and-the-law.md#55-what-a-change-affects) |
+| **M2** | Hooks in [shadow mode](02-architecture.md#11-diagnostics), CnP Starter Pack - Vanilla Reports, the quests and aliases that Vanilla Guard Scenes' definitions name, API, saves | for every crime the engine reports, Vanilla Reports reports it once, with its fields |
+| **M3** | Takeover of guard decisions and crime gold; menu with the law, import and export | scripts' changes to crime gold do nothing and reading it gives CnP's answer, the engine's guards do nothing on their own, and a change made in the menu takes effect at once |
+| **M4** | Encounters, sentencing, punishments; CnP Starter Pack - Vanilla Guard Scenes | a guard chosen by an enforcement rule walks up, and an arrest in Vanilla Guard Scenes runs from response to punishment; `guards:attack` ends when the player yields |
+| **M5** | NPCs other than guards as enforcers, mods' encounters and presenters; API frozen | `example-vigilants`, `example-hunters`, `example-ambush`, `example-war`, `example-magistrate` and `example-cpp` work against the released API |
+| **M6** | Remaining example mods and example law files, guides | a new author adds a crime, an encounter and a punishment using only the docs, and a player brings them into the law in the menu |
 
 The engine's part is tested in game at the milestones listed in [03 §7](03-engine-integration.md#7-tests-in-game), and against the mods in
 [07](07-compatibility.md).
@@ -77,11 +78,11 @@ The engine's part is tested in game at the milestones listed in [03 §7](03-engi
 | --- | --- |
 | Guards still act on their own under CnP's answers (T4) | hook the function that still acts |
 | The DLL can't fill a mod's alias reliably (T5) | the encounter's script fills it when CnP tells it the NPC; PapyrusUtil's package overrides as a second way |
-| An enforcer in the alias doesn't approach: another quest's packages, a scene, combat (T8) | the encounter's timeout cancels it and another NPC is chosen; encounters' quests have a high priority |
-| The engine's attack on sight can't be limited to one NPC, or yielding isn't noticed (T8) | `skyrim:attack` gets a quest and alias in CnP's plugin, with a combat package |
-| The guard conversation misbehaves (T5, T6) | the encounter shows a message box |
-| The engine's fine or jail routines misbehave under CnP's answers (T7) | punishments for fine and jail with handlers in scripts, which the Vanilla law file then names |
-| The code of 1.6.1170 differs from the code that was read | unlikely, as sizes and unwind data agree; T1 and shadow mode show it at M2 |
-| Mods that hook the same functions | declared incompatible ([07 §1](07-compatibility.md#1-keeps-working-unchanged)) |
+| An enforcer in the alias doesn't approach: another quest's packages, a scene, combat (T8) | the encounter's timeout cancels it, and enforcement goes on with the rules that apply then; encounters' quests have a high priority |
+| Guards brought into `guards:attack` don't fight, or yielding to a guard isn't noticed (T8) | the attack's script starts combat (`StartCombat`), and offers yielding as a line |
+| Vanilla Guard Scenes' conversation misbehaves (T5, T6) | the encounter shows a message box |
+| A part of the fine or jail can't be done from the DLL, such as passing the days or taking skill progress (T7) | handlers in scripts for that part, which the built-in handler starts |
+| The code of 1.6.1170 differs from the code of 1.7.104 that was read | T1 and shadow mode show it at M2 |
+| Mods that change what the functions CnP takes over do | declared incompatible ([07 §1](07-compatibility.md#1-mods-that-use-the-engines-crime-system)); a mod that reports the engine's crimes itself is installed in place of Vanilla Reports |
 | Editing a whole law in a game menu is too much for players | they start from a law file, Vanilla or a shared one, and change only what they want; the JSON stays editable |
 | Bethesda updates | 1.6.1170 stays the target; Address Library IDs only |
