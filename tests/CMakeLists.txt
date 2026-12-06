@@ -8,3 +8,8 @@ target_compile_definitions(cnp_tests PRIVATE NOMINMAX CNP_SOURCE_DIR="${PROJECT_
 
 include(Catch)
 catch_discover_tests(cnp_tests)
+
+add_subdirectory(lint)
+
+# The in-game tests: a plugin for the game, built with the rest.
+add_subdirectory(game)

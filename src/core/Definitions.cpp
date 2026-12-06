@@ -20,7 +20,7 @@ namespace cnp
 			return value && value->is_string() ? value->get<std::string>() : std::string();
 		}
 
-		// `params`, each with its type. The schema has checked the types.
+		// The schema has checked the types.
 		ParamDefs ReadParams(const Json& a_object)
 		{
 			ParamDefs params;
@@ -111,9 +111,11 @@ namespace cnp
 
 	bool Definitions::Load(const Json& a_document, const std::string& a_source, Problems& a_problems)
 	{
-		const auto before = _errors.size();
+		const auto errorsBefore = _errors.size();
+		const auto problemsBefore = a_problems.size();
 		const bool loaded = LoadDocument(a_document, a_source, a_problems);
-		AddReport(a_source, before);
+		_errors.insert(_errors.end(), a_problems.begin() + static_cast<std::ptrdiff_t>(problemsBefore), a_problems.end());
+		AddReport(a_source, errorsBefore);
 		return loaded;
 	}
 
@@ -125,13 +127,6 @@ namespace cnp
 	bool Definitions::LoadDocument(const Json& a_document, const std::string& a_source, Problems& a_problems)
 	{
 		const auto before = a_problems.size();
-		struct Keep
-		{
-			Problems& all;
-			Problems& problems;
-			std::size_t before;
-			~Keep() { all.insert(all.end(), problems.begin() + static_cast<std::ptrdiff_t>(before), problems.end()); }
-		} keep{ _errors, a_problems, before };
 		Problems schemaProblems;
 		json::FindDuplicateKeys(a_document, "", schemaProblems);
 		if (!schema::Validate(schema::Kind::kDefinitions, a_document, schemaProblems) || !schemaProblems.empty()) {
@@ -141,8 +136,7 @@ namespace cnp
 			return false;
 		}
 
-		// An ID is defined once, whatever it names: where it is defined already, if it is.
-		auto definedBy = [&](const Id& a_id) -> std::optional<std::string> {
+		auto whereDefined = [&](const Id& a_id) -> std::optional<std::string> {
 			if (const auto it = _crimes.find(a_id); it != _crimes.end()) {
 				return it->second.source + " as a crime";
 			}
@@ -157,13 +151,13 @@ namespace cnp
 			}
 			for (const auto& [encounterId, encounter] : _encounters) {
 				if (encounter.Response(a_id)) {
-					return encounter.source + " for " + encounterId;  // a response ID belongs to one encounter
+					return encounter.source + " for " + encounterId;
 				}
 			}
 			return std::nullopt;
 		};
 		auto taken = [&](const Id& a_id, const std::string& a_where) {
-			const auto by = definedBy(a_id);
+			const auto by = whereDefined(a_id);
 			if (by) {
 				a_problems.push_back({ a_where, "already defined by " + *by });
 			}
@@ -197,7 +191,7 @@ namespace cnp
 				const auto id = Lower(key);
 				const auto where = a_source + "/encounters/" + key;
 				if (taken(id, where)) {
-					continue;  // a mod's encounter is its own: another file's entry for it, even with only responses, is a second definition
+					continue;
 				}
 				EncounterDef encounter{ .id = id, .title = String(entry, "title"), .source = a_source };
 				encounter.handler.handler = String(entry, "handler");
@@ -233,8 +227,12 @@ namespace cnp
 							document["responses"].erase(responseKey);
 							continue;
 						}
-						encounter.responses.push_back({ .id = responseId, .label = String(response, "label"), .description = String(response, "description"),
-							.params = ReadParams(response) });
+						encounter.responses.push_back({
+							.id = responseId,
+							.label = String(response, "label"),
+							.description = String(response, "description"),
+							.params = ReadParams(response),
+						});
 					}
 				}
 				_encounters.emplace(id, std::move(encounter));
@@ -319,7 +317,8 @@ namespace cnp
 				std::ifstream stream(file, std::ios::binary);
 				std::stringstream text;
 				text << stream.rdbuf();
-				const auto source = std::filesystem::relative(file, a_directory, error).generic_string();
+				// By the path's text: a mod manager's virtual folders resolve each mod's files to its own folder.
+				const auto source = file.lexically_relative(a_directory).generic_string();
 				LoadText(text.str(), source, a_problems);
 			}
 		}

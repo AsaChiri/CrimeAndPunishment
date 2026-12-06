@@ -1,3 +1,12 @@
 [submodule "extern/CommonLibSSE-NG"]
 	path = extern/CommonLibSSE-NG
 	url = https://github.com/alandtse/CommonLibSSE-NG.git
+[submodule "extern/CLibUtil"]
+	path = extern/CLibUtil
+	url = https://github.com/powerof3/CLibUtil.git
+[submodule "extern/DynamicStringDistributor"]
+	path = extern/DynamicStringDistributor
+	url = https://github.com/SkyHorizon3/SSE-Dynamic-String-Distributor.git
+[submodule "extern/MergeMapper"]
+	path = extern/MergeMapper
+	url = https://github.com/alandtse/MergeMapper.git

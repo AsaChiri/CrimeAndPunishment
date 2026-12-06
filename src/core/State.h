@@ -5,25 +5,23 @@
 
 namespace cnp
 {
-	// One reported occurrence of a crime. Open until sentenced, pardoned or forgotten everywhere.
+	// Open until sentenced, pardoned or forgotten everywhere.
 	struct Incident
 	{
 		std::uint32_t id = 0;
 		Id crime;
-		FormID origin = 0;  // the jurisdiction's faction where it happened: the one it was reported to
+		FormID origin = 0;  // the faction of the jurisdiction it was reported to
 		FormID victim = 0;
-		double day = 0.0;   // when it was reported, in game days
+		double day = 0.0;  // reported, in game days
 		Params fields;
 	};
 
-	// A jurisdiction's knowledge of an incident.
 	struct Knowledge
 	{
-		double since = 0.0;    // when it learned of it: the report day where it was reported, the day it was shared elsewhere
+		double since = 0.0;    // the report's day where it was reported, the share's day elsewhere
 		double counted = 0.0;  // days counted toward forgetting it
 	};
 
-	// What a source of a sentence's value was.
 	struct Source
 	{
 		enum class Kind
@@ -48,7 +46,7 @@ namespace cnp
 		std::optional<Params> original;   // can be converted
 		std::optional<Params> converted;  // came from a conversion: can't be converted again
 		std::vector<Source> sources;
-		bool violent = false;             // counts toward violent crime gold
+		bool violent = false;  // counts toward violent crime gold
 
 		bool Empty() const { return !original && !converted; }
 	};
@@ -68,27 +66,24 @@ namespace cnp
 		std::vector<Due> due;
 	};
 
-	// A sentenced incident keeps only crime, statute, the days of the report and of the sentence, and the jurisdiction that sentenced it.
 	struct RecordEntry
 	{
 		Id crime;
 		Id statute;
-		double day = 0.0;        // reported
+		double day = 0.0;  // reported
 		double sentenced = 0.0;
 		FormID jurisdiction = 0;
 	};
 
-	// The running encounter, named by its definition: one runs at a time.
 	struct Encounter
 	{
 		Id definition;
 		FormID jurisdiction = 0;
 		double began = 0.0;
-		Id set;   // the set of enforcement rules, and
-		Id rule;  // the rule in it that began it
+		Id set;   // the enforcement rule that began it:
+		Id rule;  // its set, and its ID in the set
 	};
 
-	// Custody, named by its presenter.
 	struct Custody
 	{
 		FormID jurisdiction = 0;
@@ -97,7 +92,6 @@ namespace cnp
 		double began = 0.0;
 	};
 
-	// The punishments of an accepted sentence, carried out one after the other.
 	struct PunishmentStage
 	{
 		FormID jurisdiction = 0;
@@ -106,7 +100,6 @@ namespace cnp
 		std::uint32_t current = 0;
 	};
 
-	// One statute applied to one open incident a jurisdiction knows of.
 	struct ChargeItem
 	{
 		Id name;
@@ -114,6 +107,7 @@ namespace cnp
 		Params params;
 	};
 
+	// One statute applied to one open incident a jurisdiction knows of.
 	struct Charge
 	{
 		std::uint32_t incident = 0;
@@ -141,9 +135,9 @@ namespace cnp
 		std::uint64_t lawVersion = 0;
 		std::vector<Id> modifiers;
 		std::vector<AppliedConversion> conversions;  // in the order they were made
-		std::vector<Charge> charges;  // with the effects of modifiers that match charges
-		std::vector<Part> parts;      // in the law's order
-		std::vector<std::uint32_t> due;  // punishments due that joined it
+		std::vector<Charge> charges;                 // with the effects of modifiers that match charges
+		std::vector<Part> parts;                     // in the law's order
+		std::vector<std::uint32_t> due;              // punishments due that joined it
 
 		const Part* Find(std::string_view a_punishment) const;
 		Part* Find(std::string_view a_punishment);

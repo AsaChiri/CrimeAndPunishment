@@ -15,55 +15,25 @@ namespace cnp::json
 
 	std::optional<std::vector<std::string>> SplitPointer(std::string_view a_pointer)
 	{
-		std::vector<std::string> tokens;
-		if (a_pointer.empty()) {
+		try {
+			Json::json_pointer pointer{ std::string(a_pointer) };
+			std::vector<std::string> tokens;
+			for (; !pointer.empty(); pointer.pop_back()) {
+				tokens.insert(tokens.begin(), pointer.back());
+			}
 			return tokens;
-		}
-		if (a_pointer.front() != '/') {
+		} catch (const Json::exception&) {
 			return std::nullopt;
 		}
-		std::string token;
-		for (std::size_t i = 1; i <= a_pointer.size(); ++i) {
-			if (i == a_pointer.size() || a_pointer[i] == '/') {
-				tokens.push_back(std::move(token));
-				token.clear();
-				continue;
-			}
-			if (a_pointer[i] == '~') {
-				if (i + 1 >= a_pointer.size()) {
-					return std::nullopt;
-				}
-				const char next = a_pointer[++i];
-				if (next == '0') {
-					token += '~';
-				} else if (next == '1') {
-					token += '/';
-				} else {
-					return std::nullopt;
-				}
-				continue;
-			}
-			token += a_pointer[i];
-		}
-		return tokens;
 	}
 
 	std::string JoinPointer(const std::vector<std::string>& a_tokens)
 	{
-		std::string result;
+		Json::json_pointer pointer;
 		for (const auto& token : a_tokens) {
-			result += '/';
-			for (const char c : token) {
-				if (c == '~') {
-					result += "~0";
-				} else if (c == '/') {
-					result += "~1";
-				} else {
-					result += c;
-				}
-			}
+			pointer /= token;
 		}
-		return result;
+		return pointer.to_string();
 	}
 
 	Json* FindKey(Json& a_object, std::string_view a_key)
@@ -74,7 +44,7 @@ namespace cnp::json
 		if (const auto it = a_object.find(std::string(a_key)); it != a_object.end()) {
 			return &*it;
 		}
-		for (auto& [key, value] : a_object.items()) {
+		for (const auto& [key, value] : a_object.items()) {
 			if (IEquals(key, a_key)) {
 				return &value;
 			}
@@ -89,7 +59,6 @@ namespace cnp::json
 
 	namespace
 	{
-		// The key as stored in the object, or the given one if there is none.
 		std::string StoredKey(const Json& a_object, const std::string& a_key)
 		{
 			if (a_object.is_object()) {
@@ -124,7 +93,6 @@ namespace cnp::json
 
 	namespace
 	{
-		// The object the last token lives in, created on the way.
 		Json* Parent(Json& a_root, const std::vector<std::string>& a_tokens, bool a_create, std::string& a_error)
 		{
 			Json* current = &a_root;

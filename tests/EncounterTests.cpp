@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Encounters, responses and the response log, submitting and custody, and the params of encounters, responses and presenters.
 #include "SpecLaw.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -11,19 +10,18 @@ namespace
 {
 	constexpr double kHour = 1.0 / 24.0;
 	constexpr double kSecond = 1.0 / 86400;
-	constexpr FormID kGuard = 0xA1;           // a guard of Whiterun, near
-	constexpr FormID kOtherGuard = 0xA2;      // another guard of Whiterun, far away
+	constexpr FormID kGuard = 0xA1;
+	constexpr FormID kFarWhiterunGuard = 0xA2;
 	constexpr FormID kRiftGuard = 0xB1;
-	constexpr FormID kEastmarchGuard = 0xC1;  // of a hold without a jurisdiction of its own in SpecLaw.h
+	constexpr FormID kEastmarchGuard = 0xC1;
 	constexpr FormID kHunter = 0xD1;
-	constexpr FormID kNobody = 0xF1;          // an NPC without a crime faction
+	constexpr FormID kNpcWithoutCrimeFaction = 0xF1;
 
 	Npc& NpcOf(World& a_world, FormID a_id)
 	{
 		return *std::ranges::find(a_world.game.npcs, a_id, &Npc::id);
 	}
 
-	// The quest and enforcer alias of an encounter or a presenter, as its definition names them.
 	const Handler& EncounterHandler(const World& a_world, std::string_view a_encounter)
 	{
 		return a_world.core.GetDefinitions().Encounter(a_encounter)->handler;
@@ -34,8 +32,6 @@ namespace
 		return a_world.core.GetDefinitions().Presenter(a_presenter)->handler;
 	}
 
-	// When the jurisdiction's log has the response last chosen or the encounter last ended. None without an entry: days_since(id) is
-	// then very large.
 	std::optional<double> Logged(const World& a_world, FormID a_jurisdiction, std::string_view a_id)
 	{
 		const auto* state = a_world.core.StateOf(a_jurisdiction);
@@ -46,7 +42,7 @@ namespace
 		return it == state->log.end() ? std::nullopt : std::optional(it->second);
 	}
 
-	// A guard of the jurisdiction begins guards:arrest over a theft there. He is busy afterwards, so that no other encounter begins with him.
+	// The guard is made busy, so that no other encounter begins with it.
 	void Arrest(SpecWorld& a_world, FormID a_jurisdiction = kWhiterun, FormID a_guard = kGuard)
 	{
 		a_world.game.AddGuard(a_guard, a_jurisdiction);
@@ -55,7 +51,6 @@ namespace
 		NpcOf(a_world, a_guard).available = false;
 	}
 
-	// Realism: a guard of Whiterun begins guards:arrest over the Necklace, and is busy afterwards.
 	void RealismArrest(World& a_world)
 	{
 		a_world.game.AddGuard(kGuard, kWhiterun);
@@ -64,19 +59,15 @@ namespace
 		NpcOf(a_world, kGuard).available = false;
 	}
 
-	// Merges a patch into the law; the error, "" if it was taken.
-	std::string Try(World& a_world, std::string_view a_patch)
+	std::string MergeError(World& a_world, std::string_view a_patch)
 	{
 		std::string error;
 		const auto patch = json::Parse(a_patch, error);
 		return patch ? a_world.core.ImportLaw(*patch, true) : "not JSON: " + error;
 	}
 
-	// Whiterun forgets every incident after about half an hour, before an encounter's timeout of an hour.
-	constexpr std::string_view kForgetSoon = R"({ "jurisdictions": { "s:whiterun": { "forget": { "all": { "afterDays": 0.02 } } } } })";
+	constexpr std::string_view kForgetBeforeEncounterTimeout = R"({ "jurisdictions": { "s:whiterun": { "forget": { "all": { "afterDays": 0.02 } } } } })";
 }
-
-// ---- Encounters ----
 
 TEST_CASE("ENC-01: beginning an encounter fills its alias with the chosen NPC and sends CnP_EncounterBegan; each encounter sends Began and Ended once", "[encounters]")
 {
@@ -167,7 +158,7 @@ TEST_CASE("ENC-03: a call naming an encounter, presenter or punishment that isn'
 	{
 		w.ReportCrime("skyrim:assault", kWhiterun);
 		w.Steal(kWhiterun, 10);
-		REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));  // confiscation, then fine, then jail
+		REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));
 		REQUIRE(w.core.CurrentPunishment() == "skyrim:confiscation");
 		auto events = w.game.events.size();
 		w.core.PunishmentDone("skyrim:jail", true);
@@ -197,7 +188,6 @@ TEST_CASE("ENC-04: CancelEncounter clears the alias, sends CnP_EncounterEnded wi
 	CHECK(Logged(w, kWhiterun, "guards:arrest") == w.game.now);
 	CHECK(w.Charged(kWhiterun) == 1);
 
-	// Once a guard is free again, the next encounter begins.
 	NpcOf(w, kGuard).available = true;
 	w.core.Update();
 	CHECK(w.core.GetRunningEncounter() == "guards:arrest");
@@ -211,12 +201,12 @@ TEST_CASE("ENC-06: CnP cancels an encounter once its timeoutHours of game time h
 		Arrest(w);
 		w.Advance(0.99 * kHour);
 		CHECK(w.core.GetRunningEncounter() == "guards:arrest");
-		w.Advance(0.01 * kHour + kSecond);  // 1 hour, and a game second for rounding
+		w.Advance(0.01 * kHour + kSecond);
 		CHECK(w.core.GetRunningEncounter().empty());
 	}
 	SECTION("ambush:roadside: 72 hours")
 	{
-		SpecWorld w(R"({ "enforcement": { "s:rift_rules": { "arrest": { "who": { "faction": "Hunters.esp|0x805", "conditions": null }, "encounter": "ambush:roadside" } } } })");
+		SpecWorld w(R"({ "enforcement": { "s:rift_rules": { "arrest": { "who": { "faction": "0x805~Hunters.esp", "conditions": null }, "encounter": "ambush:roadside" } } } })");
 		w.game.npcs.push_back(Npc{ .id = kHunter, .factions = { kHunters } });
 		w.Steal(kRift, 10);
 		REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");
@@ -239,7 +229,7 @@ TEST_CASE("ENC-08: CnP cancels an encounter when nothing is left to sentence in 
 	}
 	SECTION("forgetting")
 	{
-		w.Law(kForgetSoon, true);
+		w.Law(kForgetBeforeEncounterTimeout, true);
 		Arrest(w);
 		w.Advance(0.5 * kHour);
 	}
@@ -248,7 +238,7 @@ TEST_CASE("ENC-08: CnP cancels an encounter when nothing is left to sentence in 
 		w.DueFine(kWhiterun, 25);
 		w.game.AddGuard(kGuard, kWhiterun);
 		w.core.Update();
-		REQUIRE(w.core.GetRunningEncounter() == "guards:arrest");  // over the fine due
+		REQUIRE(w.core.GetRunningEncounter() == "guards:arrest");
 		w.core.ClearPunishmentsDue(kWhiterun);
 	}
 	SECTION("a law change")
@@ -261,30 +251,28 @@ TEST_CASE("ENC-08: CnP cancels an encounter when nothing is left to sentence in 
 	REQUIRE(w.game.CountEvents(EventType::kEncounterEnded) == 1);
 	CHECK(w.game.LastEvent(EventType::kEncounterEnded)->number == 0);
 	const auto events = w.game.events.size();
-	w.core.CancelEncounter("guards:arrest");  // its mod, after the response
+	w.core.CancelEncounter("guards:arrest");
 	CHECK(w.game.events.size() == events);
 }
 
 TEST_CASE("ENC-14: after the start, the alias is the mod's: GetEnforcer gives the NPC in it", "[encounters]")
 {
 	SpecWorld w;
-	w.game.AddGuard(kOtherGuard, kWhiterun, 5000).available = false;
+	w.game.AddGuard(kFarWhiterunGuard, kWhiterun, 5000).available = false;
 	Arrest(w);
 	REQUIRE(w.core.GetEnforcer("guards:arrest") == kGuard);
-	w.game.aliases[FakeGame::Key(EncounterHandler(w, "guards:arrest"))] = kOtherGuard;  // the mod puts another guard in it
+	w.game.aliases[FakeGame::Key(EncounterHandler(w, "guards:arrest"))] = kFarWhiterunGuard;
 	w.core.Update();
-	CHECK(w.core.GetEnforcer("guards:arrest") == kOtherGuard);
+	CHECK(w.core.GetEnforcer("guards:arrest") == kFarWhiterunGuard);
 	CHECK(w.core.GetRunningEncounter() == "guards:arrest");
 	CHECK(w.game.CallsOf("fill").size() == 1);
 }
 
-// ---- Responses and the response log ----
-
 TEST_CASE("RSP-01: only responses the law lists for the encounter can be used; {} always, when and conditions limit one", "[responses]")
 {
 	SpecWorld w(R"x({ "encounters": { "guards:arrest": { "responses": {
-	    "guards:bribe":    { "when": "=global('Favor.esp|0x801') == 1" },
-	    "guards:persuade": { "conditions": ["GetActorValue Speechcraft >= 50"] } } } } })x");
+	    "guards:bribe":    { "when": "=global('0x801~Favor.esp') == 1" },
+	    "guards:persuade": { "conditions": ["Self GetActorValue Speechcraft >= 50"] } } } } })x");
 	Arrest(w);
 
 	SECTION("{}: always")
@@ -346,7 +334,7 @@ TEST_CASE("RSP-02: Realism's responses of guards:arrest", "[responses]")
 
 TEST_CASE("RSP-05: ChooseResponse is false for a response that can't be used; otherwise it logs it and sends CnP_ResponseChosen, and the encounter goes on", "[responses]")
 {
-	SpecWorld w(R"x({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "when": "=global('Favor.esp|0x801') == 1" } } } } })x");
+	SpecWorld w(R"x({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "when": "=global('0x801~Favor.esp') == 1" } } } } })x");
 	Arrest(w, kRift, kRiftGuard);
 	w.Advance(0.25 * kHour);
 
@@ -370,7 +358,7 @@ TEST_CASE("RSP-12: the log is per jurisdiction: when each response was last chos
 	CHECK(Logged(w, kRift, "guards:resist") == w.game.now);
 	w.Advance(0.5 * kHour);
 	REQUIRE(w.core.ChooseResponse("guards:arrest", "guards:resist"));
-	CHECK(Logged(w, kRift, "guards:resist") == w.game.now);  // chosen again: the time is updated
+	CHECK(Logged(w, kRift, "guards:resist") == w.game.now);
 	w.Advance(0.25 * kHour);
 	w.core.CancelEncounter("guards:arrest");
 	CHECK(Logged(w, kRift, "guards:arrest") == w.game.now);
@@ -390,7 +378,7 @@ TEST_CASE("RSP-14: a jurisdiction's log is cleared when everything it knows is f
 	}
 	SECTION("the last incident forgotten")
 	{
-		w.Law(kForgetSoon, true);
+		w.Law(kForgetBeforeEncounterTimeout, true);
 		Arrest(w);
 		REQUIRE(w.core.ChooseResponse("guards:arrest", "guards:resist"));
 		w.Advance(0.5 * kHour);
@@ -441,15 +429,13 @@ TEST_CASE("RSP-17: every other end of an encounter is logged, CnP's cancels incl
 	CHECK(Logged(w, kWhiterun, "guards:arrest") == w.game.now);
 }
 
-// ---- Submitting and custody ----
-
 TEST_CASE("SUB-01: SubmitTo during an encounter gives custody of its jurisdiction, whoever the NPC is; the encounter ends with 1", "[custody]")
 {
 	SpecWorld w;
-	w.game.AddGuard(kOtherGuard, kWhiterun, 5000).available = false;
+	w.game.AddGuard(kFarWhiterunGuard, kWhiterun, 5000).available = false;
 	w.game.AddGuard(kRiftGuard, kRift, 5000).available = false;
 	w.Steal(kRift, 10);
-	Arrest(w);  // Whiterun's
+	Arrest(w, kWhiterun);
 
 	FormID npc = 0;
 	SECTION("the enforcer")
@@ -458,7 +444,7 @@ TEST_CASE("SUB-01: SubmitTo during an encounter gives custody of its jurisdictio
 	}
 	SECTION("another guard")
 	{
-		npc = kOtherGuard;
+		npc = kFarWhiterunGuard;
 	}
 	SECTION("a Rift guard during Whiterun's arrest")
 	{
@@ -490,7 +476,7 @@ TEST_CASE("SUB-02: SubmitTo without an encounter gives custody of the NPC's crim
 	{
 		w.game.AddGuard(kEastmarchGuard, kEastmarch);
 		w.Steal(kEastmarch, 10);
-		REQUIRE(w.core.GetRunningEncounter().empty());  // s:others has no enforcement
+		REQUIRE(w.core.GetRunningEncounter().empty());
 		CHECK(w.core.SubmitTo(kEastmarchGuard));
 		CHECK(w.InCustody(kEastmarch));
 	}
@@ -498,14 +484,14 @@ TEST_CASE("SUB-02: SubmitTo without an encounter gives custody of the NPC's crim
 
 TEST_CASE("SUB-04: SubmitTo returns false and does nothing for an NPC of no jurisdiction, in custody, while punished, or with nothing to sentence; a failed fine due is enough", "[custody]")
 {
-	SpecWorld w(R"x({ "statutes": { "s:theft": { "when": "=global('Favor.esp|0x801') == 0" } } })x");
+	SpecWorld w(R"x({ "statutes": { "s:theft": { "when": "=global('0x801~Favor.esp') == 0" } } })x");
 	w.game.AddGuard(kRiftGuard, kRift).available = false;
 
 	SECTION("an NPC that stands for no jurisdiction")
 	{
-		w.game.npcs.push_back(Npc{ .id = kNobody });
+		w.game.npcs.push_back(Npc{ .id = kNpcWithoutCrimeFaction });
 		w.Steal(kWhiterun, 10);
-		CHECK_FALSE(w.core.SubmitTo(kNobody));
+		CHECK_FALSE(w.core.SubmitTo(kNpcWithoutCrimeFaction));
 		CHECK(w.core.GetCustody().empty());
 		CHECK(w.game.CallsOf("sentencing").empty());
 		CHECK_FALSE(w.core.IsWaiting());
@@ -537,9 +523,10 @@ TEST_CASE("SUB-04: SubmitTo returns false and does nothing for an NPC of no juri
 		REQUIRE(w.core.ChooseResponse("guards:arrest", "guards:resist"));
 		NpcOf(w, kRiftGuard).available = false;
 		w.core.CancelEncounter("guards:arrest");
-		w.game.globals[kFavorDone] = 1;  // the theft statute turns off; the incident stays known
+		w.game.globals[kFavorDone] = 1;
 		w.core.Update();
 		REQUIRE(w.Charged(kRift) == 0);
+		REQUIRE(w.Known(kRift, "skyrim:theft") > 0);
 		CHECK_FALSE(w.core.SubmitTo(kRiftGuard));
 		CHECK(w.core.GetCustody().empty());
 		CHECK(Logged(w, kRift, "guards:resist"));
@@ -574,14 +561,14 @@ TEST_CASE("SUB-06: submitting clears the encounter's alias and fills the present
 	SECTION("another NPC than the enforcer")
 	{
 		SpecWorld w;
-		w.game.AddGuard(kOtherGuard, kWhiterun, 5000).available = false;
+		w.game.AddGuard(kFarWhiterunGuard, kWhiterun, 5000).available = false;
 		Arrest(w);
 		w.game.calls.clear();
-		REQUIRE(w.core.SubmitTo(kOtherGuard));
+		REQUIRE(w.core.SubmitTo(kFarWhiterunGuard));
 		CHECK(w.game.CallsOf("move").size() == 1);
 		CHECK(w.game.CallsOf("fill").empty());
 		CHECK(w.game.AliasRef(EncounterHandler(w, "guards:arrest")) == 0);
-		CHECK(w.game.AliasRef(PresenterHandler(w, "guards:conversation")) == kOtherGuard);
+		CHECK(w.game.AliasRef(PresenterHandler(w, "guards:conversation")) == kFarWhiterunGuard);
 	}
 	SECTION("a presenter without an alias")
 	{
@@ -625,7 +612,7 @@ TEST_CASE("SUB-10: custody ends when the sentence is accepted, the presenter end
 	{
 		w.Advance(0.99 * kHour);
 		CHECK(w.core.GetCustody() == "guards:conversation");
-		w.Advance(0.01 * kHour + kSecond);  // 1 hour, and a game second for rounding
+		w.Advance(0.01 * kHour + kSecond);
 	}
 	SECTION("nothing left to sentence")
 	{
@@ -656,7 +643,7 @@ TEST_CASE("SUB-11: the presenter's alias is cleared when custody ends, at the la
 	{
 		w.Advance(0.99 * kHour);
 		CHECK(w.game.AliasRef(presenter) == kGuard);
-		w.Advance(0.01 * kHour + kSecond);  // 1 hour, and a game second for rounding
+		w.Advance(0.01 * kHour + kSecond);
 	}
 	SECTION("nothing left to sentence")
 	{
@@ -666,29 +653,27 @@ TEST_CASE("SUB-11: the presenter's alias is cleared when custody ends, at the la
 	CHECK(w.game.AliasRef(presenter) == 0);
 }
 
-// ---- Params of encounters, responses and presenters ----
-
 TEST_CASE("PRM-02: the law sets params of responses, of enforcement rules for their encounter, and presenterParams; an undeclared param or a wrong type is refused", "[params]")
 {
 	World w(LawFile::kRealism);
 
 	SECTION("a response's params under encounters")
 	{
-		CHECK(Try(w, R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "params": { "price": 60 } } } } } })").empty());
-		CHECK_FALSE(Try(w, R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "params": { "cost": 60 } } } } } })").empty());
-		CHECK_FALSE(Try(w, R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "params": { "price": "60" } } } } } })").empty());
+		CHECK(MergeError(w, R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "params": { "price": 60 } } } } } })").empty());
+		CHECK_FALSE(MergeError(w, R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "params": { "cost": 60 } } } } } })").empty());
+		CHECK_FALSE(MergeError(w, R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "params": { "price": "60" } } } } } })").empty());
 	}
 	SECTION("an enforcement rule's params, for its encounter")
 	{
-		CHECK(Try(w, R"({ "enforcement": { "realism:whiterun": { "hunt": { "params": { "gang": 3 } } } } })").empty());
-		CHECK_FALSE(Try(w, R"({ "enforcement": { "realism:whiterun": { "hunt": { "params": { "size": 3 } } } } })").empty());
-		CHECK_FALSE(Try(w, R"({ "enforcement": { "realism:whiterun": { "hunt": { "params": { "gang": "two" } } } } })").empty());
+		CHECK(MergeError(w, R"({ "enforcement": { "realism:whiterun": { "hunt": { "params": { "gang": 3 } } } } })").empty());
+		CHECK_FALSE(MergeError(w, R"({ "enforcement": { "realism:whiterun": { "hunt": { "params": { "size": 3 } } } } })").empty());
+		CHECK_FALSE(MergeError(w, R"({ "enforcement": { "realism:whiterun": { "hunt": { "params": { "gang": "two" } } } } })").empty());
 	}
 	SECTION("a jurisdiction's presenterParams")
 	{
-		CHECK(Try(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "courtroom": "Magistrate.esp|0x812" } } } })").empty());
-		CHECK_FALSE(Try(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "room": "Magistrate.esp|0x812" } } } })").empty());
-		CHECK_FALSE(Try(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "courtroom": 5 } } } })").empty());
+		CHECK(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "courtroom": "0x812~Magistrate.esp" } } } })").empty());
+		CHECK_FALSE(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "room": "0x812~Magistrate.esp" } } } })").empty());
+		CHECK_FALSE(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "courtroom": 5 } } } })").empty());
 	}
 }
 
@@ -696,7 +681,7 @@ TEST_CASE("PRM-03: GetParamFloat of a response's param during its encounter give
 {
 	World w(LawFile::kRealism);
 	RealismArrest(w);
-	CHECK(w.core.GetParamFloat("guards:bribe", "price") == 300);  // 300 * incidents('')
+	CHECK(w.core.GetParamFloat("guards:bribe", "price") == 300);
 	w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 100));
 	CHECK(w.core.GetParamFloat("guards:bribe", "price") == 600);
 
@@ -719,14 +704,14 @@ TEST_CASE("PRM-04: GetParamFloat of an encounter's param gives the value the rul
 	w.game.npcs.push_back(Npc{ .id = kHunter, .factions = { kHunters } });
 	w.ReportCrime("skyrim:murder", kWhiterun);
 	w.Advance(7);
-	REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");  // realism's hunt
+	REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");
 	CHECK(w.core.GetParamFloat("ambush:roadside", "gang") == 1);
 	w.ReportCrime("skyrim:murder", kWhiterun);
 	CHECK(w.core.GetParamFloat("ambush:roadside", "gang") == 2);
-	for (int i = 0; i < 4; ++i) {
+	for (int murder = 3; murder <= 6; ++murder) {
 		w.ReportCrime("skyrim:murder", kWhiterun);
 	}
-	CHECK(w.core.GetParamFloat("ambush:roadside", "gang") == 5);  // six murders
+	CHECK(w.core.GetParamFloat("ambush:roadside", "gang") == 5);
 
 	w.Law(R"({ "enforcement": { "realism:whiterun": { "hunt": null } } })", true);
 	CHECK(w.core.GetParamFloat("ambush:roadside", "gang") == 0);
@@ -757,13 +742,12 @@ TEST_CASE("PRM-05: GetParamForm of the presenter's param during custody gives th
 TEST_CASE("PRM-06: responses' when and the params of encounters, responses and presenters read offender, enforcer, jurisdiction, record, the log and the charges, not incident, charge or sentence", "[params]")
 {
 	World w(LawFile::kRealism);
-	// The expression as a response's when, a response's param, an enforcement rule's param and a presenter's param: each change's error.
 	const auto errors = [&](std::string_view a_expression) {
 		return std::vector<std::string>{
-			Try(w, std::format(R"({{ "encounters": {{ "guards:arrest": {{ "responses": {{ "guards:bribe": {{ "when": "{}" }} }} }} }} }})", a_expression)),
-			Try(w, std::format(R"({{ "encounters": {{ "guards:arrest": {{ "responses": {{ "guards:bribe": {{ "params": {{ "price": "{}" }} }} }} }} }} }})", a_expression)),
-			Try(w, std::format(R"({{ "enforcement": {{ "realism:whiterun": {{ "hunt": {{ "params": {{ "gang": "{}" }} }} }} }} }})", a_expression)),
-			Try(w, std::format(R"({{ "jurisdictions": {{ "skyrim:whiterun": {{ "presenterParams": {{ "courtroom": "{}" }} }} }} }})", a_expression))
+			MergeError(w, std::format(R"({{ "encounters": {{ "guards:arrest": {{ "responses": {{ "guards:bribe": {{ "when": "{}" }} }} }} }} }})", a_expression)),
+			MergeError(w, std::format(R"({{ "encounters": {{ "guards:arrest": {{ "responses": {{ "guards:bribe": {{ "params": {{ "price": "{}" }} }} }} }} }} }})", a_expression)),
+			MergeError(w, std::format(R"({{ "enforcement": {{ "realism:whiterun": {{ "hunt": {{ "params": {{ "gang": "{}" }} }} }} }} }})", a_expression)),
+			MergeError(w, std::format(R"({{ "jurisdictions": {{ "skyrim:whiterun": {{ "presenterParams": {{ "courtroom": "{}" }} }} }} }})", a_expression))
 		};
 	};
 

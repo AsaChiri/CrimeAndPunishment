@@ -1,2 +1,2 @@
 // A presenter without its timeout.
-{ "presenters": { "def:desk": { "handler": "Desk.esp|0x800" } } }
+{ "presenters": { "def:desk": { "handler": "0x800~Desk.esp" } } }

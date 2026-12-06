@@ -2,11 +2,14 @@
 #include "core/Expression.h"
 
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <deque>
+#include <format>
 #include <mutex>
 #include <optional>
+
+#include <CLIBUtil/hash.hpp>
+#include <CLIBUtil/rng.hpp>
 
 #if defined(_MSC_VER)
 #	pragma warning(push, 0)
@@ -47,7 +50,6 @@ namespace cnp
 			return view();
 		}
 
-		// What each place reads.
 		enum Reads : std::uint32_t
 		{
 			kIncident = 1u << 0,
@@ -62,7 +64,7 @@ namespace cnp
 			kParams = 1u << 10,
 			kFrom = 1u << 11,
 			kMerge = 1u << 12,
-			kCharges = 1u << 13  // charges()
+			kChargeCount = 1u << 13
 		};
 
 		std::uint32_t ReadsOf(Place a_place)
@@ -70,22 +72,21 @@ namespace cnp
 			// Statutes, forgetting and sharing make the charges, so they can't read them.
 			switch (a_place) {
 			case Place::kStatute:
-				return kIncident | kOffender | kVictim | kJurisdiction | kRecord;
 			case Place::kForget:
 				return kIncident | kOffender | kVictim | kJurisdiction | kRecord;
 			case Place::kEnforcement:
-				return kCharge | kJurisdiction | kRecord | kLog | kCharges;
+				return kCharge | kJurisdiction | kRecord | kLog | kChargeCount;
 			case Place::kResponse:
-				return kOffender | kEnforcer | kJurisdiction | kRecord | kLog | kCharges;
+				return kOffender | kEnforcer | kJurisdiction | kRecord | kLog | kChargeCount;
 			case Place::kModifier:
 				// Tested once, on the charges: no charge of its own.
-				return kOffender | kRecord | kJurisdiction | kCharges;
+				return kOffender | kRecord | kJurisdiction | kChargeCount;
 			case Place::kMatched:
-				return kOffender | kCharge | kRecord | kJurisdiction | kCharges;
+				return kOffender | kCharge | kRecord | kJurisdiction | kChargeCount;
 			case Place::kRequirement:
-				return kOffender | kJurisdiction | kSentence | kRecord | kParams | kCharges;
+				return kOffender | kJurisdiction | kSentence | kRecord | kParams | kChargeCount;
 			case Place::kConversion:
-				return kOffender | kJurisdiction | kSentence | kRecord | kParams | kFrom | kCharges;
+				return kOffender | kJurisdiction | kSentence | kRecord | kParams | kFrom | kChargeCount;
 			case Place::kMerge:
 				return kMerge;
 			}
@@ -95,7 +96,6 @@ namespace cnp
 		constexpr Place kPlaces[] = { Place::kStatute, Place::kForget, Place::kEnforcement, Place::kResponse, Place::kModifier,
 			Place::kMatched, Place::kRequirement, Place::kConversion, Place::kMerge };
 
-		// A built-in function: a body that reads the context of the running evaluation.
 		class Builtin final : public Generic
 		{
 		public:
@@ -117,7 +117,6 @@ namespace cnp
 			Body _body;
 		};
 
-		// A function a C++ mod registered.
 		class Registered final : public exprtk::ivararg_function<double>
 		{
 		public:
@@ -156,13 +155,11 @@ namespace cnp
 			return form ? context.game->ActorHas(a_actor, a_what, form) : 0.0;
 		}
 
-		// Whether an incident or a charge is of a crime, tag or statute.
-		double Is(const ExprContext& a_context, const IncidentView* a_view, bool a_charge, const std::string& a_name)
+		double IsNamed(const ExprContext& a_context, const IncidentView* a_view, bool a_charge, const std::string& a_name)
 		{
 			return a_view && a_context.host && a_context.host->NameIs(a_context.jurisdiction, *a_view, a_charge, a_name) ? 1.0 : 0.0;
 		}
 
-		// The functions, one symbol table per place.
 		class Library
 		{
 		public:
@@ -195,9 +192,9 @@ namespace cnp
 
 			static bool IsReservedNamespace(std::string_view a_namespace)
 			{
-				constexpr std::string_view reserved[] = { "incident", "charge", "offender", "victim", "enforcer", "jurisdiction",
+				constexpr std::string_view kReserved[] = { "incident", "charge", "offender", "victim", "enforcer", "jurisdiction",
 					"record", "params", "from", "sentence", "cnp", "skyrim" };
-				return std::ranges::find(reserved, a_namespace) != std::end(reserved);
+				return std::ranges::find(kReserved, a_namespace) != std::end(kReserved);
 			}
 
 		private:
@@ -210,54 +207,46 @@ namespace cnp
 						const FormID form = c.game ? c.game->ResolveForm(Str(p, 0)) : 0;
 						return form ? c.game->GlobalValue(form) : 0.0;
 					});
-					// The current day, as incidents' `day` and `learned` count it.
 					Add(table, reads, 0, "today", "Z", [](const ExprContext& c, std::size_t, ParamList) {
 						return c.game ? c.game->Now() : 0.0;
 					});
 
-					// Incidents and charges
 					Add(table, reads, kIncident, "incident.is", "S", [](const ExprContext& c, std::size_t, ParamList p) {
-						return Is(c, c.incident, false, Lower(Str(p, 0)));
+						return IsNamed(c, c.incident, false, Lower(Str(p, 0)));
 					});
-					// Only where there is an incident: the same for the same incident and key.
 					Add(table, reads, kIncident, "roll", "STT", [](const ExprContext& c, std::size_t, ParamList p) {
 						return Roll(c.incident ? c.incident->id : 0, Str(p, 0), Num(p, 1), Num(p, 2));
 					});
 
-					// The jurisdiction
 					Add(table, reads, kJurisdiction, "jurisdiction.is", "S", [](const ExprContext& c, std::size_t, ParamList p) {
 						return c.host && c.host->JurisdictionIs(c.jurisdiction, Str(p, 0)) ? 1.0 : 0.0;
 					});
-					// Within days of the report, or of when the jurisdiction learned of it with 'known'.
 					Add(table, reads, kJurisdiction, "incidents", "S|ST|STS", [](const ExprContext& c, std::size_t o, ParamList p) {
 						const bool byKnown = o == 2 && Lower(Str(p, 2)) == "known";
 						return c.host ? c.host->CountOpen(c.jurisdiction, Lower(Str(p, 0)), o >= 1 ? Num(p, 1) : -1.0, byKnown) : 0.0;
 					});
-					Add(table, reads, kCharges, "charges", "S", [](const ExprContext& c, std::size_t, ParamList p) {
+					Add(table, reads, kChargeCount, "charges", "S", [](const ExprContext& c, std::size_t, ParamList p) {
 						return c.host ? c.host->CountCharges(c.jurisdiction, Lower(Str(p, 0))) : 0.0;
 					});
 					Add(table, reads, kJurisdiction, "away", "Z", [](const ExprContext& c, std::size_t, ParamList) {
 						return c.host && c.host->Away(c.jurisdiction) ? 1.0 : 0.0;
 					});
 
-					// The criminal record: within days of the sentence, or of the report with 'report'.
-					auto record = [](bool a_here) {
+					auto countRecord = [](bool a_here) {
 						return [a_here](const ExprContext& c, std::size_t o, ParamList p) {
 							const bool byReport = o == 2 && Lower(Str(p, 2)) == "report";
 							return c.host ? c.host->CountRecord(Lower(Str(p, 0)), o >= 1 ? Num(p, 1) : -1.0, byReport, a_here ? c.jurisdiction : 0) : 0.0;
 						};
 					};
-					Add(table, reads, kRecord, "record.charges", "S|ST|STS", record(false));
+					Add(table, reads, kRecord, "record.charges", "S|ST|STS", countRecord(false));
 					if (reads & kJurisdiction) {
-						Add(table, reads, kRecord, "record.charges_here", "S|ST|STS", record(true));
+						Add(table, reads, kRecord, "record.charges_here", "S|ST|STS", countRecord(true));
 					}
 
-					// The response log
 					Add(table, reads, kLog, "days_since", "S", [](const ExprContext& c, std::size_t, ParamList p) {
 						return c.host ? c.host->DaysSince(c.jurisdiction, Lower(Str(p, 0))) : kNever;
 					});
 
-					// The sentence
 					Add(table, reads, kSentence, "sentence.value", "SS", [](const ExprContext& c, std::size_t, ParamList p) {
 						return c.host && c.sentence ? c.host->SentenceValue(c.sentence, Lower(Str(p, 0)), Lower(Str(p, 1))) : 0.0;
 					});
@@ -265,7 +254,6 @@ namespace cnp
 						return c.host && c.sentence ? c.host->SentenceValue(c.sentence, Lower(Str(p, 0)), "") : 0.0;
 					});
 
-					// Actors
 					AddActor(table, reads, kOffender, "offender", [](const ExprContext& c) { return c.offender; });
 					AddActor(table, reads, kVictim, "victim", [](const ExprContext& c) { return c.victim; });
 					AddActor(table, reads, kEnforcer, "enforcer", [](const ExprContext& c) { return c.enforcer; });
@@ -286,9 +274,9 @@ namespace cnp
 				Add(a_table, a_reads, a_needs, a_prefix + ".av", "S", [a_actor](const ExprContext& c, std::size_t, ParamList p) {
 					return ActorValue(a_actor(c), Str(p, 0));
 				});
-				constexpr std::pair<const char*, const char*> questions[] = { { "in_faction", "faction" }, { "has_perk", "perk" },
+				constexpr std::pair<const char*, const char*> kQuestions[] = { { "in_faction", "faction" }, { "has_perk", "perk" },
 					{ "has_keyword", "keyword" }, { "item_count", "item" }, { "worn", "worn" } };
-				for (const auto& [name, what] : questions) {
+				for (const auto& [name, what] : kQuestions) {
 					Add(a_table, a_reads, a_needs, a_prefix + "." + name, "S", [a_actor, what](const ExprContext& c, std::size_t, ParamList p) {
 						return ActorHas(a_actor(c), what, Str(p, 0));
 					});
@@ -310,13 +298,13 @@ namespace cnp
 
 		struct Slot
 		{
-			std::string name;  // after the prefix
+			std::string member;
 			Getter getter;
 		};
 
 		struct TextSlot
 		{
-			std::string name;
+			std::string member;
 			TextGetter getter;
 		};
 
@@ -330,8 +318,6 @@ namespace cnp
 
 	namespace
 	{
-		// A field of an incident or charge, its id, or the game days since it was reported (days) or the jurisdiction learned of it
-		// (days_known); for a punishment due, both count from when it became due.
 		double FieldOf(const ExprContext& a_context, const IncidentView* a_incident, const std::string& a_name)
 		{
 			if (!a_incident) {
@@ -400,7 +386,6 @@ namespace cnp
 					needs = kFrom;
 					getter = [](const ExprContext& c, const std::string& n) { return c.from ? c.from->Number(n) : 0.0; };
 				} else if (prefix == "offender" || prefix == "victim" || prefix == "enforcer") {
-					// The gold carried and the level; other actor values through .av(name).
 					if (rest != "gold" && rest != "level") {
 						a_error = "'" + a_symbol + "' isn't known: read an actor value with " + prefix + ".av(name)";
 						return false;
@@ -443,7 +428,6 @@ namespace cnp
 			}
 
 		private:
-			// A field or param that holds text is read as text.
 			Expression::Impl::TextGetter TextGetterFor(const std::string& a_prefix, const std::string& a_name) const
 			{
 				const bool field = a_prefix == "incident" || a_prefix == "charge";
@@ -467,86 +451,38 @@ namespace cnp
 			const TextNames& _isText;
 		};
 
-		// A call in an expression's text, with its arguments that are string literals.
 		struct Call
 		{
 			std::string name;
-			std::vector<std::optional<std::string>> args;
+			std::vector<std::optional<std::string>> literalArgs;
 		};
 
-		constexpr char kQuote = '\'';
-		constexpr std::string_view kSpace = " \t\r\n";
-
-		// Skips a string literal that starts at a_at; returns the position after it, and its value in a_value.
-		std::size_t SkipString(std::string_view a_text, std::size_t a_at, std::string* a_value)
+		std::vector<Call> FindCalls(const std::string& a_text)
 		{
-			std::size_t i = a_at + 1;
-			while (i < a_text.size() && a_text[i] != kQuote) {
-				if (a_text[i] == '\\' && i + 1 < a_text.size()) {
-					++i;
-				}
-				if (a_value) {
-					a_value->push_back(a_text[i]);
-				}
-				++i;
-			}
-			return std::min(i + 1, a_text.size());
-		}
-
-		std::optional<std::string> StringArgument(std::string_view a_arg)
-		{
-			const auto first = a_arg.find_first_not_of(kSpace);
-			const auto last = a_arg.find_last_not_of(kSpace);
-			if (first == std::string_view::npos || a_arg[first] != kQuote) {
-				return std::nullopt;
-			}
-			std::string value;
-			const auto end = SkipString(a_arg, first, &value);
-			return end == last + 1 ? std::optional(value) : std::nullopt;
-		}
-
-		std::vector<Call> FindCalls(std::string_view a_text)
-		{
-			auto isName = [](char a_c) { return std::isalnum(static_cast<unsigned char>(a_c)) || a_c == '_' || a_c == '.'; };
+			using Token = exprtk::lexer::token;
+			exprtk::lexer::generator lexer;
+			lexer.process(a_text);
 			std::vector<Call> calls;
-			std::size_t i = 0;
-			while (i < a_text.size()) {
-				if (a_text[i] == kQuote) {
-					i = SkipString(a_text, i, nullptr);
+			for (std::size_t i = 0; i + 1 < lexer.size(); ++i) {
+				if (lexer[i].type != Token::e_symbol || lexer[i + 1].type != Token::e_lbracket) {
 					continue;
 				}
-				if (!isName(a_text[i])) {
-					++i;
-					continue;
-				}
-				const auto start = i;
-				while (i < a_text.size() && isName(a_text[i])) {
-					++i;
-				}
-				const auto name = a_text.substr(start, i - start);
-				const auto open = a_text.find_first_not_of(kSpace, i);
-				if (std::isdigit(static_cast<unsigned char>(name[0])) || open == std::string_view::npos || a_text[open] != '(') {
-					continue;
-				}
-				// The arguments, split at this call's commas. Calls inside them are found as the scan goes on.
-				Call call{ .name = Lower(name) };
+				Call call{ .name = Lower(lexer[i].value) };
 				int depth = 0;
-				auto argStart = open + 1;
-				for (auto j = open + 1; j < a_text.size(); ++j) {
-					const char c = a_text[j];
-					if (c == kQuote) {
-						j = SkipString(a_text, j, nullptr) - 1;
-					} else if (c == '(') {
+				std::size_t start = i + 2;
+				for (std::size_t j = start; j < lexer.size(); ++j) {
+					const auto type = lexer[j].type;
+					if (type == Token::e_lbracket) {
 						++depth;
-					} else if (c == ')' && depth > 0) {
+					} else if (type == Token::e_rbracket && depth > 0) {
 						--depth;
-					} else if ((c == ',' && depth == 0) || c == ')') {
-						const auto arg = a_text.substr(argStart, j - argStart);
-						if (c == ',' || arg.find_first_not_of(kSpace) != std::string_view::npos) {
-							call.args.push_back(StringArgument(arg));
+					} else if ((type == Token::e_comma && depth == 0) || type == Token::e_rbracket) {
+						if (type == Token::e_comma || j > start) {
+							const bool literal = j == start + 1 && lexer[start].type == Token::e_string;
+							call.literalArgs.push_back(literal ? std::optional(lexer[start].value) : std::nullopt);
 						}
-						argStart = j + 1;
-						if (c == ')') {
+						start = j + 1;
+						if (type == Token::e_rbracket) {
 							break;
 						}
 					}
@@ -556,11 +492,10 @@ namespace cnp
 			return calls;
 		}
 
-		// Adds the names a call passes that must resolve.
 		void AddReferences(const Call& a_call, std::vector<ExprReference>& a_references)
 		{
 			using Kind = ExprReference::Kind;
-			auto arg = [&](std::size_t a_index) { return a_index < a_call.args.size() ? a_call.args[a_index] : std::nullopt; };
+			auto arg = [&](std::size_t a_index) { return a_index < a_call.literalArgs.size() ? a_call.literalArgs[a_index] : std::nullopt; };
 			auto add = [&](Kind a_kind, std::size_t a_index) {
 				if (const auto text = arg(a_index)) {
 					a_references.push_back({ a_kind, *text, {} });
@@ -571,10 +506,9 @@ namespace cnp
 			const auto member = dot == std::string::npos ? std::string() : name.substr(dot + 1);
 			const auto prefix = name.substr(0, dot);
 
-			if ((prefix == "offender" || prefix == "victim" || prefix == "enforcer") &&
-				(member == "in_faction" || member == "has_perk" || member == "has_keyword" || member == "item_count" || member == "worn")) {
-				add(Kind::kForm, 0);
-			} else if (name == "global") {
+			const bool asksActorAboutForm = (prefix == "offender" || prefix == "victim" || prefix == "enforcer") &&
+											(member == "in_faction" || member == "has_perk" || member == "has_keyword" || member == "item_count" || member == "worn");
+			if (asksActorAboutForm || name == "global") {
 				add(Kind::kForm, 0);
 			} else if (name == "jurisdiction.is") {
 				add(Kind::kJurisdiction, 0);
@@ -677,11 +611,11 @@ namespace cnp
 		t_context = &a_context;
 		auto value = _impl->values.begin();
 		for (const auto& slot : _impl->slots) {
-			*value++ = slot.getter(a_context, slot.name);
+			*value++ = slot.getter(a_context, slot.member);
 		}
 		auto text = _impl->texts.begin();
 		for (const auto& slot : _impl->textSlots) {
-			*text++ = slot.getter(a_context, slot.name);
+			*text++ = slot.getter(a_context, slot.member);
 		}
 		double result = _impl->expression.value();
 		t_context = previous;
@@ -702,32 +636,16 @@ namespace cnp
 
 	double Roll(std::uint32_t a_incident, std::string_view a_key, double a_min, double a_max)
 	{
-		// FNV-1a over the incident and the key, then SplitMix64 to spread it.
-		std::uint64_t hash = 14695981039346656037ull;
-		auto mix = [&](unsigned char a_byte) {
-			hash ^= a_byte;
-			hash *= 1099511628211ull;
-		};
-		for (int i = 0; i < 4; ++i) {
-			mix(static_cast<unsigned char>(a_incident >> (8 * i)));
-		}
-		for (const char c : Lower(a_key)) {
-			mix(static_cast<unsigned char>(c));
-		}
-		hash += 0x9E3779B97F4A7C15ull;
-		hash = (hash ^ (hash >> 30)) * 0xBF58476D1CE4E5B9ull;
-		hash = (hash ^ (hash >> 27)) * 0x94D049BB133111EBull;
-		hash ^= hash >> 31;
 		if (a_max < a_min) {
 			std::swap(a_min, a_max);
 		}
-		// Whole numbers between the bounds, both included.
-		const double low = std::ceil(a_min);
-		const double high = std::floor(a_max);
-		if (high < low) {
+		const double lowestWhole = std::ceil(a_min);
+		const double highestWhole = std::floor(a_max);
+		if (highestWhole < lowestWhole) {
 			return a_min;
 		}
-		const auto span = static_cast<std::uint64_t>(high - low) + 1;
-		return low + static_cast<double>(hash % span);
+		// The same incident and key give the same roll.
+		clib_util::RNG<> rng(clib_util::hash::fnv1a_64(std::format("{}:{}", a_incident, Lower(a_key))));
+		return static_cast<double>(rng.generate(static_cast<std::int64_t>(lowestWhole), static_cast<std::int64_t>(highestWhole)));
 	}
 }

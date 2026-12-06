@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Vanilla law file with the Starter Pack's definitions: the original game's fines, jurisdictions, enforcement, responses and punishments.
 #include "FakeGame.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -11,14 +10,11 @@ using namespace cnp::test;
 
 namespace
 {
-	// Crime factions that no jurisdiction of the Vanilla law names.
-	constexpr FormID kOtherFaction = 0x000C0001;
-	constexpr FormID kAnotherFaction = 0x000C0002;
+	constexpr FormID kFactionWithoutJurisdiction = 0x000C0001;
+	constexpr FormID kSecondFactionWithoutJurisdiction = 0x000C0002;
 
-	// The nine holds and Raven Rock, which have a jail.
-	constexpr std::array kJails{ kWhiterun, kRift, kHaafingar, kEastmarch, kFalkreath, kPale, kHjaalmarch, kReach, kWinterhold, kRavenRock };
-	// The jurisdictions with a faction: those, and the Orc strongholds.
-	constexpr std::array kHolds{ kWhiterun, kRift, kHaafingar, kEastmarch, kFalkreath, kPale, kHjaalmarch, kReach, kWinterhold, kRavenRock, kOrcs };
+	constexpr std::array kJurisdictionsWithJail{ kWhiterun, kRift, kHaafingar, kEastmarch, kFalkreath, kPale, kHjaalmarch, kReach, kWinterhold, kRavenRock };
+	constexpr std::array kJurisdictionsWithFaction{ kWhiterun, kRift, kHaafingar, kEastmarch, kFalkreath, kPale, kHjaalmarch, kReach, kWinterhold, kRavenRock, kOrcs };
 
 	constexpr std::string_view kArrest = "guards:arrest";
 	constexpr std::string_view kAttack = "guards:attack";
@@ -29,8 +25,7 @@ namespace
 		return std::ranges::find(a_ids, Lower(a_id)) != a_ids.end();
 	}
 
-	// Whether a text names this, whatever its case.
-	bool Names(std::string_view a_text, std::string_view a_name)
+	bool NamesIgnoringCase(std::string_view a_text, std::string_view a_name)
 	{
 		return Lower(a_text).find(Lower(a_name)) != std::string::npos;
 	}
@@ -42,8 +37,7 @@ namespace
 		return *it;
 	}
 
-	// A guard of the hold, 0xA1, with a guard of another hold and a non-guard of the hold's crime faction nearer to the player.
-	FormID HoldGuard(World& a_world, FormID a_hold)
+	FormID HoldGuardBehindOthers(World& a_world, FormID a_hold)
 	{
 		a_world.game.AddGuard(0xB1, a_hold == kWhiterun ? kRift : kWhiterun, 100);
 		a_world.game.npcs.push_back(Npc{ .id = 0xB2, .crimeFaction = a_hold, .factions = { a_hold }, .distance = 200 });
@@ -51,14 +45,13 @@ namespace
 		return 0xA1;
 	}
 
-	// Sets the game time and updates.
-	void At(World& a_world, double a_day)
+	void UpdateAt(World& a_world, double a_day)
 	{
 		a_world.game.now = a_day;
 		a_world.core.Update();
 	}
 
-	// The running encounter goes on for a few minutes and is cancelled: no crime is then reported after the last arrest ended.
+	// Minutes on, so that no crime counts as reported after the arrest ended.
 	void EndEncounter(World& a_world)
 	{
 		a_world.Advance(0.1 / 24);
@@ -67,15 +60,13 @@ namespace
 		}
 	}
 
-	// Ends the running encounter; true if a guard begins guards:arrest again at once.
 	bool ArrestsAgain(World& a_world)
 	{
 		EndEncounter(a_world);
 		return a_world.core.GetRunningEncounter() == kArrest;
 	}
 
-	// A guard of Whiterun, 0xA1, near and seeing the player, begins guards:arrest for these crimes, reported in Whiterun.
-	void ArrestFor(World& a_world, std::initializer_list<std::string_view> a_crimes)
+	void WhiterunGuardArrestsFor(World& a_world, std::initializer_list<std::string_view> a_crimes)
 	{
 		a_world.game.AddGuard(0xA1, kWhiterun);
 		for (const auto crime : a_crimes) {
@@ -84,21 +75,19 @@ namespace
 		REQUIRE(a_world.core.GetRunningEncounter() == kArrest);
 	}
 
-	// The encounter that Whiterun's guard begins once the player is charged with this many murders there, and its enforcer. The guard
-	// sees the player, is near and talks to the player, so every enforcement rule that applies has an NPC.
-	std::pair<Id, FormID> AfterMurders(int a_murders)
+	// The guard talks to the player, so that every rule that applies has an NPC.
+	std::pair<Id, FormID> EncounterAfterMurders(int a_murders)
 	{
 		World w;
 		for (int i = 0; i < a_murders; ++i) {
 			w.ReportCrime("skyrim:murder", kWhiterun);
 		}
-		NpcOf(w, HoldGuard(w, kWhiterun)).talking = true;
+		NpcOf(w, HoldGuardBehindOthers(w, kWhiterun)).inDialogueWithPlayer = true;
 		w.core.Update();
 		return { w.core.GetRunningEncounter(), w.Enforcer() };
 	}
 
-	// The fine's one conversion, to jail, with this amount (0: all of it).
-	std::uint32_t ServeFine(World& a_world, std::uint32_t a_sentence, double a_amount = 0.0)
+	std::uint32_t ConvertFineToJail(World& a_world, std::uint32_t a_sentence, double a_amount = 0.0)
 	{
 		const auto conversions = a_world.core.GetConversions(a_sentence, "skyrim:fine");
 		REQUIRE(conversions.size() == 1);
@@ -107,26 +96,24 @@ namespace
 
 	std::string VanillaLawFile()
 	{
-		return Data(std::string(kVanillaLaw) + "/Laws/Vanilla.json");
+		return Data(std::string(kVanillaLawFolder) + "/Laws/Vanilla.json");
 	}
 
-	// A new game with CnP's built-ins and these definitions installed, and, with a_testReporter, a test reporter's definitions of the six
-	// crimes the engine reports (tests/data/VanillaTests).
 	struct Installation
 	{
-		explicit Installation(Installed a_installed, bool a_testReporter = false) :
+		explicit Installation(const Installed& a_installed, bool a_testReporter = false) :
 			core(game)
 		{
 			Problems problems;
 			auto& definitions = core.GetDefinitions();
 			if (a_installed.vanillaReports) {
-				definitions.LoadDirectory(Data(std::string(kVanillaReports) + "/Definitions"), problems);
+				definitions.LoadDirectory(Data(std::string(kVanillaReportsFolder) + "/Definitions"), problems);
 			}
 			if (a_testReporter) {
 				definitions.LoadDirectory(Data("tests/data/VanillaTests/Definitions"), problems);
 			}
 			if (a_installed.vanillaGuardScenes) {
-				definitions.LoadDirectory(Data(std::string(kVanillaGuardScenes) + "/Definitions"), problems);
+				definitions.LoadDirectory(Data(std::string(kVanillaGuardScenesFolder) + "/Definitions"), problems);
 			}
 			if (a_installed.examples) {
 				definitions.LoadDirectory(Data("tests/data/Definitions"), problems);
@@ -137,21 +124,18 @@ namespace
 			REQUIRE(!core.Stopped());
 		}
 
-		// Imports the Vanilla law file into the empty law; the error, "" if it was taken.
-		std::string Import() { return core.ImportLawFile(VanillaLawFile(), false); }
+		std::string ImportVanillaLaw() { return core.ImportLawFile(VanillaLawFile(), false); }
 
 		FakeGame game;
 		Core core;
 	};
 
-	// CnP's built-ins, Vanilla Reports' and Vanilla Guard Scenes' definitions.
-	constexpr Installed kStarterPack{ .examples = false };
+	const Installed kStarterPack{ .examples = false };
 
-	// A save with the Vanilla law, from a game with the Starter Pack.
 	Json VanillaSave()
 	{
 		Installation from(kStarterPack);
-		REQUIRE(from.Import().empty());
+		REQUIRE(from.ImportVanillaLaw().empty());
 		return from.core.Save();
 	}
 }
@@ -227,10 +211,10 @@ TEST_CASE("VAN-05: the holds, Raven Rock and the Orc strongholds each send their
 {
 	SECTION("each of the nine holds, Raven Rock and the Orc strongholds charges a murder there and sends its own guard")
 	{
-		for (const FormID hold : kHolds) {
+		for (const FormID hold : kJurisdictionsWithFaction) {
 			CAPTURE(hold);
 			World w;
-			const auto guard = HoldGuard(w, hold);
+			const auto guard = HoldGuardBehindOthers(w, hold);
 			w.ReportCrime("skyrim:murder", hold);
 			CHECK(w.Charged(hold) == 1);
 			CHECK(w.core.GetRunningEncounter() == kArrest);
@@ -240,9 +224,9 @@ TEST_CASE("VAN-05: the holds, Raven Rock and the Orc strongholds each send their
 	SECTION("every other crime faction: charged by the jurisdiction without a faction, and nobody comes, not even its guards")
 	{
 		World w;
-		w.game.AddGuard(0xC1, kOtherFaction, 100);
-		w.game.AddGuard(0xC2, kAnotherFaction, 100);
-		for (const FormID faction : { kOtherFaction, kAnotherFaction }) {
+		w.game.AddGuard(0xC1, kFactionWithoutJurisdiction, 100);
+		w.game.AddGuard(0xC2, kSecondFactionWithoutJurisdiction, 100);
+		for (const FormID faction : { kFactionWithoutJurisdiction, kSecondFactionWithoutJurisdiction }) {
 			CAPTURE(faction);
 			w.ReportCrime("skyrim:murder", faction);
 			CHECK(w.Charged(faction) == 1);
@@ -252,11 +236,11 @@ TEST_CASE("VAN-05: the holds, Raven Rock and the Orc strongholds each send their
 	SECTION("nothing is forgotten or shared: after 300 days, each knows its own crimes and no other's")
 	{
 		World w;
-		std::vector<FormID> factions(kHolds.begin(), kHolds.end());
-		factions.push_back(kOtherFaction);
+		std::vector<FormID> factions(kJurisdictionsWithFaction.begin(), kJurisdictionsWithFaction.end());
+		factions.push_back(kFactionWithoutJurisdiction);
 		for (const FormID faction : factions) {
 			w.ReportCrime("skyrim:theft", faction, Theft(1, 100));
-			for (const auto crime : { "skyrim:pickpocket", "skyrim:trespass", "skyrim:assault", "skyrim:murder", "skyrim:werewolf", "skyrim:jail_escape" }) {
+			for (const std::string_view crime : { "skyrim:pickpocket", "skyrim:trespass", "skyrim:assault", "skyrim:murder", "skyrim:werewolf", "skyrim:jail_escape" }) {
 				w.ReportCrime(crime, faction);
 			}
 		}
@@ -271,8 +255,8 @@ TEST_CASE("VAN-05: the holds, Raven Rock and the Orc strongholds each send their
 	SECTION("each names the presenter guards:conversation, with moveAfterPaying true, but false in the Orc strongholds")
 	{
 		World w;
-		std::vector<FormID> factions(kHolds.begin(), kHolds.end());
-		factions.push_back(kOtherFaction);
+		std::vector<FormID> factions(kJurisdictionsWithFaction.begin(), kJurisdictionsWithFaction.end());
+		factions.push_back(kFactionWithoutJurisdiction);
 		for (const FormID faction : factions) {
 			w.ReportCrime("skyrim:pickpocket", faction);
 		}
@@ -291,13 +275,13 @@ TEST_CASE("VAN-06: rule 1 comes first by order, then rules 2, 3 and 4: the hold'
 {
 	SECTION("three murders: the hold's guard who sees the player attacks, though rules 2, 3 and 4 apply as well")
 	{
-		const auto [encounter, enforcer] = AfterMurders(3);
+		const auto [encounter, enforcer] = EncounterAfterMurders(3);
 		CHECK(encounter == kAttack);
 		CHECK(enforcer == 0xA1);
 	}
 	SECTION("two murders: no attack; the guard arrests")
 	{
-		const auto [encounter, enforcer] = AfterMurders(2);
+		const auto [encounter, enforcer] = EncounterAfterMurders(2);
 		CHECK(encounter == kArrest);
 		CHECK(enforcer == 0xA1);
 	}
@@ -316,7 +300,7 @@ TEST_CASE("VAN-06: rule 1 comes first by order, then rules 2, 3 and 4: the hold'
 	{
 		World w;
 		w.game.AddGuard(0xA1, kWhiterun, 100);
-		w.game.AddGuard(0xA2, kWhiterun, 3000).talking = true;
+		w.game.AddGuard(0xA2, kWhiterun, 3000).inDialogueWithPlayer = true;
 		w.Necklace();
 		REQUIRE(w.core.GetRunningEncounter() == kArrest);
 		CHECK(w.Enforcer() == 0xA1);
@@ -334,17 +318,16 @@ TEST_CASE("VAN-06: rule 1 comes first by order, then rules 2, 3 and 4: the hold'
 		CHECK(w.core.GetRunningEncounter() == kAttack);
 		CHECK(w.Enforcer() == 0xA1);
 
-		At(w, resisted + 1.5 / 24);
+		UpdateAt(w, resisted + 1.5 / 24);
 		CHECK(w.core.GetRunningEncounter() == kAttack);
-		At(w, resisted + 3.0 / 24);
+		UpdateAt(w, resisted + 3.0 / 24);
 		CHECK(w.core.GetRunningEncounter().empty());
 	}
 }
 
 TEST_CASE("VAN-07: rule 2: the hold's guards who see the player arrest for a murder or a werewolf sighting, and for a day after an assault", "[vanilla]")
 {
-	// In each case the arrest is cancelled, so that rule 3, for crimes reported after the last arrest ended, doesn't apply to them; no guard
-	// talks to the player (rule 4).
+	// Each arrest is cancelled, so that rule 3 doesn't apply; no guard talks to the player (rule 4).
 	World w;
 	w.game.AddGuard(0xA1, kWhiterun);
 	SECTION("a murder: yes")
@@ -364,9 +347,9 @@ TEST_CASE("VAN-07: rule 2: the hold's guards who see the player arrest for a mur
 		const double reported = w.game.now;
 		w.ReportCrime("skyrim:assault", kWhiterun);
 		REQUIRE(w.core.GetRunningEncounter() == kArrest);
-		At(w, reported + 23.0 / 24);
+		UpdateAt(w, reported + 23.0 / 24);
 		CHECK(ArrestsAgain(w));
-		At(w, reported + 25.0 / 24);
+		UpdateAt(w, reported + 25.0 / 24);
 		CHECK(!ArrestsAgain(w));
 	}
 	SECTION("a theft alone: no")
@@ -406,7 +389,7 @@ TEST_CASE("VAN-08: rule 3: the hold's guards within 4000 units arrest when a cri
 		w.Necklace();
 		REQUIRE(!ArrestsAgain(w));
 		w.Advance(1.0 / 24);
-		NpcOf(w, 0xA1).available = false;  // busy while the theft is reported and pardoned
+		NpcOf(w, 0xA1).available = false;  // so that no arrest begins before the pardon
 		const auto theft = w.Necklace();
 		w.core.PardonIncident(theft);
 		w.core.Flush();
@@ -433,7 +416,7 @@ TEST_CASE("VAN-26: rule 4: a hold guard the player talks to arrests while anythi
 	{
 		w.Necklace();
 		REQUIRE(!ArrestsAgain(w));
-		NpcOf(w, 0xA2).talking = true;
+		NpcOf(w, 0xA2).inDialogueWithPlayer = true;
 		CHECK(w.core.RequestEncounter(0xA2) == kArrest);
 		CHECK(w.Enforcer() == 0xA2);
 	}
@@ -447,14 +430,14 @@ TEST_CASE("VAN-26: rule 4: a hold guard the player talks to arrests while anythi
 		REQUIRE(w.core.CurrentPunishment() == "skyrim:fine");
 		w.Done(false);
 		REQUIRE(w.Charged(kWhiterun) == 0);
-		EndEncounter(w);  // whatever came for the fine is cancelled
-		NpcOf(w, 0xA2).talking = true;
+		EndEncounter(w);
+		NpcOf(w, 0xA2).inDialogueWithPlayer = true;
 		CHECK(w.core.RequestEncounter(0xA2) == kArrest);
 		CHECK(w.Enforcer() == 0xA2);
 	}
 	SECTION("with nothing charged or due: no")
 	{
-		NpcOf(w, 0xA2).talking = true;
+		NpcOf(w, 0xA2).inDialogueWithPlayer = true;
 		CHECK(w.core.RequestEncounter(0xA2).empty());
 	}
 	SECTION("after never mind: no guard of the hold for 23 hours; after 24, yes")
@@ -467,15 +450,15 @@ TEST_CASE("VAN-26: rule 4: a hold guard the player talks to arrests while anythi
 		w.core.CancelEncounter(kArrest);
 		REQUIRE(w.core.GetRunningEncounter().empty());
 
-		At(w, chosen + 23.0 / 24);
+		UpdateAt(w, chosen + 23.0 / 24);
 		for (const FormID guard : { FormID{ 0xA1 }, FormID{ 0xA2 } }) {
 			CAPTURE(guard);
-			NpcOf(w, guard).talking = true;
+			NpcOf(w, guard).inDialogueWithPlayer = true;
 			CHECK(w.core.RequestEncounter(guard).empty());
-			NpcOf(w, guard).talking = false;
+			NpcOf(w, guard).inDialogueWithPlayer = false;
 		}
-		At(w, chosen + 1.0);
-		NpcOf(w, 0xA2).talking = true;
+		UpdateAt(w, chosen + 1.0);
+		NpcOf(w, 0xA2).inDialogueWithPlayer = true;
 		CHECK(w.core.RequestEncounter(0xA2) == kArrest);
 	}
 }
@@ -541,10 +524,9 @@ TEST_CASE("VAN-10: the Thieves Guild's payoff is available in the five holds by 
 
 TEST_CASE("VAN-11: punishments are carried out in order: confiscation, then the fine, then jail", "[vanilla]")
 {
-	// Jail left due after a theft, and a pickpocketing's confiscation and fine, in one sentence.
 	World w;
 	w.Necklace();
-	REQUIRE(w.core.AcceptSentence(ServeFine(w, w.Sentence(kWhiterun))));
+	REQUIRE(w.core.AcceptSentence(ConvertFineToJail(w, w.Sentence(kWhiterun))));
 	REQUIRE(w.core.CurrentPunishment() == "skyrim:confiscation");
 	w.Done();
 	REQUIRE(w.core.CurrentPunishment() == "skyrim:jail");
@@ -583,7 +565,7 @@ TEST_CASE("VAN-12: the fine converts as a whole to jail where there is a jail; c
 	World w;
 	const auto serves = [&](double a_gold, double a_days, double a_skillLoss) {
 		REQUIRE(w.Fine(kWhiterun) == a_gold);
-		const auto served = ServeFine(w, w.Sentence(kWhiterun));
+		const auto served = ConvertFineToJail(w, w.Sentence(kWhiterun));
 		CHECK(!Has(w.core.GetPunishments(served), "skyrim:fine"));
 		CHECK(w.core.GetSentenceValue(served, "skyrim:jail", "days") == a_days);
 		CHECK(w.core.GetSentenceValue(served, "skyrim:jail", "skillLoss") == a_skillLoss);
@@ -606,7 +588,7 @@ TEST_CASE("VAN-12: the fine converts as a whole to jail where there is a jail; c
 	SECTION("converting 20 of 40 gold converts all of it")
 	{
 		w.ReportCrime("skyrim:assault", kWhiterun);
-		const auto served = ServeFine(w, w.Sentence(kWhiterun), 20);
+		const auto served = ConvertFineToJail(w, w.Sentence(kWhiterun), 20);
 		CHECK(!Has(w.core.GetPunishments(served), "skyrim:fine"));
 		CHECK(w.core.GetSentenceValue(served, "skyrim:jail", "days") == 1);
 		CHECK(w.core.GetSentenceValue(served, "skyrim:jail", "skillLoss") == 4);
@@ -620,8 +602,8 @@ TEST_CASE("VAN-12: the fine converts as a whole to jail where there is a jail; c
 	}
 	SECTION("the fine converts in the nine holds and Raven Rock, not in the Orc strongholds or for any other crime faction")
 	{
-		std::vector<FormID> factions(kHolds.begin(), kHolds.end());
-		factions.push_back(kOtherFaction);
+		std::vector<FormID> factions(kJurisdictionsWithFaction.begin(), kJurisdictionsWithFaction.end());
+		factions.push_back(kFactionWithoutJurisdiction);
 		for (const FormID faction : factions) {
 			w.ReportCrime("skyrim:pickpocket", faction);
 		}
@@ -629,7 +611,7 @@ TEST_CASE("VAN-12: the fine converts as a whole to jail where there is a jail; c
 			CAPTURE(faction);
 			const auto sentence = w.Sentence(faction);
 			REQUIRE(Has(w.core.GetPunishments(sentence), "skyrim:fine"));
-			const bool jail = std::ranges::find(kJails, faction) != kJails.end();
+			const bool jail = std::ranges::find(kJurisdictionsWithJail, faction) != kJurisdictionsWithJail.end();
 			CHECK(w.core.GetConversions(sentence, "skyrim:fine").empty() == !jail);
 		}
 	}
@@ -640,7 +622,7 @@ TEST_CASE("VAN-14: serving in Winterhold keeps the player's belongings; elsewher
 	World w;
 	const auto keeps = [&](FormID a_hold) {
 		w.ReportCrime("skyrim:assault", a_hold);
-		return w.core.GetSentenceValue(ServeFine(w, w.Sentence(a_hold)), "skyrim:jail", "keepBelongings");
+		return w.core.GetSentenceValue(ConvertFineToJail(w, w.Sentence(a_hold)), "skyrim:jail", "keepBelongings");
 	};
 	SECTION("Winterhold: keepBelongings 1")
 	{
@@ -648,7 +630,7 @@ TEST_CASE("VAN-14: serving in Winterhold keeps the player's belongings; elsewher
 	}
 	SECTION("the other holds and Raven Rock: 0")
 	{
-		for (const FormID hold : kJails) {
+		for (const FormID hold : kJurisdictionsWithJail) {
 			if (hold != kWinterhold) {
 				CAPTURE(hold);
 				CHECK(keeps(hold) == 0);
@@ -662,13 +644,13 @@ TEST_CASE("VAN-15: guards:resist and guards:influence can always be used", "[van
 	World w;
 	SECTION("for a theft")
 	{
-		ArrestFor(w, { "skyrim:theft" });
+		WhiterunGuardArrestsFor(w, { "skyrim:theft" });
 		CHECK(CanRespond(w.core, kArrest, "guards:resist"));
 		CHECK(CanRespond(w.core, kArrest, "guards:influence"));
 	}
 	SECTION("for a murder")
 	{
-		ArrestFor(w, { "skyrim:murder" });
+		WhiterunGuardArrestsFor(w, { "skyrim:murder" });
 		CHECK(CanRespond(w.core, kArrest, "guards:resist"));
 		CHECK(CanRespond(w.core, kArrest, "guards:influence"));
 	}
@@ -682,43 +664,43 @@ TEST_CASE("VAN-16: guards:bribe needs a Thieves Guild member or the Bribery perk
 	SECTION("a guild member with an assault: yes")
 	{
 		guildMember();
-		ArrestFor(w, { "skyrim:assault" });
+		WhiterunGuardArrestsFor(w, { "skyrim:assault" });
 		CHECK(CanRespond(w.core, kArrest, "guards:bribe"));
 	}
 	SECTION("the Bribery perk with a theft: yes")
 	{
 		bribery();
-		ArrestFor(w, { "skyrim:theft" });
+		WhiterunGuardArrestsFor(w, { "skyrim:theft" });
 		CHECK(CanRespond(w.core, kArrest, "guards:bribe"));
 	}
 	SECTION("a guild member with a murder: no")
 	{
 		guildMember();
-		ArrestFor(w, { "skyrim:murder" });
+		WhiterunGuardArrestsFor(w, { "skyrim:murder" });
 		CHECK(!CanRespond(w.core, kArrest, "guards:bribe"));
 	}
 	SECTION("the Bribery perk with a murder: no")
 	{
 		bribery();
-		ArrestFor(w, { "skyrim:murder" });
+		WhiterunGuardArrestsFor(w, { "skyrim:murder" });
 		CHECK(!CanRespond(w.core, kArrest, "guards:bribe"));
 	}
 	SECTION("neither: no")
 	{
-		ArrestFor(w, { "skyrim:theft" });
+		WhiterunGuardArrestsFor(w, { "skyrim:theft" });
 		CHECK(!CanRespond(w.core, kArrest, "guards:bribe"));
 	}
 	SECTION("a guild member trespassing now: no")
 	{
 		guildMember();
-		ArrestFor(w, { "skyrim:theft" });
-		w.game.trespassing = true;
+		WhiterunGuardArrestsFor(w, { "skyrim:theft" });
+		w.game.playerTrespassing = true;
 		CHECK(!CanRespond(w.core, kArrest, "guards:bribe"));
 	}
 	SECTION("its price with two open incidents: 200")
 	{
 		bribery();
-		ArrestFor(w, { "skyrim:theft", "skyrim:theft" });
+		WhiterunGuardArrestsFor(w, { "skyrim:theft", "skyrim:theft" });
 		CHECK(w.core.GetParamFloat("guards:bribe", "price") == 200);
 	}
 }
@@ -726,7 +708,7 @@ TEST_CASE("VAN-16: guards:bribe needs a Thieves Guild member or the Bribery perk
 TEST_CASE("VAN-17: guards:persuade needs Speech 75 or an Amulet of Articulation worn", "[vanilla]")
 {
 	World w;
-	ArrestFor(w, { "skyrim:theft" });
+	WhiterunGuardArrestsFor(w, { "skyrim:theft" });
 	SECTION("Speech 74: no")
 	{
 		w.game.actorValues[{ kPlayer, "speechcraft" }] = 74;
@@ -749,24 +731,23 @@ TEST_CASE("VAN-19: guards:never_mind only for thefts, pickpocketing and trespass
 	World w;
 	SECTION("a theft and a trespass: yes")
 	{
-		ArrestFor(w, { "skyrim:theft", "skyrim:trespass" });
+		WhiterunGuardArrestsFor(w, { "skyrim:theft", "skyrim:trespass" });
 		CHECK(CanRespond(w.core, kArrest, "guards:never_mind"));
 	}
 	SECTION("with an assault as well: no")
 	{
-		ArrestFor(w, { "skyrim:theft", "skyrim:trespass", "skyrim:assault" });
+		WhiterunGuardArrestsFor(w, { "skyrim:theft", "skyrim:trespass", "skyrim:assault" });
 		CHECK(!CanRespond(w.core, kArrest, "guards:never_mind"));
 	}
 	SECTION("with a werewolf sighting as well: no")
 	{
-		ArrestFor(w, { "skyrim:theft", "skyrim:trespass", "skyrim:werewolf" });
+		WhiterunGuardArrestsFor(w, { "skyrim:theft", "skyrim:trespass", "skyrim:werewolf" });
 		CHECK(!CanRespond(w.core, kArrest, "guards:never_mind"));
 	}
 }
 
 TEST_CASE("VAN-27: in the Orc strongholds only guards:resist can be used", "[vanilla]")
 {
-	// A guild member with the Bribery perk and Speech 100, charged only with a trespass there.
 	World w;
 	w.game.has.insert({ kPlayer, "faction", kThievesGuild });
 	w.game.has.insert({ kPlayer, "perk", kBribery });
@@ -787,7 +768,7 @@ TEST_CASE("VAN-31: the Vanilla law file needs the six crimes' definitions, from 
 	SECTION("with Vanilla Reports' definitions: it imports into the empty law, and a save with it loads")
 	{
 		Installation game(kStarterPack);
-		CHECK(game.Import() == "");
+		CHECK(game.ImportVanillaLaw().empty());
 		Installation loading(kStarterPack);
 		Problems problems;
 		CHECK(loading.core.Load(game.core.Save(), problems));
@@ -797,7 +778,7 @@ TEST_CASE("VAN-31: the Vanilla law file needs the six crimes' definitions, from 
 	{
 		const Installed reporter{ .vanillaReports = false, .examples = false };
 		Installation game(reporter, true);
-		CHECK(game.Import() == "");
+		CHECK(game.ImportVanillaLaw().empty());
 		Installation loading(reporter, true);
 		Problems problems;
 		CHECK(loading.core.Load(game.core.Save(), problems));
@@ -806,7 +787,7 @@ TEST_CASE("VAN-31: the Vanilla law file needs the six crimes' definitions, from 
 	SECTION("without the six crimes' definitions: refused, and a save with it stops CnP; the errors name the six, not skyrim:jail_escape")
 	{
 		Installation game(Installed{ .vanillaReports = false, .examples = false });
-		const auto error = game.Import();
+		const auto error = game.ImportVanillaLaw();
 		CHECK(!error.empty());
 		Problems problems;
 		CHECK(!game.core.Load(VanillaSave(), problems));
@@ -814,16 +795,16 @@ TEST_CASE("VAN-31: the Vanilla law file needs the six crimes' definitions, from 
 		for (const auto& text : { error, Describe(game.core.Errors()) }) {
 			CAPTURE(text);
 			for (const auto crime : kSixCrimes) {
-				CHECK(Names(text, crime));
+				CHECK(NamesIgnoringCase(text, crime));
 			}
-			CHECK(!Names(text, "skyrim:jail_escape"));
+			CHECK(!NamesIgnoringCase(text, "skyrim:jail_escape"));
 		}
 	}
 	SECTION("without Vanilla Guard Scenes' definitions: refused, and a save with it stops CnP; the errors name its encounters, presenter, "
 			"responses and moveAfterPaying")
 	{
 		Installation game(Installed{ .vanillaGuardScenes = false, .examples = false });
-		const auto error = game.Import();
+		const auto error = game.ImportVanillaLaw();
 		CHECK(!error.empty());
 		Problems problems;
 		CHECK(!game.core.Load(VanillaSave(), problems));
@@ -831,7 +812,7 @@ TEST_CASE("VAN-31: the Vanilla law file needs the six crimes' definitions, from 
 		for (const auto& text : { error, Describe(game.core.Errors()) }) {
 			CAPTURE(text);
 			for (const auto name : kGuardScenes) {
-				CHECK(Names(text, name));
+				CHECK(NamesIgnoringCase(text, name));
 			}
 		}
 	}

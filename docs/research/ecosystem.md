@@ -45,6 +45,7 @@ No Skyrim SE mod has the name. Skyrim LE has *Crime Punishment and Redemption*, 
 
 ## Other
 
-- **Conditions as text:** no standalone library. powerof3 copies a `ConditionParser` between GPL-3.0 projects **[C]**.
+- **Conditions as text:** no standalone library, and no framework parses them for other plugins at run time. The `ConditionParser` is a file of each mod
+  that uses it: powerof3's LightPlacer and Papyrus Extender, and Dynamic String Distributor, whose copy is built on CommonLibSSE-NG **[C]**.
 - **Form references:** mods write `0x123~Plugin.esp`, `Plugin.esp|123` or `0x123|Plugin.esp`.
 - **Package overrides:** PapyrusUtil (NM:13048).

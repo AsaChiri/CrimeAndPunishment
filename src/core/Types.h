@@ -20,7 +20,7 @@ namespace cnp
 	using FormID = std::uint32_t;
 	using Json = nlohmann::ordered_json;
 
-	// IDs and names are case-insensitive; the core keeps them in lower case.
+	// IDs and names are case-insensitive for the letters A to Z (the classic locale); the core keeps them in lower case.
 	using Id = std::string;
 
 	std::string Lower(std::string_view a_text);
@@ -29,7 +29,7 @@ namespace cnp
 	// Larger than any time the law can mean: days_since() of something that never happened.
 	inline constexpr double kNever = 1.0e9;
 
-	// A parameter or field value: a number (int, float, bool and form are numbers) or a string.
+	// Int, float, bool and form values are numbers.
 	using Value = std::variant<double, std::string>;
 
 	inline double AsNumber(const Value& a_value)
@@ -49,13 +49,12 @@ namespace cnp
 
 	std::optional<ValueType> ParseValueType(std::string_view a_name);
 
-	// What a parameter or field holds when nothing sets it: 0, false, "" or no form.
 	inline Value EmptyValue(ValueType a_type)
 	{
 		return a_type == ValueType::kString ? Value(std::string()) : Value(0.0);
 	}
 
-	// Named values, by lower-case name, in the order they were given.
+	// By lower-case name, in the order they were given.
 	class Params
 	{
 	public:
@@ -72,7 +71,6 @@ namespace cnp
 		std::vector<std::pair<std::string, Value>> _entries;
 	};
 
-	// Errors are collected as text, each with the place it concerns.
 	struct Problem
 	{
 		std::string where;

@@ -1,2 +1,2 @@
 // A handler whose quest isn't there.
-{ "punishments": { "def:lost": { "handler": "Missing.esp|0x800" } } }
+{ "punishments": { "def:lost": { "handler": "0x800~Missing.esp" } } }

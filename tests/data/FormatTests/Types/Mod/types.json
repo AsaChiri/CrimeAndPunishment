@@ -2,12 +2,12 @@
 {
   "crimes": { "def:shrine": { "title": "$Shrine", "tags": ["holy", "heresy"],
                               "fields": { "shrine": "form", "n": "int", "x": "float", "flag": "bool", "text": "string" } } },
-  "punishments": { "def:penance": { "handler": "Penance.esp|0x800",
+  "punishments": { "def:penance": { "handler": "0x800~Penance.esp",
                                     "params": { "n": "int", "x": "float", "flag": "bool", "text": "string", "item": "form" } } },
-  "encounters": { "def:meeting": { "handler": "Meeting.esp|0x800", "alias": "Host", "timeoutHours": 1,
+  "encounters": { "def:meeting": { "handler": "0x800~Meeting.esp", "alias": "Host", "timeoutHours": 1,
                                    "params": { "n": "int", "x": "float", "flag": "bool", "text": "string", "item": "form" },
                                    "responses": { "def:pay": { "label": "$Pay",
                                                                "params": { "n": "int", "x": "float", "flag": "bool", "text": "string", "item": "form" } } } } },
-  "presenters": { "def:hall": { "handler": "Hall.esp|0x800", "timeoutHours": 1,
+  "presenters": { "def:hall": { "handler": "0x800~Hall.esp", "timeoutHours": 1,
                                 "params": { "n": "int", "x": "float", "flag": "bool", "text": "string", "item": "form" } } }
 }

@@ -8,24 +8,25 @@ namespace cnp
 	enum class EventType
 	{
 		kIncidentRecorded,    // text: crime; number: incident
-		kEnforcementChanged,  // the enforcement rules that apply changed, or enforcement began or stopped waiting
+		kEnforcementChanged,  // also when enforcement begins or stops waiting
 		kEncounterBegan,      // text: the encounter
 		kEncounterEnded,      // text: the encounter; number: 1 if the player submitted, 0 if it was cancelled
 		kResponseChosen,      // text: the response
-		kSentenceAccepted,    // a sentence was accepted
-		kPunishmentEnded,     // text: the punishment; number: 1 if it was done, 0 if it failed, -1 if it was cleared
-		kSentenceDone,        // text: "done" (cleared ones count as done), or "failed" when a punishment failed; success
-		kLawChanged           // text: the path that changed, "" for the whole law
+		kSentenceAccepted,
+		kPunishmentEnded,  // text: the punishment; number: 1 if it was done, 0 if it failed, -1 if it was cleared
+		kSentenceDone,     // text: "done", cleared punishments included, or "failed"; success
+		kLawChanged        // text: the path that changed, "" for the whole law
 	};
 
 	struct Event
 	{
 		EventType type;
-		FormID jurisdiction = 0;  // the sender: the jurisdiction's faction
+		FormID jurisdiction = 0;  // the sender
 		std::string text;
 		double number = 0.0;
 		bool success = true;
 	};
 
-	std::string_view EventName(EventType a_type);
+	// The name of its mod event and of its keyword in CrimeAndPunishment.esm: CnP_ and the type without its k.
+	std::string EventName(EventType a_type);
 }

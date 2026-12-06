@@ -59,7 +59,6 @@ namespace cnp
 				_errors(a_errors),
 				_result(a_result)
 			{
-				// A field or param is text if an installed definition declares it so.
 				_isText = [this](std::string_view a_prefix, std::string_view a_name) {
 					const auto name = Lower(a_name);
 					if (a_prefix == "incident" || a_prefix == "charge") {
@@ -82,7 +81,12 @@ namespace cnp
 				CompileEncounters();
 				CompileModifiers();
 				CompilePunishments();
-				// What the requirements of the punishments the law uses name.
+				ResolveRequirementNames();
+			}
+
+		private:
+			void ResolveRequirementNames()
+			{
 				for (const auto& id : std::set<Id>(_usedPunishments)) {
 					bool failed = false;
 					for (const auto& name : _definitions.Punishment(id)->requirementNames) {
@@ -91,7 +95,6 @@ namespace cnp
 				}
 			}
 
-		private:
 			const Json& Section(std::string_view a_name)
 			{
 				static const Json empty = Json::object();
@@ -136,7 +139,6 @@ namespace cnp
 				return expression;
 			}
 
-			// A name an expression passes to a built-in function. Crimes, statutes and punishments have a namespace; tags don't.
 			void Resolve(const ExprReference& a_reference, const std::string& a_where, bool& a_failed)
 			{
 				using Kind = ExprReference::Kind;
@@ -174,7 +176,6 @@ namespace cnp
 					}
 					break;
 				case Kind::kName:
-					// Without a colon a tag; with one a crime if one is installed, otherwise a statute.
 					if (named && !_definitions.Crime(id) && !json::FindKey(Section("statutes"), id)) {
 						fail("'" + text + "' is neither an installed crime nor a statute of the law");
 					}
@@ -203,7 +204,7 @@ namespace cnp
 			{
 				Condition condition;
 				if (const auto* when = json::FindKey(a_entry, "when")) {
-					// A code's changes to a statute are merged before they are compiled; here the merged entry is checked too.
+					// The schema checked the statute before a code's merge patch changed it.
 					if (!when->is_string() || !when->get<std::string>().starts_with('=')) {
 						Error(a_where + "/when", "takes an expression, starting with '='");
 						a_failed = true;
@@ -272,8 +273,6 @@ namespace cnp
 				return term;
 			}
 
-			// Values for the params a definition declares; a_owner names it in errors, such as "the punishment 'skyrim:fine'".
-			// Without a definition, the types aren't known.
 			Terms CompileParams(const Json* a_params, const ParamDefs* a_declared, const std::string& a_owner, Place a_place, const std::string& a_where, bool& a_failed)
 			{
 				Terms terms;
@@ -334,8 +333,6 @@ namespace cnp
 				return match;
 			}
 
-			// ---- Statutes and codes ----
-
 			std::shared_ptr<const Statute> CompileStatute(const Id& a_id, const Json& a_entry, const std::string& a_where)
 			{
 				auto statute = std::make_shared<Statute>();
@@ -375,7 +372,7 @@ namespace cnp
 				const auto& codes = Section("codes");
 				std::map<std::string, std::shared_ptr<const Statute>> cache;
 
-				// A name with a colon is a crime if one is installed with that ID, so a statute can't take a crime's ID.
+				// A name with a colon names the installed crime first, so a statute can't take a crime's ID.
 				for (const auto& [key, statute] : statutes.items()) {
 					if (_definitions.Crime(key)) {
 						Error("/statutes/" + key, "a statute can't have the ID of the installed crime '" + Lower(key) + "'");
@@ -384,8 +381,7 @@ namespace cnp
 
 				for (const auto& [key, code] : codes.items()) {
 					const auto where = "/codes/" + key;
-					// The statutes the code applies, each as the code changes it with a merge patch.
-					std::vector<std::pair<Id, Json>> effective;
+					std::vector<std::pair<Id, Json>> patchedStatutes;
 					if (const auto* list = json::FindKey(code, "statutes")) {
 						for (const auto& [statuteKey, change] : list->items()) {
 							const auto* base = json::FindKey(statutes, statuteKey);
@@ -397,13 +393,13 @@ namespace cnp
 							if (change.is_object() && !change.empty()) {
 								json::MergePatch(statute, change);
 							}
-							effective.emplace_back(Lower(statuteKey), std::move(statute));
+							patchedStatutes.emplace_back(Lower(statuteKey), std::move(statute));
 						}
 					}
 
 					auto compiled = std::make_shared<Code>();
 					compiled->id = Lower(key);
-					for (const auto& [id, statute] : effective) {
+					for (const auto& [id, statute] : patchedStatutes) {
 						const auto cacheKey = id + "\n" + statute.dump();
 						auto it = cache.find(cacheKey);
 						if (it == cache.end()) {
@@ -426,8 +422,6 @@ namespace cnp
 					}
 				}
 			}
-
-			// ---- Jurisdictions ----
 
 			void CompileJurisdictions()
 			{
@@ -475,7 +469,6 @@ namespace cnp
 					const auto* presenter = Presenter(jurisdiction.presenter);
 					if (!presenter) {
 						Error(where + "/presenter", "presenter '" + jurisdiction.presenter + "' isn't installed");
-						// Its params can't be known either.
 						if (const auto* params = json::FindKey(entry, "presenterParams"); params && params->is_object()) {
 							for (const auto& [name, value] : params->items()) {
 								Error(where + "/presenterParams/" + name, "the presenter '" + jurisdiction.presenter + "' isn't installed");
@@ -489,9 +482,11 @@ namespace cnp
 						for (const auto& [name, item] : forget->items()) {
 							const auto itemWhere = where + "/forget/" + name;
 							bool itemInactive = false;
-							ForgetEntry compiled{ .name = Lower(name),
+							ForgetEntry compiled{
+								.name = Lower(name),
 								.match = CompileMatch(json::FindKey(item, "match"), itemWhere + "/match"),
-								.afterDays = Number(item, "afterDays") };
+								.afterDays = Number(item, "afterDays"),
+							};
 							if (const auto* counting = json::FindKey(item, "while")) {
 								compiled.whileCounting = CompileExpression(*counting, Place::kForget, itemWhere + "/while", itemInactive);
 							}
@@ -505,10 +500,12 @@ namespace cnp
 						for (const auto& [name, item] : share->items()) {
 							const auto itemWhere = where + "/share/" + name;
 							bool itemInactive = false;
-							ShareEntry compiled{ .name = Lower(name),
+							ShareEntry compiled{
+								.name = Lower(name),
 								.match = CompileMatch(json::FindKey(item, "match"), itemWhere + "/match"),
 								.with = Ids(json::FindKey(item, "with")),
-								.afterDays = Number(item, "afterDays") };
+								.afterDays = Number(item, "afterDays"),
+							};
 							for (const auto& other : compiled.with) {
 								if (!json::FindKey(jurisdictions, other)) {
 									Error(itemWhere + "/with", "no jurisdiction '" + other + "'");
@@ -533,8 +530,6 @@ namespace cnp
 				}
 			}
 
-			// ---- Enforcement ----
-
 			void CompileEnforcement()
 			{
 				for (const auto& [setKey, set] : Section("enforcement").items()) {
@@ -542,9 +537,13 @@ namespace cnp
 					for (const auto& [key, entry] : set.items()) {
 						const auto where = "/enforcement/" + setKey + "/" + key;
 						bool failed = false;
-						Rule rule{ .set = Lower(setKey), .id = Lower(key), .order = Number(entry, "order"),
+						Rule rule{
+							.set = Lower(setKey),
+							.id = Lower(key),
+							.order = Number(entry, "order"),
 							.match = CompileMatch(json::FindKey(entry, "match"), where + "/match"),
-							.encounter = Lower(String(entry, "encounter")) };
+							.encounter = Lower(String(entry, "encounter")),
+						};
 						rule.condition = CompileCondition(entry, Place::kEnforcement, where, failed);
 						const auto* encounter = Encounter(rule.encounter);
 						if (!encounter) {
@@ -575,8 +574,6 @@ namespace cnp
 					});
 				}
 			}
-
-			// ---- Encounters ----
 
 			void CompileEncounters()
 			{
@@ -612,16 +609,12 @@ namespace cnp
 				}
 			}
 
-			// ---- Modifiers ----
-
 			void CompileModifiers()
 			{
 				for (const auto& [key, entry] : Section("modifiers").items()) {
 					const auto where = "/modifiers/" + key;
 					bool failed = false;
 					Modifier modifier{ .id = Lower(key), .label = String(entry, "label") };
-					// Its when and conditions are tested once, on the charges, so they can't read `charge`; the effects of one with
-					// match can, for each charge it changes.
 					modifier.condition = CompileCondition(entry, Place::kModifier, where, failed);
 					if (const auto* match = json::FindKey(entry, "match")) {
 						modifier.matchesCharges = true;
@@ -633,13 +626,17 @@ namespace cnp
 							const auto effectWhere = where + "/effects/" + name;
 							bool effectInactive = false;
 							Effect effect{ .name = Lower(name) };
+							constexpr std::pair<Effect::Kind, std::string_view> kKinds[] = { { Effect::Kind::kScale, "scale" },
+								{ Effect::Kind::kAdd, "add" }, { Effect::Kind::kRemove, "remove" } };
 							const Json* body = nullptr;
-							if ((body = json::FindKey(item, "scale"))) {
-								effect.kind = Effect::Kind::kScale;
-							} else if ((body = json::FindKey(item, "add"))) {
-								effect.kind = Effect::Kind::kAdd;
-							} else if ((body = json::FindKey(item, "remove"))) {
-								effect.kind = Effect::Kind::kRemove;
+							std::string_view kindKey;
+							for (const auto& [kind, kindName] : kKinds) {
+								if (const auto* found = json::FindKey(item, kindName)) {
+									effect.kind = kind;
+									body = found;
+									kindKey = kindName;
+									break;
+								}
 							}
 							if (!body) {
 								Error(effectWhere, "an effect is scale, add or remove");
@@ -648,8 +645,7 @@ namespace cnp
 							effect.punishment = Lower(String(*body, "punishment"));
 							const auto* definition = Punishment(effect.punishment);
 							if (!definition) {
-								const char* kinds[] = { "/scale", "/add", "/remove" };
-								Error(effectWhere + kinds[static_cast<int>(effect.kind)] + "/punishment", "punishment '" + effect.punishment + "' isn't installed");
+								Error(effectWhere + "/" + std::string(kindKey) + "/punishment", "punishment '" + effect.punishment + "' isn't installed");
 								continue;
 							}
 							if (effect.kind == Effect::Kind::kScale) {
@@ -668,7 +664,6 @@ namespace cnp
 								modifier.effects.push_back(std::move(effect));
 							}
 						}
-						// Scales first, then adds, then removes, however they are written.
 						std::ranges::stable_sort(modifier.effects, {}, &Effect::kind);
 					}
 					if (!failed) {
@@ -676,8 +671,6 @@ namespace cnp
 					}
 				}
 			}
-
-			// ---- Punishments ----
 
 			void CompilePunishments()
 			{
@@ -721,8 +714,12 @@ namespace cnp
 						for (const auto& [name, item] : conversions->items()) {
 							const auto conversionWhere = where + "/conversions/" + name;
 							bool failed = false;
-							Conversion conversion{ .id = Lower(name), .label = String(item, "label"), .to = Lower(String(item, "to")),
-								.partial = Lower(String(item, "partial")) };
+							Conversion conversion{
+								.id = Lower(name),
+								.label = String(item, "label"),
+								.to = Lower(String(item, "to")),
+								.partial = Lower(String(item, "partial")),
+							};
 							const auto* target = Punishment(conversion.to);
 							if (!target) {
 								Error(conversionWhere + "/to", "punishment '" + conversion.to + "' isn't installed");

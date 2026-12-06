@@ -1,2 +1,2 @@
 // A handler named by plugin and form ID.
-{ "punishments": { "def:labor": { "handler": "Labor.esp|0x800", "params": { "days": "int" } } } }
+{ "punishments": { "def:labor": { "handler": "0x800~Labor.esp", "params": { "days": "int" } } } }

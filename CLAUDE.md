@@ -60,6 +60,9 @@ Keep what is learned about this project where it belongs (the docs, the test spe
 - **Reuse before build:** use a maintained library or Skyrim framework where one fits, and note its license and maintenance.
 - Reproducing the original game means its overall flow, for what CnP makes customizable: who comes for the player, which choices they have, and what
   follows. Its exact rules and numbers needn't match, and nothing is built only to match the engine's bookkeeping.
+- **Structure before prose:** code, types, schemas, data, tests and lint say and enforce what they can; comments, documents and notes say only the
+  rest, briefly.
+- `ctest` runs the tests and the checks, `ctest -L lint` the checks alone.
 
 ## Documents
 

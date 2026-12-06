@@ -1,7 +1,7 @@
 // Only what is required: a response without a description, a presenter without an alias, and a timeout of half an hour.
 {
-  "encounters": { "def:meet": { "handler": "Meet.esp|0x800", "alias": "Host", "timeoutHours": 0.5,
+  "encounters": { "def:meet": { "handler": "0x800~Meet.esp", "alias": "Host", "timeoutHours": 0.5,
                                 "responses": { "def:leave": { "label": "$Leave" } } } },
-  "punishments": { "def:chore": { "handler": "Chore.esp|0x800" } },
-  "presenters": { "def:desk": { "handler": "Desk.esp|0x800", "timeoutHours": 2 } }
+  "punishments": { "def:chore": { "handler": "0x800~Chore.esp" } },
+  "presenters": { "def:desk": { "handler": "0x800~Desk.esp", "timeoutHours": 2 } }
 }

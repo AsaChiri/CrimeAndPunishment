@@ -13,21 +13,21 @@
 
 ## 2. Dependencies
 
-Checked versions and licenses are in the [toolchain research](../research/toolchain.md).
+The packages are in [vcpkg.json](../../vcpkg.json) and the submodules in [.gitmodules](../../.gitmodules); checked versions and licenses are in the
+[toolchain research](../research/toolchain.md).
 
-| Build | Choice |
+| Need | Choice |
 | --- | --- |
-| Game API | CommonLibSSE-NG (alandtse, `ng`), submodule pinned to a release |
-| Build system | CMake, Ninja, vcpkg manifest |
-| Compiler | Visual Studio 2022, C++23 |
+| Game API | CommonLibSSE-NG (alandtse, `ng`) |
 | Function hooks | Microsoft Detours |
-| JSON, merge patch | nlohmann-json |
+| JSON, JSON Pointer | nlohmann-json |
 | Schema checks | json-schema-validator |
-| Expressions | ExprTk |
-| Creation Kit conditions in data | powerof3's `ConditionParser` (GPL-3.0), copied in |
+| Expressions | ExprTk, whose lexer also finds the names an expression passes |
+| Creation Kit conditions in data | the condition parser of Dynamic String Distributor (GPL-3.0), built unchanged |
+| Forms in data | CLibUtil's reading of `0x123~Plugin.esp`, as the condition parser does, and MergeMapper's API |
 | Menu | API header of SKSE Menu Framework 3 (LGPL-2.1) |
-| Helpers | CLibUtil (submodule), magic-enum, unordered-dense, SimpleIni, spdlog |
-| Tests | Catch2 |
+| Tests | Catch2, for the core and in the game |
+| Lint | clang-format and clang-tidy, which Visual Studio 2022 ships; remark-cli with remark-validate-links |
 | Papyrus and plugins | CK compiler, Pyro, papyrus-lang, Spriggit, xEdit |
 
 | Runtime | Status | For |
@@ -35,27 +35,13 @@ Checked versions and licenses are in the [toolchain research](../research/toolch
 | SKSE64, Address Library | required | |
 | powerofthree's Tweaks | recommended | editor IDs in data files |
 | SKSE Menu Framework 3 | recommended | CnP's menu |
+| MergeMapper | supported | forms and conditions in data that name a plugin merged into another |
 
 ## 3. Repository
 
-```text
-CrimeAndPunishment/
-├── cmake/        CMake helpers
-├── extern/       CommonLibSSE-NG, CLibUtil (submodules)
-├── include/      public SDK header
-├── src/core/     no game dependency
-├── src/bridge/   takeover hooks, built-in handlers, Papyrus, co-save
-├── src/plugin/   entry point, API export
-├── tests/        core tests
-├── papyrus/      CnP.psc
-├── plugin/       the ESM as text (Spriggit)
-├── schemas/      JSON Schemas for definitions and the law
-├── mods/         the CnP Starter Pack: VanillaReports, VanillaGuardScenes, VanillaLaw; the example mods and example law files, each a separate mod
-└── docs/
-```
-
-Building is described in the [README](../../README.md#building). One CMake project builds CnP's DLL and, as a second target, Vanilla Reports' DLL from
-`mods/VanillaReports/`. Working on the plugins needs the Creation Kit or xEdit.
+Building is described in the [README](../../README.md#building). The layers of [02 §3](02-architecture.md#3-layers) are `src/core`, `src/bridge` and
+`src/plugin`; the CnP Starter Pack, the example mods and the example law files are in `mods`, each a separate mod. The plugins are kept as text: Spriggit
+builds CnP's ESM and Vanilla Guard Scenes' ESP from it, and they are changed in the Creation Kit or xEdit and written back to text with Spriggit.
 
 ## 4. Roadmap
 

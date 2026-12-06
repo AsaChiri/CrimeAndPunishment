@@ -1,3 +1,3 @@
 // A response without its label.
-{ "encounters": { "def:meet": { "handler": "Meet.esp|0x800", "alias": "Host", "timeoutHours": 1,
+{ "encounters": { "def:meet": { "handler": "0x800~Meet.esp", "alias": "Host", "timeoutHours": 1,
                                 "responses": { "def:leave": { "description": "$Leave_Desc" } } } } }

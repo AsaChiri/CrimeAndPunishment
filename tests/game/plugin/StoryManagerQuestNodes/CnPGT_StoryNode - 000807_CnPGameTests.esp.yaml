@@ -1,0 +1,17 @@
+FormKey: 000807:CnPGameTests.esp
+EditorID: CnPGT_StoryNode
+Parent: 01379A:Skyrim.esm
+PreviousSibling: Null
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetEventDataConditionData
+    Function: GetIsID
+    Member: Keyword
+    Record: 000800:CrimeAndPunishment.esm
+  ComparisonValue: 1
+QuestFlags:
+- SharesEvent
+MaxConcurrentQuests: 0
+Quests:
+- Quest: 000806:CnPGameTests.esp

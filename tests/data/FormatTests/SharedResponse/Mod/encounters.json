@@ -1,4 +1,4 @@
 // Two encounters that both define the response t:run.
 { "encounters": {
-    "t:a": { "handler": "A.esp|0x800", "alias": "Enforcer", "timeoutHours": 1, "responses": { "t:run": { "label": "$Run" } } },
-    "t:b": { "handler": "A.esp|0x801", "alias": "Enforcer", "timeoutHours": 1, "responses": { "t:run": { "label": "$Run" } } } } }
+    "t:a": { "handler": "0x800~A.esp", "alias": "Enforcer", "timeoutHours": 1, "responses": { "t:run": { "label": "$Run" } } },
+    "t:b": { "handler": "0x801~A.esp", "alias": "Enforcer", "timeoutHours": 1, "responses": { "t:run": { "label": "$Run" } } } } }

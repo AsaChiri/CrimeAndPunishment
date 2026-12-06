@@ -1,0 +1,24 @@
+FormKey: 000805:CnPGameTests.esp
+EditorID: CnPGT_Listener
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPGT_ListenerScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_ModEventCount
+      Object: 000800:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_ModEventIncident
+      Object: 000801:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_ModEventSender
+      Object: 000802:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_ListenerReady
+      Object: 000808:CnPGameTests.esp
+  FileName: ''
+Flags:
+- StartGameEnabled
+Priority: 0
+QuestFormVersion: 0
+NextAliasID: 0

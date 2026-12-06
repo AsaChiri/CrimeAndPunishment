@@ -5,44 +5,56 @@
 
 #include <cmath>
 #include <fstream>
+#include <ranges>
 #include <sstream>
+
+#include <magic_enum/magic_enum.hpp>
 
 namespace cnp
 {
 	namespace
 	{
-		// A patch or file whose objects hold a key twice, differing only in case, is refused before it is merged.
 		std::string DuplicateKeys(const Json& a_value)
 		{
 			Problems problems;
 			json::FindDuplicateKeys(a_value, "", problems);
 			return Describe(problems);
 		}
+
+		Params DeclaredFields(const CrimeDef* a_crime, const Params& a_reported)
+		{
+			Params fields;
+			if (!a_crime) {
+				return fields;
+			}
+			for (const auto& [name, value] : a_reported.Entries()) {
+				const auto key = Lower(name);
+				const auto field = std::ranges::find_if(a_crime->fields, [&](const auto& a_field) { return a_field.first == key; });
+				if (field == a_crime->fields.end()) {
+					continue;
+				}
+				switch (field->second) {
+				case ValueType::kInt:
+					fields.Set(field->first, std::trunc(AsNumber(value)));
+					break;
+				case ValueType::kBool:
+					fields.Set(field->first, AsNumber(value) != 0.0 ? 1.0 : 0.0);
+					break;
+				case ValueType::kString:
+					fields.Set(field->first, std::holds_alternative<std::string>(value) ? value : Value(std::string()));
+					break;
+				default:
+					fields.Set(field->first, AsNumber(value));
+					break;
+				}
+			}
+			return fields;
+		}
 	}
 
-	std::string_view EventName(EventType a_type)
+	std::string EventName(EventType a_type)
 	{
-		switch (a_type) {
-		case EventType::kIncidentRecorded:
-			return "CnP_IncidentRecorded";
-		case EventType::kEnforcementChanged:
-			return "CnP_EnforcementChanged";
-		case EventType::kEncounterBegan:
-			return "CnP_EncounterBegan";
-		case EventType::kEncounterEnded:
-			return "CnP_EncounterEnded";
-		case EventType::kResponseChosen:
-			return "CnP_ResponseChosen";
-		case EventType::kSentenceAccepted:
-			return "CnP_SentenceAccepted";
-		case EventType::kPunishmentEnded:
-			return "CnP_PunishmentEnded";
-		case EventType::kSentenceDone:
-			return "CnP_SentenceDone";
-		case EventType::kLawChanged:
-			return "CnP_LawChanged";
-		}
-		return "";
+		return "CnP_" + std::string(magic_enum::enum_name(a_type).substr(1));
 	}
 
 	Core::Core(IGame& a_game) :
@@ -90,20 +102,20 @@ namespace cnp
 		_loaded = std::move(loaded);
 	}
 
-	void Core::LogDefinitionReports()
+	void Core::LogNewDefinitionReports()
 	{
 		const auto& reports = _definitions.Reports();
 		for (; _reportsLogged < reports.size(); ++_reportsLogged) {
 			const auto& report = reports[_reportsLogged];
 			_game.Log(report.problems.empty() ? "Definitions " + report.source + ": valid"
-			                                  : "Definitions " + report.source + ": refused\n" + Describe(report.problems));
+											  : "Definitions " + report.source + ": refused\n" + Describe(report.problems));
 		}
 	}
 
 	void Core::NewGame()
 	{
 		Reset();
-		LogDefinitionReports();
+		LogNewDefinitionReports();
 		Problems errors = _definitions.Check(_game);
 		if (!errors.empty()) {
 			Stop(std::move(errors));
@@ -193,7 +205,7 @@ namespace cnp
 		Problems errors;
 		auto compiled = CompileLaw(a_candidate, _definitions, _game, errors);
 		if (!compiled) {
-			return Refused(a_path, Describe(errors));
+			return LogRefused(a_path, Describe(errors));
 		}
 		_lawSource = std::move(a_candidate);
 		_law = std::move(compiled);
@@ -204,7 +216,7 @@ namespace cnp
 		return {};
 	}
 
-	std::string Core::Refused(std::string_view a_path, std::string a_report)
+	std::string Core::LogRefused(std::string_view a_path, std::string a_report)
 	{
 		_game.Log("A change of the law at '" + std::string(a_path) + "' is refused\n" + a_report);
 		return a_report;
@@ -218,14 +230,14 @@ namespace cnp
 		std::string error;
 		const auto value = json::Parse(a_json, error);
 		if (!value) {
-			return Refused(a_path, error);
+			return LogRefused(a_path, error);
 		}
 		if (auto duplicates = DuplicateKeys(*value); !duplicates.empty()) {
-			return Refused(a_path, std::move(duplicates));
+			return LogRefused(a_path, std::move(duplicates));
 		}
 		Json candidate = _lawSource;
 		if (!json::Set(candidate, a_path, *value, error)) {
-			return Refused(a_path, error);
+			return LogRefused(a_path, error);
 		}
 		return CommitLaw(std::move(candidate), a_path);
 	}
@@ -238,14 +250,14 @@ namespace cnp
 		std::string error;
 		const auto patch = json::Parse(a_patch, error);
 		if (!patch) {
-			return Refused(a_path, error);
+			return LogRefused(a_path, error);
 		}
 		if (auto duplicates = DuplicateKeys(*patch); !duplicates.empty()) {
-			return Refused(a_path, std::move(duplicates));
+			return LogRefused(a_path, std::move(duplicates));
 		}
 		Json candidate = _lawSource;
 		if (!json::Patch(candidate, a_path, *patch, error)) {
-			return Refused(a_path, error);
+			return LogRefused(a_path, error);
 		}
 		return CommitLaw(std::move(candidate), a_path);
 	}
@@ -256,10 +268,10 @@ namespace cnp
 			return "CnP is stopped: " + Describe(_errors);
 		}
 		if (!a_file.is_object()) {
-			return Refused("", "a law file holds a JSON object");
+			return LogRefused("", "a law file holds a JSON object");
 		}
 		if (auto duplicates = DuplicateKeys(a_file); !duplicates.empty()) {
-			return Refused("", std::move(duplicates));
+			return LogRefused("", std::move(duplicates));
 		}
 		Json candidate = a_merge ? _lawSource : Json::object();
 		json::MergePatch(candidate, a_file);
@@ -277,14 +289,14 @@ namespace cnp
 		}
 		std::ifstream stream(a_file, std::ios::binary);
 		if (!stream) {
-			return Refused("", "can't read " + a_file.filename().string());
+			return LogRefused("", "can't read " + a_file.filename().string());
 		}
 		std::stringstream text;
 		text << stream.rdbuf();
 		std::string error;
 		const auto document = json::Parse(text.str(), error);
 		if (!document) {
-			return Refused("", a_file.filename().string() + ": " + error);
+			return LogRefused("", a_file.filename().string() + ": " + error);
 		}
 		return ImportLaw(*document, a_merge);
 	}
@@ -324,13 +336,25 @@ namespace cnp
 
 	std::uint32_t Core::QueueReport(Report a_report)
 	{
-		if (_stopped || !_definitions.Crime(Lower(a_report.crime))) {
-			return 0;
+		const auto id = ReserveReport(a_report.crime);
+		if (id) {
+			QueueReport(id, std::move(a_report));
 		}
-		const auto id = NextId();
-		const std::lock_guard lock(_queueLock);
-		_queue.push_back({ .id = id, .report = std::move(a_report) });
 		return id;
+	}
+
+	std::uint32_t Core::ReserveReport(std::string_view a_crime)
+	{
+		return _stopped || !_definitions.Crime(Lower(a_crime)) ? 0 : NextId();
+	}
+
+	void Core::QueueReport(std::uint32_t a_id, Report a_report)
+	{
+		if (_stopped || a_id == 0) {
+			return;
+		}
+		const std::lock_guard lock(_queueLock);
+		_queue.push_back({ .id = a_id, .report = std::move(a_report) });
 	}
 
 	void Core::PardonIncident(std::uint32_t a_incident)
@@ -342,7 +366,7 @@ namespace cnp
 		_queue.push_back({ .id = a_incident });
 	}
 
-	std::uint32_t Core::ReportNow(Report a_report)
+	std::uint32_t Core::ReportNow(const Report& a_report)
 	{
 		if (_stopped || !_definitions.Crime(Lower(a_report.crime))) {
 			return 0;
@@ -391,31 +415,7 @@ namespace cnp
 			return;
 		}
 		Incident incident{ .id = a_id, .crime = Lower(a_report.crime), .origin = jurisdiction, .victim = a_report.victim, .day = Now() };
-		// Only the fields the crime declares, in their types.
-		const auto* definition = _definitions.Crime(incident.crime);
-		for (const auto& [name, value] : a_report.fields.Entries()) {
-			if (!definition) {
-				break;
-			}
-			const auto field = std::ranges::find_if(definition->fields, [&](const auto& a_field) { return a_field.first == Lower(name); });
-			if (field == definition->fields.end()) {
-				continue;
-			}
-			switch (field->second) {
-			case ValueType::kInt:
-				incident.fields.Set(field->first, std::trunc(AsNumber(value)));
-				break;
-			case ValueType::kBool:
-				incident.fields.Set(field->first, AsNumber(value) != 0.0 ? 1.0 : 0.0);
-				break;
-			case ValueType::kString:
-				incident.fields.Set(field->first, std::holds_alternative<std::string>(value) ? value : Value(std::string()));
-				break;
-			default:
-				incident.fields.Set(field->first, AsNumber(value));
-				break;
-			}
-		}
+		incident.fields = DeclaredFields(_definitions.Crime(incident.crime), a_report.fields);
 		const auto& stored = _incidents.emplace(a_id, std::move(incident)).first->second;
 
 		auto& state = _states[jurisdiction];
@@ -432,7 +432,6 @@ namespace cnp
 			return;
 		}
 		auto& state = stateIt->second;
-		// A statute: the incidents its match matches, as the jurisdiction's code changes it, whether or not its when holds.
 		const auto name = Lower(a_name);
 		std::vector<std::uint32_t> pardoned;
 		for (const auto& [id, knowledge] : state.known) {
@@ -446,8 +445,8 @@ namespace cnp
 		}
 		for (const auto id : pardoned) {
 			const auto it = _incidents.find(id);
-			if (it != _incidents.end() && it->second.origin == a_jurisdiction) {
-				// From where it happened: closed everywhere.
+			const bool pardonedWhereItHappened = it != _incidents.end() && it->second.origin == a_jurisdiction;
+			if (pardonedWhereItHappened) {
 				for (auto& [faction, other] : _states) {
 					other.known.erase(id);
 					other.forgotten.erase(id);
@@ -474,25 +473,23 @@ namespace cnp
 		}
 		const auto punishment = Lower(a_punishment);
 		const std::uint32_t running = _stage ? _stage->current : 0;
-		Id ended;  // the punishment being carried out, if it is cleared
+		Id clearedRunning;
 		const auto removed = std::erase_if(stateIt->second.due, [&](const Due& a_due) {
 			const bool clears = punishment.empty() || a_due.part.punishment == punishment;
 			if (clears && running && a_due.id == running) {
-				ended = a_due.part.punishment;
+				clearedRunning = a_due.part.punishment;
 			}
 			return clears;
 		});
 		if (removed == 0) {
 			return;
 		}
-		if (!ended.empty()) {
-			// It ends, and CnP goes on with the next one due; the stage is over when nothing is left.
+		if (!clearedRunning.empty()) {
 			_stage->current = 0;
-			PunishmentEnded(ended, a_jurisdiction, -1);
+			PunishmentEnded(clearedRunning, a_jurisdiction, PunishmentOutcome::kCleared);
 			++_stage->next;
 			StartNextPunishment();
 		}
-		// With nothing left to sentence, the jurisdiction's encounter is cancelled and its custody ends.
 		Invalidate();
 		Refresh();
 	}
@@ -501,7 +498,7 @@ namespace cnp
 
 	namespace
 	{
-		// For one pass of forgetting or sharing: `count` reads what the jurisdictions knew before it.
+		// During a pass of forgetting or sharing, `count` reads what the jurisdictions knew before the pass.
 		struct KnownBefore
 		{
 			KnownBefore(const std::map<FormID, JurisdictionState>*& a_pointer, const std::map<FormID, JurisdictionState>& a_before) :
@@ -592,8 +589,9 @@ namespace cnp
 		const double now = Now();
 		for (const auto& [id, incident] : _incidents) {
 			const auto origin = _states.find(incident.origin);
-			if (origin == _states.end() || !origin->second.known.contains(id)) {
-				continue;  // only the jurisdiction where it happened shares it, while it knows it
+			const bool originKnowsIt = origin != _states.end() && origin->second.known.contains(id);
+			if (!originKnowsIt) {
+				continue;
 			}
 			const auto* law = _law->ForFaction(incident.origin);
 			if (!law) {
@@ -665,11 +663,7 @@ namespace cnp
 
 	std::vector<FormID> Core::KnownJurisdictions() const
 	{
-		std::vector<FormID> result;
-		for (const auto& [faction, state] : _states) {
-			result.push_back(faction);
-		}
-		return result;
+		return _states | std::views::keys | std::ranges::to<std::vector>();
 	}
 
 	const JurisdictionState* Core::StateOf(FormID a_jurisdiction) const
@@ -695,27 +689,40 @@ namespace cnp
 
 	IncidentView Core::ViewOf(const Incident& a_incident, double a_learned) const
 	{
-		return { .id = a_incident.id, .crime = &a_incident.crime, .tags = &TagsOf(a_incident.crime), .fields = &a_incident.fields, .day = a_incident.day,
-			.learned = a_learned };
+		return {
+			.id = a_incident.id,
+			.crime = &a_incident.crime,
+			.tags = &TagsOf(a_incident.crime),
+			.fields = &a_incident.fields,
+			.day = a_incident.day,
+			.learned = a_learned,
+		};
 	}
 
 	IncidentView Core::ViewOf(const Charge& a_charge) const
 	{
-		return { .id = a_charge.incident, .crime = &a_charge.crime, .tags = &a_charge.tags, .fields = &a_charge.fields, .day = a_charge.day,
-			.learned = a_charge.learned, .statute = &a_charge.statute };
+		return {
+			.id = a_charge.incident,
+			.crime = &a_charge.crime,
+			.tags = &a_charge.tags,
+			.fields = &a_charge.fields,
+			.day = a_charge.day,
+			.learned = a_charge.learned,
+			.statute = &a_charge.statute,
+		};
 	}
 
 	// ---- Names of crimes, tags and statutes ----
 
-	Core::NameKind Core::KindOf(std::string_view a_name) const
+	Core::NameKind Core::KindOf(std::string_view a_lowerName) const
 	{
-		if (a_name.empty()) {
+		if (a_lowerName.empty()) {
 			return NameKind::kAll;
 		}
-		if (a_name.find(':') == std::string_view::npos) {
+		if (a_lowerName.find(':') == std::string_view::npos) {
 			return NameKind::kTag;
 		}
-		return _definitions.Crime(a_name) ? NameKind::kCrime : NameKind::kStatute;
+		return _definitions.Crime(a_lowerName) ? NameKind::kCrime : NameKind::kStatute;
 	}
 
 	bool Core::ChargeIs(const Charge& a_charge, std::string_view a_name) const
@@ -760,7 +767,6 @@ namespace cnp
 				return a_view.statute && *a_view.statute == name;
 			}
 			{
-				// An incident: the statute matches it as the jurisdiction's code changes it, whatever its `when`.
 				const auto* law = _law ? _law->ForFaction(a_jurisdiction) : nullptr;
 				return law && law->code && std::ranges::any_of(law->code->statutes, [&](const auto& a_statute) {
 					return a_statute->id == name && a_statute->match.Matches(*a_view.crime, tags);
@@ -815,14 +821,25 @@ namespace cnp
 				if (!statute->condition.Test(context, _game.Player(), 0)) {
 					continue;
 				}
-				Charge charge{ .incident = id, .statute = statute->id, .crime = incident.crime, .tags = tags, .day = incident.day, .learned = knowledge.since,
-					.violent = std::ranges::find(tags, Id("violent")) != tags.end(), .fields = incident.fields };
+				Charge charge{
+					.incident = id,
+					.statute = statute->id,
+					.crime = incident.crime,
+					.tags = tags,
+					.day = incident.day,
+					.learned = knowledge.since,
+					.violent = std::ranges::find(tags, Id("violent")) != tags.end(),
+					.fields = incident.fields,
+				};
 				for (const auto& punishment : statute->punishments) {
 					if (!punishment.condition.Test(context, _game.Player(), 0)) {
 						continue;
 					}
-					charge.items.push_back({ .name = punishment.name, .punishment = punishment.punishment,
-						.params = EvaluateTerms(punishment.punishment, punishment.params, context) });
+					charge.items.push_back({
+						.name = punishment.name,
+						.punishment = punishment.punishment,
+						.params = EvaluateTerms(punishment.punishment, punishment.params, context),
+					});
 				}
 				charges.push_back(std::move(charge));
 			}
@@ -893,7 +910,7 @@ namespace cnp
 		if (!law) {
 			return answer;
 		}
-		// Whether the player is wanted there: a charge tagged violent; other charges or punishments due.
+		// Crime gold only says whether the player is wanted there (03 §3.3).
 		for (const auto& charge : Charges(a_jurisdiction)) {
 			(charge.violent ? answer.violent : answer.nonviolent) = 1.0;
 		}
@@ -972,7 +989,7 @@ namespace cnp
 			}
 			const auto& tags = TagsOf(entry.crime);
 			const bool matches = kind == NameKind::kAll || (kind == NameKind::kTag && std::ranges::find(tags, name) != tags.end()) ||
-			                     (kind == NameKind::kCrime && entry.crime == name) || (kind == NameKind::kStatute && entry.statute == name);
+								 (kind == NameKind::kCrime && entry.crime == name) || (kind == NameKind::kStatute && entry.statute == name);
 			if (matches) {
 				count += 1.0;
 			}
@@ -1020,14 +1037,13 @@ namespace cnp
 		Invalidate();
 		Share();
 		CheckRunning();
-		// A jurisdiction that knows nothing and is owed nothing has no state, and its log goes with it.
-		std::erase_if(_states, [](const auto& a_entry) {
+		const auto holdsNothing = [](const auto& a_entry) {
 			const auto& state = a_entry.second;
 			return state.known.empty() && state.forgotten.empty() && state.due.empty();
-		});
+		};
+		std::erase_if(_states, holdsNothing);
 		UpdateCrimeGold();
 
-		// Enforcement: which rules apply, and whether it waits.
 		std::string signature;
 		for (const auto& [faction, rule] : ApplyingRules()) {
 			signature += std::to_string(faction) + "/" + rule->set + "/" + rule->id + ";";

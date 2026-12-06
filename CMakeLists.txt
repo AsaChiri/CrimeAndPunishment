@@ -17,6 +17,9 @@ endif()
 
 include(cmake/Embed.cmake)
 
+# Enum names, in the core and on the game side.
+find_package(magic_enum CONFIG REQUIRED)
+
 # The core has no game dependency.
 add_subdirectory(src/core)
 
@@ -30,7 +33,16 @@ set(COMMONLIB_ENABLE_IPO OFF CACHE BOOL "" FORCE)
 add_subdirectory(extern/CommonLibSSE-NG EXCLUDE_FROM_ALL SYSTEM)
 include(extern/CommonLibSSE-NG/cmake/CommonLibSSE.cmake)
 
+# Microsoft Detours, for the hooks (03 §4); the vcpkg port has no CMake package.
+find_path(DETOURS_INCLUDE_DIRS "detours/detours.h" REQUIRED)
+find_library(DETOURS_LIBRARY detours REQUIRED)
+
+# Boost.Regex, for the condition parser built from extern/DynamicStringDistributor (06 §2).
+find_package(boost_regex CONFIG REQUIRED)
+
+add_subdirectory(src/bridge)
 add_subdirectory(src/plugin)
+add_subdirectory(mods/VanillaReports)
 
 if(CNP_BUILD_TESTS)
 	enable_testing()

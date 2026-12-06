@@ -1,25 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/Types.h"
 
-#include <cctype>
+#include <boost/algorithm/string/case_conv.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 namespace cnp
 {
 	std::string Lower(std::string_view a_text)
 	{
-		std::string result(a_text);
-		for (auto& c : result) {
-			c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		}
-		return result;
+		return boost::algorithm::to_lower_copy(std::string(a_text), std::locale::classic());
 	}
 
 	bool IEquals(std::string_view a_left, std::string_view a_right)
 	{
-		return a_left.size() == a_right.size() &&
-		       std::equal(a_left.begin(), a_left.end(), a_right.begin(), [](char a, char b) {
-				   return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
-			   });
+		return boost::algorithm::iequals(a_left, a_right, std::locale::classic());
 	}
 
 	std::optional<ValueType> ParseValueType(std::string_view a_name)

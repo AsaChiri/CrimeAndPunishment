@@ -8,25 +8,24 @@
 
 namespace cnp
 {
-	// Which incidents, charges or punishments due an entry is about.
 	struct Match
 	{
 		std::vector<Id> crimes;
 		std::vector<Id> tags;
 		std::vector<Id> statutes;
 		std::vector<Id> punishments;  // charges that impose one of these
-		std::vector<Id> due;          // punishments still due
+		std::vector<Id> due;
 
 		bool Empty() const { return crimes.empty() && tags.empty() && statutes.empty() && punishments.empty() && due.empty(); }
 		bool ForCharges() const { return !crimes.empty() || !tags.empty() || !statutes.empty() || !punishments.empty(); }
 		bool ForDue() const { return !due.empty(); }
 
-		// By crimes and tags, and statute and punishments where given.
+		// Statute and punishments are matched only where given.
 		bool Matches(const Id& a_crime, const std::vector<Id>& a_tags, const Id* a_statute = nullptr, const std::vector<Id>* a_punishments = nullptr) const;
 		bool MatchesDue(const Id& a_punishment) const;
 	};
 
-	// `when` and `conditions`, both of which must hold. Nothing given: always.
+	// Both must hold; neither given: always.
 	struct Condition
 	{
 		std::shared_ptr<const Expression> when;
@@ -35,7 +34,6 @@ namespace cnp
 		bool Test(const ExprContext& a_context, FormID a_subject, FormID a_target) const;
 	};
 
-	// A literal or an expression.
 	struct Term
 	{
 		Value literal = 0.0;
@@ -90,7 +88,7 @@ namespace cnp
 	struct Jurisdiction
 	{
 		Id id;
-		FormID faction = 0;      // 0 for the one without a faction
+		FormID faction = 0;
 		bool everyOther = false;  // without a faction: covers every crime faction that has no jurisdiction of its own
 		std::shared_ptr<const Code> code;
 		Id enforcement;
@@ -107,7 +105,7 @@ namespace cnp
 		Id id;
 		double order = 0.0;
 		Match match;
-		Condition condition;  // timing too: charge.days
+		Condition condition;
 		Who who;
 		Id encounter;
 		Terms params;  // of its encounter
@@ -141,7 +139,7 @@ namespace cnp
 	{
 		Id id;
 		std::string label;
-		Condition condition;  // reads the charges
+		Condition condition;
 		bool matchesCharges = false;  // it has a `match`: its effects change the charges it matches
 		Match match;
 		std::vector<Effect> effects;
@@ -181,7 +179,6 @@ namespace cnp
 		const Conversion* FindConversion(std::string_view a_id) const;
 	};
 
-	// The law in force, compiled. Immutable once published.
 	struct CompiledLaw
 	{
 		std::uint64_t version = 0;
@@ -201,7 +198,7 @@ namespace cnp
 		const ResponseRule* FindResponse(std::string_view a_encounter, std::string_view a_response) const;
 	};
 
-	// Checks the law against the schema, checks that everything it names resolves (within the law, to installed definitions
-	// with their handlers, to registered functions and to loaded forms), and compiles it. nullptr and errors if any of it fails.
+	// Checks the law against its schema and that everything it names resolves: within the law, to installed definitions with their
+	// handlers, to registered functions and to loaded forms. nullptr and a_errors if anything fails.
 	std::shared_ptr<const CompiledLaw> CompileLaw(const Json& a_law, const Definitions& a_definitions, const IGame& a_game, Problems& a_errors);
 }

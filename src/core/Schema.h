@@ -11,9 +11,7 @@ namespace cnp::schema
 		kLaw
 	};
 
-	// Checks a document against the published JSON Schema. Adds a problem per error.
 	bool Validate(Kind a_kind, const Json& a_document, Problems& a_problems);
 
-	// The schema text, as published in schemas/.
 	std::string_view Text(Kind a_kind);
 }

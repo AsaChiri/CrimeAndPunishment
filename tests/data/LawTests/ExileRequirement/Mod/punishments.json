@@ -1,2 +1,2 @@
 // A punishment whose requirement names a form that isn't loaded.
-{ "punishments": { "law:exile": { "handler": "Exile.esp|0x800", "requires": "=offender.in_faction('Exile.esp|0x801')" } } }
+{ "punishments": { "law:exile": { "handler": "0x800~Exile.esp", "requires": "=offender.in_faction('0x801~Exile.esp')" } } }

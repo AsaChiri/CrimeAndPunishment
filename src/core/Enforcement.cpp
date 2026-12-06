@@ -33,10 +33,7 @@ namespace cnp
 				bool applies = false;
 				if (forCharges) {
 					for (const auto& charge : charges) {
-						std::vector<Id> punishments;
-						for (const auto& item : charge.items) {
-							punishments.push_back(item.punishment);
-						}
+						const auto punishments = charge.items | std::views::transform(&ChargeItem::punishment) | std::ranges::to<std::vector>();
 						if (!rule.match.Empty() && !rule.match.Matches(charge.crime, charge.tags, &charge.statute, &punishments)) {
 							continue;
 						}
@@ -54,10 +51,9 @@ namespace cnp
 						if (!rule.match.Empty() && !rule.match.MatchesDue(due.part.punishment)) {
 							continue;
 						}
-						// A punishment due: `charge` is empty, and charge.days counts from when it became due.
-						const IncidentView view{ .dueSince = due.day };
+						const IncidentView dueView{ .dueSince = due.day };
 						auto context = Context(faction);
-						context.charge = &view;
+						context.charge = &dueView;
 						if (rule.condition.Test(context, _game.Player(), 0)) {
 							applies = true;
 							break;
@@ -69,9 +65,7 @@ namespace cnp
 				}
 			}
 		}
-		// Lower order first; with equal orders, by the jurisdiction's ID, then the rule's name, alphabetically. A jurisdiction without a faction
-		// covers several factions; between those, the faction decides.
-		auto jurisdiction = [&](FormID a_faction) -> const Id& {
+		auto jurisdictionId = [&](FormID a_faction) -> const Id& {
 			static const Id none;
 			const auto* found = _law->ForFaction(a_faction);
 			return found ? found->id : none;
@@ -80,8 +74,8 @@ namespace cnp
 			if (a_left.second->order != a_right.second->order) {
 				return a_left.second->order < a_right.second->order;
 			}
-			const auto& left = jurisdiction(a_left.first);
-			const auto& right = jurisdiction(a_right.first);
+			const auto& left = jurisdictionId(a_left.first);
+			const auto& right = jurisdictionId(a_right.first);
 			if (left != right) {
 				return left < right;
 			}
@@ -99,21 +93,17 @@ namespace cnp
 			return false;
 		}
 		Invalidate();  // a mod asks: the charges are worked out again
-		for (const auto& [faction, rule] : ApplyingRules()) {
-			const auto* definition = _definitions.Encounter(rule->encounter);
-			if (definition && _game.MatchesWho(rule->who, a_npc, false)) {
-				return true;
-			}
-		}
-		return false;
+		return std::ranges::any_of(ApplyingRules(), [&](const auto& a_applying) {
+			const Rule& rule = *a_applying.second;
+			return _definitions.Encounter(rule.encounter) && _game.MatchesWho(rule.who, a_npc, false);
+		});
 	}
 
 	void Core::TryBegin()
 	{
-		if (IsWaiting()) {
+		if (_shadow || IsWaiting()) {
 			return;
 		}
-		// The first rule whose `who` matches a loaded NPC decides. While its alias isn't free, enforcement waits.
 		for (const auto& [faction, rule] : ApplyingRules()) {
 			if (const FormID npc = _game.FindEnforcer(rule->who)) {
 				Begin(*rule, faction, npc);
@@ -143,7 +133,7 @@ namespace cnp
 
 	Id Core::RequestEncounter(FormID a_npc)
 	{
-		if (IsWaiting()) {
+		if (_shadow || IsWaiting()) {
 			return {};
 		}
 		Invalidate();  // a mod asks: the charges are worked out again
@@ -265,10 +255,8 @@ namespace cnp
 			context.enforcer = GetEnforcer(_encounter->definition);
 			if (of == encounter->id) {
 				const auto* rule = _law ? _law->FindRule(_encounter->set, _encounter->rule) : nullptr;
-				if (rule && rule->encounter != encounter->id) {
-					rule = nullptr;  // the rule now begins another encounter
-				}
-				return EvaluateTerms(encounter->params, rule ? &rule->params : nullptr, context);
+				const bool ruleStillBeginsIt = rule && rule->encounter == encounter->id;
+				return EvaluateTerms(encounter->params, ruleStillBeginsIt ? &rule->params : nullptr, context);
 			}
 			if (const auto* response = encounter->Response(of)) {
 				const auto* rule = _law ? _law->FindResponse(encounter->id, response->id) : nullptr;
@@ -281,10 +269,10 @@ namespace cnp
 				return {};
 			}
 			const auto* law = _law ? _law->ForFaction(_custody->jurisdiction) : nullptr;
-			const bool set = law && law->presenter == presenter->id;  // the jurisdiction's presenter now
+			const bool stillJurisdictionsPresenter = law && law->presenter == presenter->id;
 			auto context = Context(_custody->jurisdiction);
 			context.enforcer = _custody->enforcer;
-			return EvaluateTerms(presenter->params, set ? &law->presenterParams : nullptr, context);
+			return EvaluateTerms(presenter->params, stillJurisdictionsPresenter ? &law->presenterParams : nullptr, context);
 		}
 		if (_stage && _stage->current) {
 			if (const auto* due = FindDue(_stage->current); due && due->part.punishment == of) {
@@ -299,7 +287,8 @@ namespace cnp
 		if (_stopped) {
 			return 0.0;
 		}
-		const auto* value = ParamsOf(a_of).Find(Lower(a_param));
+		const auto params = ParamsOf(a_of);
+		const auto* value = params.Find(Lower(a_param));
 		return value ? AsNumber(*value) : 0.0;
 	}
 
@@ -332,7 +321,7 @@ namespace cnp
 
 	bool Core::SubmitTo(FormID a_npc)
 	{
-		if (!a_npc || _custody || _stage || !_law) {
+		if (_shadow || !a_npc || _custody || _stage || !_law) {
 			return false;
 		}
 		Invalidate();  // a mod asks: the charges are worked out again
@@ -348,7 +337,6 @@ namespace cnp
 		}
 
 		Handler from;
-		// While an encounter runs, the player submits to its jurisdiction, whoever the NPC is; the NPC in its alias moves on, or the alias is cleared.
 		if (_encounter) {
 			if (const auto* definition = _definitions.Encounter(_encounter->definition)) {
 				if (_game.AliasRef(definition->handler) == a_npc) {
@@ -395,7 +383,6 @@ namespace cnp
 		Refresh();
 	}
 
-	// Clears the presenter's alias and tells its quest, however custody ended.
 	void Core::CloseCustody()
 	{
 		const auto custody = *_custody;

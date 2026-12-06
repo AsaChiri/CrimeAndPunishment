@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Sentencing: the sentence of the jurisdiction in custody, its charges and values, how punishments merge, and modifiers.
 #include "SpecLaw.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -9,19 +8,19 @@ using namespace cnp::test;
 
 namespace
 {
+	constexpr double kSpecAssaultFine = 40;
+
 	bool Has(const std::vector<Id>& a_ids, std::string_view a_id)
 	{
 		return std::ranges::find(a_ids, Id(a_id)) != a_ids.end();
 	}
 
-	// The fine of Whiterun's sentence with these modifiers, in its custody.
-	double Fine(World& a_world, const std::vector<Id>& a_modifiers = {})
+	double WhiterunFine(World& a_world, const std::vector<Id>& a_modifiers = {})
 	{
 		return a_world.core.GetSentenceValue(a_world.Sentence(kWhiterun, a_modifiers), "skyrim:fine", "gold");
 	}
 
-	// A report of test:vandalism in Whiterun.
-	void Vandalism(World& a_world, double a_damage, double a_public = 0)
+	void ReportVandalism(World& a_world, double a_damage, double a_public = 0)
 	{
 		Params fields;
 		fields.Set("damage", a_damage);
@@ -29,51 +28,44 @@ namespace
 		a_world.ReportCrime("test:vandalism", kWhiterun, fields);
 	}
 
-	// A param of Whiterun's sentence over vandalisms of these damages, each charged with that punishment, its param the damage. The
-	// patch is merged into the law first.
-	double Merged(std::string_view a_patch, std::string_view a_punishment, std::string_view a_param, std::initializer_list<double> a_damages)
+	double MergedOverDamages(std::string_view a_lawPatch, std::string_view a_punishment, std::string_view a_param, std::initializer_list<double> a_damages)
 	{
 		SpecWorld w(std::format(R"x({{ "statutes": {{ "s:damage": {{ "match": {{ "crimes": ["test:vandalism"] }},
 		                           "punishments": {{ "p": {{ "punishment": "{}", "params": {{ "{}": "=incident.damage" }} }} }} }} }},
 		                           "codes": {{ "s:code": {{ "statutes": {{ "s:damage": {{}} }} }} }} }})x",
 			a_punishment, a_param));
-		if (!a_patch.empty()) {
-			w.Law(a_patch, true);
+		if (!a_lawPatch.empty()) {
+			w.Law(a_lawPatch, true);
 		}
 		for (const double damage : a_damages) {
-			Vandalism(w, damage);
+			ReportVandalism(w, damage);
 		}
 		return w.Value(w.Sentence(kWhiterun), a_punishment, a_param);
 	}
 
-	// test:mixed for each vandalism: `n` its damage, `flag` whether it was public, and the text and form "first" and the Bribery perk for
-	// a damage of 1, "later" and the amulet list otherwise.
 	constexpr std::string_view kMixed = R"x({ "statutes": {
 	    "s:first": { "match": { "crimes": ["test:vandalism"] }, "when": "=incident.damage == 1",
 	                 "punishments": { "m": { "punishment": "test:mixed",
-	                   "params": { "n": "=incident.damage", "flag": "=incident.public", "text": "first", "item": "Skyrim.esm|0x58F72" } } } },
+	                   "params": { "n": "=incident.damage", "flag": "=incident.public", "text": "first", "item": "0x58F72~Skyrim.esm" } } } },
 	    "s:later": { "match": { "crimes": ["test:vandalism"] }, "when": "=incident.damage != 1",
 	                 "punishments": { "m": { "punishment": "test:mixed",
-	                   "params": { "n": "=incident.damage", "flag": "=incident.public", "text": "later", "item": "Skyrim.esm|0xF759C" } } } } },
+	                   "params": { "n": "=incident.damage", "flag": "=incident.public", "text": "later", "item": "0xF759C~Skyrim.esm" } } } } },
 	  "codes": { "s:code": { "statutes": { "s:first": {}, "s:later": {} } } },
 	  "punishments": { "test:mixed": { "merge": { "n": "=total * 10 + next" } } } })x";
 
-	// The merged test:mixed of a sentence.
 	const Params& MixedOf(const World& a_world, std::uint32_t a_sentence)
 	{
 		return *a_world.core.FindSentence(a_sentence)->Find("test:mixed")->original;
 	}
 }
 
-// ---- The sentence ----
-
 TEST_CASE("SEN-01: GetSentence gives a sentence ID, or 0 if there is nothing to sentence", "[sentencing]")
 {
-	SpecWorld w(R"x({ "statutes": { "s:theft": { "when": "=global('Favor.esp|0x801') == 0" } } })x");
+	SpecWorld w(R"x({ "statutes": { "s:theft": { "when": "=global('0x801~Favor.esp') == 0" } } })x");
 	w.Steal(kWhiterun, 150);
 	REQUIRE(w.Custody(kWhiterun));
 	CHECK(w.core.GetSentence({}) != 0);
-	w.game.globals[kFavorDone] = 1;  // the theft statute turns off
+	w.game.globals[kFavorDone] = 1;
 	CHECK(w.core.GetSentence({}) == 0);
 }
 
@@ -102,7 +94,7 @@ TEST_CASE("SEN-14: sentencing works only during custody; a sentence of a custody
 		CHECK(w.core.GetConversions(sentence, "skyrim:fine").empty());
 		CHECK(w.core.Convert(sentence, "skyrim:fine", "serve", 0) == 0);
 		CHECK_FALSE(w.core.AcceptSentence(sentence));
-		REQUIRE(w.Custody(kWhiterun));  // a new custody
+		REQUIRE(w.Custody(kWhiterun));
 		CHECK_FALSE(w.core.AcceptSentence(sentence));
 	}
 	SECTION("a sentence from before a load")
@@ -190,8 +182,8 @@ TEST_CASE("SEN-06: GetSentenceValue gives the merged value, and 0 for a punishme
 TEST_CASE("SEN-07: every value keeps where it came from: the jail served for two halved thefts keeps both charges, the modifier and the conversion", "[sentencing]")
 {
 	World w(LawFile::kRealism);
-	const auto first = w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));   // a fine of 150
-	const auto second = w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 100));  // a fine of 50
+	const auto first = w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
+	const auto second = w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 100));
 	w.game.globals[kTGWhiterun] = 1;
 	const auto halved = w.Sentence(kWhiterun, { "vanilla:guild_influence" });
 	const auto served = w.core.Convert(halved, "skyrim:fine", "serve", 0);
@@ -225,32 +217,30 @@ TEST_CASE("SEN-09: a sentence can be asked for as often as needed, with other mo
 	CHECK(w.Value(again, "skyrim:fine", "gold") == 150);
 }
 
-// ---- Merging ----
-
 TEST_CASE("MRG-01: merge sum: 3 and 5 days give 8", "[sentencing]")
 {
-	CHECK(Merged(R"({ "punishments": { "skyrim:jail": { "merge": { "days": "sum" } } } })", "skyrim:jail", "days", { 3, 5 }) == 8);
+	CHECK(MergedOverDamages(R"({ "punishments": { "skyrim:jail": { "merge": { "days": "sum" } } } })", "skyrim:jail", "days", { 3, 5 }) == 8);
 }
 
 TEST_CASE("MRG-02: merge max: 3 and 5 days give 5", "[sentencing]")
 {
-	CHECK(Merged(R"({ "punishments": { "skyrim:jail": { "merge": { "days": "max" } } } })", "skyrim:jail", "days", { 3, 5 }) == 5);
+	CHECK(MergedOverDamages(R"({ "punishments": { "skyrim:jail": { "merge": { "days": "max" } } } })", "skyrim:jail", "days", { 3, 5 }) == 5);
 }
 
 TEST_CASE("MRG-03: merge by an expression: =min(total, next) over 3 and 5 gives 3", "[sentencing]")
 {
-	CHECK(Merged(R"x({ "punishments": { "skyrim:jail": { "merge": { "days": "=min(total, next)" } } } })x", "skyrim:jail", "days", { 3, 5 }) == 3);
+	CHECK(MergedOverDamages(R"x({ "punishments": { "skyrim:jail": { "merge": { "days": "=min(total, next)" } } } })x", "skyrim:jail", "days", { 3, 5 }) == 3);
 }
 
 TEST_CASE("MRG-04: a param with no merge rule takes the largest value: 3 and 5 give 5", "[sentencing]")
 {
 	SECTION("a param its punishment's merge leaves out")
 	{
-		CHECK(Merged(R"({ "punishments": { "skyrim:jail": { "merge": { "days": null } } } })", "skyrim:jail", "days", { 3, 5 }) == 5);
+		CHECK(MergedOverDamages(R"({ "punishments": { "skyrim:jail": { "merge": { "days": null } } } })", "skyrim:jail", "days", { 3, 5 }) == 5);
 	}
 	SECTION("a punishment with no entry in /punishments")
 	{
-		CHECK(Merged("", "labor:service", "days", { 3, 5 }) == 5);
+		CHECK(MergedOverDamages("", "labor:service", "days", { 3, 5 }) == 5);
 	}
 }
 
@@ -259,8 +249,8 @@ TEST_CASE("MRG-05: each param merges by its own rule: skyrim:jail sums days and 
 	SpecWorld w(R"({ "statutes": { "s:damage": { "match": { "crimes": ["test:vandalism"] },
 	                 "punishments": { "jail": { "punishment": "skyrim:jail", "params": { "days": 3, "skillLoss": 5 } } } } },
 	                 "codes": { "s:code": { "statutes": { "s:damage": {} } } } })");
-	w.ReportCrime("skyrim:assault", kWhiterun);  // 2 days, skillLoss 10
-	Vandalism(w, 0);                             // 3 days, skillLoss 5
+	w.ReportCrime("skyrim:assault", kWhiterun);
+	ReportVandalism(w, 0);
 	const auto sentence = w.Sentence(kWhiterun);
 	CHECK(w.Value(sentence, "skyrim:jail", "days") == 5);
 	CHECK(w.Value(sentence, "skyrim:jail", "skillLoss") == 15);
@@ -272,45 +262,43 @@ TEST_CASE("MRG-10: without a merge rule a bool is true if any is, text and forms
 
 	SECTION("a bool: true if any is true")
 	{
-		Vandalism(w, 1, 0);
-		Vandalism(w, 2, 1);
-		Vandalism(w, 3, 0);
+		ReportVandalism(w, 1, 0);
+		ReportVandalism(w, 2, 1);
+		ReportVandalism(w, 3, 0);
 		CHECK(w.Value(w.Sentence(kWhiterun), "test:mixed", "flag") == 1);
 	}
 	SECTION("text and forms: the first")
 	{
-		Vandalism(w, 1);
-		Vandalism(w, 2);
+		ReportVandalism(w, 1);
+		ReportVandalism(w, 2);
 		const auto& mixed = MixedOf(w, w.Sentence(kWhiterun));
 		CHECK(std::get<std::string>(*mixed.Find("text")) == "first");
 		CHECK(AsNumber(*mixed.Find("item")) == kBribery);
 	}
 	SECTION("in the order the incidents were reported: =total * 10 + next over 1, 2, 3 gives 123")
 	{
-		Vandalism(w, 1);
-		Vandalism(w, 2);
-		Vandalism(w, 3);
+		ReportVandalism(w, 1);
+		ReportVandalism(w, 2);
+		ReportVandalism(w, 3);
 		CHECK(w.Value(w.Sentence(kWhiterun), "test:mixed", "n") == 123);
 	}
 	SECTION("then punishments due: 2 and 3 reported, with 1 due, give 231")
 	{
-		Vandalism(w, 1);
+		ReportVandalism(w, 1);
 		REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));
 		REQUIRE(w.core.CurrentPunishment() == "test:mixed");
-		w.Done(false);  // it stays due
-		Vandalism(w, 2);
-		Vandalism(w, 3);
+		w.Done(false);
+		ReportVandalism(w, 2);
+		ReportVandalism(w, 3);
 		CHECK(w.Value(w.Sentence(kWhiterun), "test:mixed", "n") == 231);
 	}
 	SECTION("a single value stays as it is, even under an expression that would change it")
 	{
 		w.Law(R"x({ "punishments": { "test:mixed": { "merge": { "n": "=total + next + 100" } } } })x", true);
-		Vandalism(w, 7);
+		ReportVandalism(w, 7);
 		CHECK(w.Value(w.Sentence(kWhiterun), "test:mixed", "n") == 7);
 	}
 }
-
-// ---- Modifiers ----
 
 TEST_CASE("MOD-01: GetModifiers lists the modifiers whose when and conditions hold", "[modifiers]")
 {
@@ -326,7 +314,7 @@ TEST_CASE("MOD-01: GetModifiers lists the modifiers whose when and conditions ho
 	}
 	SECTION("conditions")
 	{
-		SpecWorld w(R"({ "modifiers": { "m:speech": { "label": "$Speech", "conditions": ["GetActorValue Speechcraft >= 50"], "effects": {} } } })");
+		SpecWorld w(R"({ "modifiers": { "m:speech": { "label": "$Speech", "conditions": ["Self GetActorValue Speechcraft >= 50"], "effects": {} } } })");
 		w.Steal(kWhiterun, 10);
 		w.game.actorValues[{ kPlayer, "speechcraft" }] = 49;
 		CHECK(w.Modifiers(kWhiterun).empty());
@@ -340,7 +328,7 @@ TEST_CASE("MOD-03: scale: vanilla:guild_influence halves a fine of 150 to 75", "
 	World w(LawFile::kRealism);
 	w.Necklace();
 	w.game.globals[kTGWhiterun] = 1;
-	CHECK(Fine(w, { "vanilla:guild_influence" }) == 75);
+	CHECK(WhiterunFine(w, { "vanilla:guild_influence" }) == 75);
 }
 
 TEST_CASE("MOD-04: a scale's by, as an expression, is evaluated in the modifier's context", "[modifiers]")
@@ -355,14 +343,14 @@ TEST_CASE("MOD-04: a scale's by, as an expression, is evaluated in the modifier'
 	{
 		w.Steal(kWhiterun, 150);
 		w.Steal(kRift, 150);
-		CHECK(Fine(w, { "m:local" }) == 75);
+		CHECK(WhiterunFine(w, { "m:local" }) == 75);
 		CHECK(w.Value(w.Sentence(kRift, { "m:local" }), "skyrim:fine", "gold") == 300);
 	}
 	SECTION("with match, the charge it changes")
 	{
 		w.Steal(kWhiterun, 150);
 		w.Steal(kWhiterun, 50);
-		CHECK(Fine(w, { "m:dearer" }) == 75 + 50);
+		CHECK(WhiterunFine(w, { "m:dearer" }) == 75 + 50);
 	}
 }
 
@@ -381,7 +369,7 @@ TEST_CASE("MOD-05: add puts a punishment with its params into the sentence; with
 	}
 	SECTION("one of that ID already there: sum")
 	{
-		CHECK(Fine(w, { "m:fine" }) == 160);
+		CHECK(WhiterunFine(w, { "m:fine" }) == 160);
 	}
 }
 
@@ -391,7 +379,7 @@ TEST_CASE("MOD-06: remove takes the punishment out of the sentence, or out of th
 	    "m:goods":    { "label": "$Goods", "effects": { "r": { "remove": { "punishment": "skyrim:confiscation" } } } },
 	    "m:no_theft": { "label": "$NoTheft", "match": { "crimes": ["skyrim:theft"] }, "effects": { "r": { "remove": { "punishment": "skyrim:fine" } } } } } })");
 	w.Steal(kWhiterun, 150);
-	w.ReportCrime("skyrim:assault", kWhiterun);  // a fine of 40
+	w.ReportCrime("skyrim:assault", kWhiterun);
 
 	SECTION("out of the sentence")
 	{
@@ -399,7 +387,7 @@ TEST_CASE("MOD-06: remove takes the punishment out of the sentence, or out of th
 	}
 	SECTION("out of the matched charges")
 	{
-		CHECK(Fine(w, { "m:no_theft" }) == 40);
+		CHECK(WhiterunFine(w, { "m:no_theft" }) == kSpecAssaultFine);
 	}
 }
 
@@ -410,15 +398,15 @@ TEST_CASE("MOD-07: match limits the effects to the charges it matches; without i
 	                         "effects": { "halve": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } } } },
 	    "m:half":          { "label": "$Half", "effects": { "halve": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } } } } } })");
 	w.Steal(kWhiterun, 150);
-	w.ReportCrime("skyrim:assault", kWhiterun);  // a fine of 40
+	w.ReportCrime("skyrim:assault", kWhiterun);
 
 	SECTION("with match.tags: [\"property\"]")
 	{
-		CHECK(Fine(w, { "m:half_property" }) == 75 + 40);
+		CHECK(WhiterunFine(w, { "m:half_property" }) == 75 + kSpecAssaultFine);
 	}
 	SECTION("without match")
 	{
-		CHECK(Fine(w, { "m:half" }) == (150 + 40) / 2);
+		CHECK(WhiterunFine(w, { "m:half" }) == (150 + kSpecAssaultFine) / 2);
 	}
 }
 
@@ -427,8 +415,10 @@ TEST_CASE("MOD-09: only the modifiers the presenter passes apply: a trial's modi
 	SpecWorld w(R"({ "modifiers": { "m:trial": { "label": "$Trial_Won", "effects": { "acquit": { "remove": { "punishment": "skyrim:fine" } } } } } })");
 	w.Steal(kWhiterun, 150);
 	REQUIRE(w.Modifiers(kWhiterun) == std::vector<Id>{ "m:trial" });
-	CHECK(w.Value(w.core.GetSentence({}), "skyrim:fine", "gold") == 150);              // available, not passed: the player lost
-	CHECK_FALSE(Has(w.core.GetPunishments(w.core.GetSentence({ "m:trial" })), "skyrim:fine"));  // passed once the player won
+	const auto lost = w.core.GetSentence({});
+	CHECK(w.Value(lost, "skyrim:fine", "gold") == 150);
+	const auto won = w.core.GetSentence({ "m:trial" });
+	CHECK_FALSE(Has(w.core.GetPunishments(won), "skyrim:fine"));
 }
 
 TEST_CASE("MOD-10: scaling or removing a punishment the sentence doesn't have changes nothing", "[modifiers]")
@@ -461,18 +451,18 @@ TEST_CASE("MOD-12: modifiers with match first, then the others in the presenter'
 
 	SECTION("within a modifier, however its effects are written")
 	{
-		CHECK(Fine(w, { "m:scale_add" }) == 85);
-		CHECK(Fine(w, { "m:add_scale" }) == 85);
+		CHECK(WhiterunFine(w, { "m:scale_add" }) == 85);
+		CHECK(WhiterunFine(w, { "m:add_scale" }) == 85);
 		CHECK_FALSE(Has(w.core.GetPunishments(w.Sentence(kWhiterun, { "m:remove_add" })), "skyrim:fine"));
 	}
 	SECTION("in the order the presenter gives")
 	{
-		CHECK(Fine(w, { "m:scale_add", "m:double" }) == 170);
-		CHECK(Fine(w, { "m:double", "m:scale_add" }) == 160);
+		CHECK(WhiterunFine(w, { "m:scale_add", "m:double" }) == 170);
+		CHECK(WhiterunFine(w, { "m:double", "m:scale_add" }) == 160);
 	}
 	SECTION("those with match first, whatever the order given")
 	{
-		CHECK(Fine(w, { "m:add", "m:half_theft" }) == 75 + 10);
+		CHECK(WhiterunFine(w, { "m:add", "m:half_theft" }) == 75 + 10);
 	}
 }
 
@@ -482,8 +472,8 @@ TEST_CASE("MOD-13: an int param is cut toward zero after each step: 151 x 0.5 = 
 	    "m:half":   { "label": "$Half", "effects": { "a": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } } } },
 	    "m:double": { "label": "$Double", "effects": { "a": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 2 } } } } } })");
 	w.Steal(kWhiterun, 151);
-	CHECK(Fine(w, { "m:half" }) == 75);
-	CHECK(Fine(w, { "m:half", "m:double" }) == 150);
+	CHECK(WhiterunFine(w, { "m:half" }) == 75);
+	CHECK(WhiterunFine(w, { "m:half", "m:double" }) == 150);
 }
 
 TEST_CASE("MOD-14: an add in a modifier with match adds once per matched charge", "[modifiers]")
@@ -492,7 +482,7 @@ TEST_CASE("MOD-14: an add in a modifier with match adds once per matched charge"
 	                 "effects": { "a": { "add": { "punishment": "skyrim:fine", "params": { "gold": 10 } } } } } } })");
 	w.Steal(kWhiterun, 100);
 	w.Steal(kWhiterun, 100);
-	CHECK(Fine(w, { "m:add_theft" }) == 200 + 20);
+	CHECK(WhiterunFine(w, { "m:add_theft" }) == 200 + 20);
 }
 
 TEST_CASE("MOD-15: a modifier's availability reads the charges, before any sentence is asked for", "[modifiers]")
@@ -515,7 +505,7 @@ TEST_CASE("MOD-16: GetSentence leaves out modifiers that aren't available or don
 {
 	SpecWorld w(R"x({ "modifiers": {
 	    "m:half":  { "label": "$Half", "effects": { "a": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } } } },
-	    "m:favor": { "label": "$Favor", "when": "=global('Favor.esp|0x801') == 1", "effects": { "a": { "remove": { "punishment": "skyrim:fine" } } } } } })x");
+	    "m:favor": { "label": "$Favor", "when": "=global('0x801~Favor.esp') == 1", "effects": { "a": { "remove": { "punishment": "skyrim:fine" } } } } } })x");
 	w.Steal(kWhiterun, 150);
 	const auto sentence = w.Sentence(kWhiterun, { "m:favor", "m:nothing", "m:half" });
 	REQUIRE(sentence != 0);
@@ -526,11 +516,11 @@ TEST_CASE("MOD-16: GetSentence leaves out modifiers that aren't available or don
 TEST_CASE("MOD-19: punishments still due join the sentence after the modifiers, as they are", "[modifiers]")
 {
 	World w(LawFile::kRealism);
-	w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 50));  // a fine of 25
+	w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 50));
 	REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));
-	w.Done();       // confiscation
-	w.Done(false);  // the fine fails, and stays due
-	w.Necklace();   // a fine of 150
+	w.core.PunishmentDone("skyrim:confiscation", true);
+	w.core.PunishmentDone("skyrim:fine", false);
+	w.Necklace();
 	w.game.globals[kTGWhiterun] = 1;
-	CHECK(Fine(w, { "vanilla:guild_influence" }) == 75 + 25);
+	CHECK(WhiterunFine(w, { "vanilla:guild_influence" }) == 75 + 25);
 }

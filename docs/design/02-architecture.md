@@ -79,7 +79,7 @@ flowchart TB
 | **Definitions** | Has the engine's fine, confiscation and jail and the escape from its jail built in, and reads the mods' definition files when the game starts. Finds the handler each definition names, and checks every file ([04 §3](04-definitions-and-the-law.md#3-definitions)). |
 | **The law** | Keeps the save's law. Checks and compiles each change before it takes effect, and publishes an immutable snapshot of the law in force ([04 §5](04-definitions-and-the-law.md#5-changing-the-law)). |
 | **Expressions** | Compiles expressions and finds the C++ functions they call. |
-| **State** | Incidents, and which jurisdictions know of them since which day, the criminal record, the running encounter, custody, the response log, punishments due. Sentenced incidents keep only their crime, statutes, the days of the report and of the sentence, and the jurisdiction that sentenced them. |
+| **State** | Incidents, and which jurisdictions know of them since which day, the criminal record, the running encounter, custody, the response log, punishments due. |
 | **Forgetting and sharing** | Works out what each jurisdiction knows. |
 | **Charges** | Turns the open incidents a jurisdiction knows of into charges, by its statutes. |
 | **Enforcement** | Works out which enforcement rules apply, chooses the NPC and begins the encounter. Knows when enforcement waits ([01 §4](01-concepts.md#4-enforcement), [04 §4.3](04-definitions-and-the-law.md#43-enforcement)). |
@@ -107,8 +107,7 @@ its data as it was loaded. The player fixes the cause, such as a missing or chan
 ## 7. Threading
 
 - The engine and mods call from several threads, including AI and Papyrus threads.
-- **Reports are queued** and handled on the main thread. A report's ID is reserved in advance and returned at once (`Report` in C++, `BeginReport` in Papyrus).
-  `PardonIncident` is queued with them, so it never overtakes a report still waiting.
+- **Reports are queued,** with `PardonIncident`, and handled on the main thread. A report's ID is returned at once.
 - **The engine's questions** are answered at once from a small locked summary that the main thread keeps current.
 - **The law changes on the main thread.**
 - Papyrus calls that need a result are latent: the script waits for the main thread.
@@ -119,8 +118,7 @@ its data as it was loaded. The player fixes the cause, such as a missing or chan
 - **Saved:** the law; incidents and which jurisdictions know of them since which day; the criminal record; custody; the running encounter; the response log;
   punishments due.
 - **Read again or worked out after a load:** definitions, from their files; the compiled law; charges; the enforcement rules that apply.
-- Definition and law IDs are strings; incidents and sentences are numbered. Each co-save record has its own version number.
-- Forms are stored as plugin name plus local ID, and forms created in play (`0xFF`) as their ID. A form that no longer exists, such as the victim of an old
+- Forms are stored as plugin name plus local ID, and forms created in play (`0xFF`) as their ID. A form the game can't find, such as the victim of an old
   incident, is read as none.
 - Handlers' Papyrus scripts keep their state in the game's save and continue from it after a load.
 

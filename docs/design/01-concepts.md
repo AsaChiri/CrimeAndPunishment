@@ -1,6 +1,6 @@
 # 01 — Concepts
 
-Examples are illustrative. The formats are in [04](04-definitions-and-the-law.md).
+Examples are illustrative. The formats are in [04](04-definitions-and-the-law.md) and the [schemas](../../schemas).
 
 ## 1. What CnP is
 
@@ -195,8 +195,8 @@ While the mod says neither, nothing is settled and the player chooses again: the
   in the enforcer alias.
 - **A mod has full control of its encounters and presenters.** Only an encounter's mod defines its responses, carries them out and says what each leads to; no
   mod adds responses to another mod's encounter. A mod with another way out of an arrest, such as a duel, brings an encounter of its own.
-- **CnP cancels an encounter** when its timeout runs out or nothing is left to sentence. The encounter's
-  definition gives the timeout, in game hours from its beginning; an ambush that lies in wait sets a long one. If the enforcer dies, the encounter's mod decides what happens.
+- **CnP cancels an encounter** when its timeout runs out or nothing is left to sentence. The encounter's definition gives the timeout; an ambush that lies
+  in wait sets a long one. If the enforcer dies, the encounter's mod decides what happens.
 
 ## 6. Sentencing
 
@@ -254,8 +254,7 @@ let the player turn themselves in.
 - **Submitting does nothing** if that jurisdiction has nothing to sentence (no charge and no punishment due), or while the player is already in custody or
   being punished.
 - **Custody ends** when the sentence is accepted, when the presenter ends it (`EndCustody`), or when CnP ends it: the presenter's timeout runs out or nothing is
-  left to sentence. The presenter's definition gives the timeout, in game hours from the beginning of custody. If the enforcer dies, the
-  presenter decides what happens.
+  left to sentence. The presenter's definition gives the timeout. If the enforcer dies, the presenter decides what happens.
 - **When custody ends without a sentence,** the charges stay and enforcement goes on.
 - **Escaping custody is the presenter's content.** A presenter that lets the player get away says that custody has ended. To make the escape a crime, it reports
   a crime of its own, which enforcement rules can match.

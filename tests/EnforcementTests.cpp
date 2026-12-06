@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Enforcement: which rules apply, how CnP chooses the NPC and begins an encounter, and when enforcement waits.
 #include "SpecLaw.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -16,16 +15,15 @@ namespace
 	constexpr FormID kRiftGuard = 0xB2;
 	constexpr FormID kHunter = 0xD1;
 	constexpr FormID kVigilant = 0xC1;
-	constexpr FormID kTownsman = 0xF1;       // of Whiterun's faction, and not a guard
-	constexpr FormID kMarked = 0xF2;         // with the keyword below, and not a guard
-	constexpr FormID kKeyword = 0x09000801;  // Enforcers.esp|0x801
+	constexpr FormID kWhiterunTownsman = 0xF1;
+	constexpr FormID kNpcWithKeyword = 0xF2;
+	constexpr FormID kEnforcersKeyword = 0x09000801;
 
-	using Applied = std::vector<std::pair<FormID, Id>>;
+	using JurisdictionRules = std::vector<std::pair<FormID, Id>>;
 
-	// The rules that apply, with their jurisdictions, in the order CnP takes them.
-	Applied Applying(const World& a_world)
+	JurisdictionRules ApplyingRuleIds(const World& a_world)
 	{
-		Applied result;
+		JurisdictionRules result;
 		for (const auto& [faction, rule] : a_world.core.ApplyingRules()) {
 			result.emplace_back(faction, rule->id);
 		}
@@ -44,22 +42,20 @@ namespace
 		return a_world.game.npcs.emplace_back(Npc{ .id = a_id, .factions = { kHunters }, .distance = a_distance });
 	}
 
-	// Cancels the running encounter. Its enforcer is busy first, so that no encounter begins again with it.
+	// The enforcer is made busy, so that the encounter doesn't begin again with it.
 	void Cancel(World& a_world)
 	{
 		FindNpc(a_world, a_world.Enforcer()).available = false;
 		a_world.core.CancelEncounter(a_world.core.GetRunningEncounter());
 	}
 
-	// In the running guards:arrest, the player chooses guards:resist, and the encounter is cancelled (see Cancel).
-	void Resist(World& a_world)
+	void ResistAndCancel(World& a_world)
 	{
 		REQUIRE(a_world.core.ChooseResponse(a_world.core.GetRunningEncounter(), "guards:resist"));
 		Cancel(a_world);
 	}
 
-	// Leaves Whiterun's jail due alone, in the Realism law: a murder is sentenced in custody, and its jail fails.
-	void JailDue(World& a_world)
+	void LeaveMurderJailDue(World& a_world)
 	{
 		a_world.ReportCrime("skyrim:murder", kWhiterun);
 		REQUIRE(a_world.core.AcceptSentence(a_world.Sentence(kWhiterun)));
@@ -67,35 +63,29 @@ namespace
 		a_world.Done(false);
 	}
 
-	// Sentences Whiterun's theft in custody: its goods are taken, and its fine fails and stays due.
-	void FailFine(SpecWorld& a_world)
+	void FailWhiterunFine(SpecWorld& a_world)
 	{
 		REQUIRE(a_world.core.AcceptSentence(a_world.Sentence(kWhiterun)));
 		a_world.core.PunishmentDone("skyrim:confiscation", true);
 		a_world.core.PunishmentDone("skyrim:fine", false);
 	}
 
-	// The handler and alias of an encounter, as the game is asked about it.
-	std::string AliasOf(const World& a_world, std::string_view a_encounter)
+	std::string AliasKeyOf(const World& a_world, std::string_view a_encounter)
 	{
 		return FakeGame::Key(a_world.core.GetDefinitions().Encounter(a_encounter)->handler);
 	}
 
-	// A rule for Whiterun's guards in the Realism law, with this order.
-	std::string WhiterunRule(std::string_view a_name, int a_order, std::string_view a_match = {})
+	std::string WhiterunGuardRule(std::string_view a_name, int a_order, std::string_view a_match = {})
 	{
-		return std::format(R"("{}": {{ "order": {}, {} "who": {{ "faction": "CrimeFactionWhiterun", "conditions": ["IsGuard == 1"] }}, "encounter": "guards:arrest" }})",
+		return std::format(R"("{}": {{ "order": {}, {} "who": {{ "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] }}, "encounter": "guards:arrest" }})",
 			a_name, a_order, a_match.empty() ? std::string() : std::format(R"("match": {},)", a_match));
 	}
 
-	// Merges these rules into Realism's set realism:whiterun.
 	void AddWhiterunRules(World& a_world, std::string_view a_rules)
 	{
 		a_world.Law(std::format(R"({{ "enforcement": {{ "realism:whiterun": {{ {} }} }} }})", a_rules), true);
 	}
 }
-
-// ---- Which rules apply (ENF) ----
 
 TEST_CASE("ENF-01: a jurisdiction uses the rule set its enforcement names; one without enforcement charges, and no rule applies to it", "[enforcement]")
 {
@@ -105,11 +95,10 @@ TEST_CASE("ENF-01: a jurisdiction uses the rule set its enforcement names; one w
 		world.ReportCrime("skyrim:murder", kWhiterun);
 		world.ReportCrime("talos:worship", kWhiterun);
 		world.Advance(8);
-		// A Vigilant comes, and the player resists, so that resisted applies; a theft is then reported, so that arrest applies again.
 		world.game.npcs.push_back(Npc{ .id = kVigilant, .factions = { kVigilants } });
 		world.core.Update();
 		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
-		Resist(world);
+		ResistAndCancel(world);
 		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
 		CHECK(world.Rules() == std::vector<Id>{ "kill", "resisted", "hunt", "arrest", "vigilants" });
 	}
@@ -138,7 +127,7 @@ TEST_CASE("ENF-04: a rule's match selects charges by crimes, statutes and the pu
 	SECTION("statutes: charges from those statutes")
 	{
 		SpecWorld world(R"({ "enforcement": { "s:rules": { "by_statute": { "order": 20, "match": { "statutes": ["s:assault"] },
-		    "who": { "faction": "Skyrim.esm|0x267EA" }, "encounter": "guards:arrest" } } } })");
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })");
 		world.Steal(kWhiterun, 10);
 		CHECK_FALSE(world.Applies("by_statute"));
 		world.ReportCrime("skyrim:assault", kWhiterun);
@@ -147,10 +136,10 @@ TEST_CASE("ENF-04: a rule's match selects charges by crimes, statutes and the pu
 	SECTION("punishments: charges that impose those punishments")
 	{
 		SpecWorld world(R"({ "enforcement": { "s:rules": { "by_punishment": { "order": 20, "match": { "punishments": ["skyrim:jail"] },
-		    "who": { "faction": "Skyrim.esm|0x267EA" }, "encounter": "guards:arrest" } } } })");
-		world.Steal(kWhiterun, 10);  // a fine and confiscation
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })");
+		world.Steal(kWhiterun, 10);
 		CHECK_FALSE(world.Applies("by_punishment"));
-		world.ReportCrime("skyrim:assault", kWhiterun);  // a fine and jail
+		world.ReportCrime("skyrim:assault", kWhiterun);
 		CHECK(world.Applies("by_punishment"));
 	}
 }
@@ -158,11 +147,11 @@ TEST_CASE("ENF-04: a rule's match selects charges by crimes, statutes and the pu
 TEST_CASE("ENF-20: match.due selects punishments due, apart from the charge fields", "[enforcement]")
 {
 	World world(LawFile::kRealism);
-	AddWhiterunRules(world, WhiterunRule("jailed", 50, R"({ "due": ["skyrim:jail"] })") + ", " +
-								WhiterunRule("both", 60, R"({ "crimes": ["skyrim:murder"], "due": ["skyrim:jail"] })"));
+	AddWhiterunRules(world, WhiterunGuardRule("jailed", 50, R"({ "due": ["skyrim:jail"] })") + ", " +
+								WhiterunGuardRule("both", 60, R"({ "crimes": ["skyrim:murder"], "due": ["skyrim:jail"] })"));
 	SECTION("due applies while that punishment is due")
 	{
-		JailDue(world);
+		LeaveMurderJailDue(world);
 		CHECK(world.Applies("jailed"));
 		world.core.ClearPunishmentsDue(kWhiterun, "skyrim:jail");
 		CHECK_FALSE(world.Applies("jailed"));
@@ -174,7 +163,7 @@ TEST_CASE("ENF-20: match.due selects punishments due, apart from the charge fiel
 	}
 	SECTION("kill doesn't apply with only a jail due")
 	{
-		JailDue(world);
+		LeaveMurderJailDue(world);
 		CHECK_FALSE(world.Applies("kill"));
 	}
 	SECTION("crimes and due together apply to a murder charge alone")
@@ -184,7 +173,7 @@ TEST_CASE("ENF-20: match.due selects punishments due, apart from the charge fiel
 	}
 	SECTION("crimes and due together apply to a jail due alone")
 	{
-		JailDue(world);
+		LeaveMurderJailDue(world);
 		CHECK(world.Applies("both"));
 	}
 }
@@ -207,13 +196,14 @@ TEST_CASE("ENF-06: a rule without match applies to any charge or punishment due,
 	{
 		World world(LawFile::kRealism);
 		world.game.AddGuard(kGuard, kWhiterun);
-		world.ReportCrime("skyrim:pickpocket", kWhiterun);  // known, and no statute of this law charges it
+		const auto unchargedPickpocket = world.ReportCrime("skyrim:pickpocket", kWhiterun);
 		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
 		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
-		Resist(world);
+		ResistAndCancel(world);
 		REQUIRE(world.Applies("resisted"));
 		world.core.Pardon(kWhiterun, "skyrim:theft");
-		REQUIRE(world.core.StateOf(kWhiterun)->log.contains("guards:resist"));  // the pickpocketing is still known, so the log stays
+		REQUIRE(world.Knows(kWhiterun, unchargedPickpocket));
+		REQUIRE(world.core.StateOf(kWhiterun)->log.contains("guards:resist"));
 		CHECK_FALSE(world.Applies("resisted"));
 	}
 }
@@ -225,7 +215,7 @@ TEST_CASE("ENF-07: resisted applies for two hours after guards:resist was chosen
 		world.game.AddGuard(kGuard, kWhiterun);
 		world.ReportCrime("skyrim:assault", kWhiterun);
 		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
-		Resist(world);
+		ResistAndCancel(world);
 	};
 	SECTION("chosen 1 hour ago: it applies")
 	{
@@ -249,8 +239,7 @@ TEST_CASE("ENF-07: resisted applies for two hours after guards:resist was chosen
 TEST_CASE("ENF-10: arrest applies a day after the last arrest ended, and within an hour of a report", "[enforcement]")
 {
 	World world(LawFile::kRealism);
-	// An arrest over an assault, which ends at once.
-	const auto arrested = [&] {
+	const auto arrestAndEnd = [&] {
 		world.game.AddGuard(kGuard, kWhiterun);
 		world.ReportCrime("skyrim:assault", kWhiterun);
 		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
@@ -258,7 +247,7 @@ TEST_CASE("ENF-10: arrest applies a day after the last arrest ended, and within 
 	};
 	SECTION("ended 5 hours ago, with a theft reported 30 minutes ago: it applies")
 	{
-		arrested();
+		arrestAndEnd();
 		world.Advance(4.5 * kHour);
 		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
 		world.Advance(0.5 * kHour);
@@ -266,7 +255,7 @@ TEST_CASE("ENF-10: arrest applies a day after the last arrest ended, and within 
 	}
 	SECTION("ended 5 hours ago, with the theft reported 2 hours ago: it doesn't")
 	{
-		arrested();
+		arrestAndEnd();
 		world.Advance(3 * kHour);
 		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
 		world.Advance(2 * kHour);
@@ -274,7 +263,7 @@ TEST_CASE("ENF-10: arrest applies a day after the last arrest ended, and within 
 	}
 	SECTION("ended 25 hours ago: it applies")
 	{
-		arrested();
+		arrestAndEnd();
 		world.Advance(25 * kHour);
 		CHECK(world.Applies("arrest"));
 	}
@@ -291,7 +280,7 @@ TEST_CASE("ENF-14: a rule's when is tested for each charge; for a punishment due
 	SECTION("the rule applies if one of the charges it matches passes")
 	{
 		SpecWorld world(R"x({ "enforcement": { "s:rules": { "dear": { "order": 20, "match": { "crimes": ["skyrim:theft"] }, "when": "=charge.unitValue > 100",
-		    "who": { "faction": "Skyrim.esm|0x267EA" }, "encounter": "guards:arrest" } } } })x");
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })x");
 		world.Steal(kWhiterun, 50);
 		CHECK_FALSE(world.Applies("dear"));
 		world.Steal(kWhiterun, 150);
@@ -300,10 +289,10 @@ TEST_CASE("ENF-14: a rule's when is tested for each charge; for a punishment due
 	SECTION("for a punishment due, charge.days counts from when it became due")
 	{
 		SpecWorld world(R"x({ "enforcement": { "s:rules": { "late": { "order": 20, "match": { "due": ["skyrim:fine"] }, "when": "=charge.days >= 1",
-		    "who": { "faction": "Skyrim.esm|0x267EA" }, "encounter": "guards:arrest" } } } })x");
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })x");
 		world.Steal(kWhiterun, 30);
 		world.Advance(2);
-		FailFine(world);  // due from now, two days after the report
+		FailWhiterunFine(world);
 		CHECK_FALSE(world.Applies("late"));
 		world.Advance(1);
 		CHECK(world.Applies("late"));
@@ -312,9 +301,9 @@ TEST_CASE("ENF-14: a rule's when is tested for each charge; for a punishment due
 	{
 		SpecWorld world(R"x({ "enforcement": { "s:rules": { "zero": { "order": 20, "match": { "due": ["skyrim:fine"] },
 		    "when": "=charge.count == 0 and charge.unitValue == 0",
-		    "who": { "faction": "Skyrim.esm|0x267EA" }, "encounter": "guards:arrest" } } } })x");
-		world.Steal(kWhiterun, 30);  // count 1, unitValue 30
-		FailFine(world);
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })x");
+		world.Steal(kWhiterun, 30);
+		FailWhiterunFine(world);
 		CHECK(world.Applies("zero"));
 	}
 }
@@ -326,24 +315,22 @@ TEST_CASE("ENF-18: rules with equal order are taken by the jurisdiction's ID, th
 	{
 		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
 		world.ReportCrime("skyrim:theft", kRavenRock, Theft(1, 300));
-		CHECK(Applying(world) == Applied{ { kRavenRock, "arrest" }, { kWhiterun, "arrest" } });
+		CHECK(ApplyingRuleIds(world) == JurisdictionRules{ { kRavenRock, "arrest" }, { kWhiterun, "arrest" } });
 	}
 	SECTION("a_arrest before b_arrest, written b_arrest first")
 	{
-		AddWhiterunRules(world, WhiterunRule("b_arrest", 30) + ", " + WhiterunRule("a_arrest", 30));
+		AddWhiterunRules(world, WhiterunGuardRule("b_arrest", 30) + ", " + WhiterunGuardRule("a_arrest", 30));
 		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
-		CHECK(Applying(world) == Applied{ { kWhiterun, "a_arrest" }, { kWhiterun, "arrest" }, { kWhiterun, "b_arrest" } });
+		CHECK(ApplyingRuleIds(world) == JurisdictionRules{ { kWhiterun, "a_arrest" }, { kWhiterun, "arrest" }, { kWhiterun, "b_arrest" } });
 	}
 	SECTION("a_arrest before b_arrest, b_arrest merged first")
 	{
-		AddWhiterunRules(world, WhiterunRule("b_arrest", 30));
-		AddWhiterunRules(world, WhiterunRule("a_arrest", 30));
+		AddWhiterunRules(world, WhiterunGuardRule("b_arrest", 30));
+		AddWhiterunRules(world, WhiterunGuardRule("a_arrest", 30));
 		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
-		CHECK(Applying(world) == Applied{ { kWhiterun, "a_arrest" }, { kWhiterun, "arrest" }, { kWhiterun, "b_arrest" } });
+		CHECK(ApplyingRuleIds(world) == JurisdictionRules{ { kWhiterun, "a_arrest" }, { kWhiterun, "arrest" }, { kWhiterun, "b_arrest" } });
 	}
 }
-
-// ---- Choosing the NPC and beginning an encounter (CHO) ----
 
 TEST_CASE("CHO-01: CnP takes the lowest-order rule, in any jurisdiction, that has a usable NPC, and begins its encounter with the nearest", "[choosing]")
 {
@@ -400,7 +387,7 @@ TEST_CASE("CHO-03: a rule without a usable NPC is passed over, and the next one 
 TEST_CASE("CHO-04: a usable NPC is alive, not in combat or a scene, and not the player's follower", "[choosing]")
 {
 	SpecWorld world;
-	world.game.AddGuard(kOtherGuard, kWhiterun, 900);  // guard B
+	world.game.AddGuard(kOtherGuard, kWhiterun, 900);
 	SECTION("guard A at 500 in combat or in a scene, guard B at 900: B")
 	{
 		world.game.AddGuard(kGuard, kWhiterun, 500).available = false;
@@ -424,14 +411,14 @@ TEST_CASE("CHO-04: a usable NPC is alive, not in combat or a scene, and not the 
 TEST_CASE("CHO-06: who picks NPCs that match its faction, its keyword and its conditions", "[choosing]")
 {
 	SpecWorld world;
-	world.game.forms["enforcers.esp|0x801"] = kKeyword;
-	world.Law(R"({ "enforcement": { "s:rules": { "arrest": { "who": { "faction": "Skyrim.esm|0x267EA", "keyword": "Enforcers.esp|0x801",
-	    "conditions": ["IsGuard == 1"] } } } } })",
+	world.game.forms["0x801~enforcers.esp"] = kEnforcersKeyword;
+	world.Law(R"({ "enforcement": { "s:rules": { "arrest": { "who": { "faction": "0x267EA~Skyrim.esm", "keyword": "0x801~Enforcers.esp",
+	    "conditions": ["Self IsGuard NONE == 1"] } } } } })",
 		true);
-	world.game.AddGuard(kOtherGuard, kWhiterun, 900).factions.insert(kKeyword);  // matches all three
+	world.game.AddGuard(kOtherGuard, kWhiterun, 900).factions.insert(kEnforcersKeyword);
 	SECTION("an NPC outside the faction isn't picked")
 	{
-		world.game.AddGuard(kRiftGuard, kRift, 100).factions.insert(kKeyword);
+		world.game.AddGuard(kRiftGuard, kRift, 100).factions.insert(kEnforcersKeyword);
 		world.Steal(kWhiterun, 10);
 		CHECK(world.Enforcer() == kOtherGuard);
 	}
@@ -443,24 +430,24 @@ TEST_CASE("CHO-06: who picks NPCs that match its faction, its keyword and its co
 	}
 	SECTION("conditions are checked on the NPC, with the player as target")
 	{
-		world.game.npcs.push_back(Npc{ .id = kTownsman, .crimeFaction = kWhiterun, .factions = { kWhiterun, kKeyword }, .distance = 100 });
+		world.game.npcs.push_back(Npc{ .id = kWhiterunTownsman, .crimeFaction = kWhiterun, .factions = { kWhiterun, kEnforcersKeyword }, .distance = 100 });
 		world.Steal(kWhiterun, 10);
 		CHECK(world.Enforcer() == kOtherGuard);
 		const auto checkedOn = [&](FormID a_npc) {
 			return std::ranges::any_of(world.game.checked, [&](const auto& a_check) {
 				const auto& [texts, subject, target] = a_check;
-				return texts == std::vector<std::string>{ "IsGuard == 1" } && subject == a_npc && target == kPlayer;
+				return texts == std::vector<std::string>{ "Self IsGuard NONE == 1" } && subject == a_npc && target == kPlayer;
 			});
 		};
-		CHECK(checkedOn(kTownsman));
+		CHECK(checkedOn(kWhiterunTownsman));
 		CHECK(checkedOn(kOtherGuard));
 	}
 }
 
 TEST_CASE("CHO-08: CnP begins the encounter once its alias is free, if the rule still applies", "[choosing]")
 {
-	SpecWorld world(R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "Hunters.esp|0x805" }, "encounter": "ambush:roadside" } } } })");
-	world.game.blockedAliases.insert(AliasOf(world, "guards:arrest"));
+	SpecWorld world(R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" } } } })");
+	world.game.blockedAliases.insert(AliasKeyOf(world, "guards:arrest"));
 	world.game.AddGuard(kGuard, kWhiterun);
 	AddHunter(world, kHunter);
 	world.Steal(kWhiterun, 10);
@@ -489,27 +476,27 @@ TEST_CASE("CHO-08: CnP begins the encounter once its alias is free, if the rule 
 TEST_CASE("CHO-09: IsEnforcerWanted is true for an NPC that a rule that applies names by faction or keyword, not conditions; false while enforcement waits", "[choosing]")
 {
 	SpecWorld world;
-	world.game.forms["enforcers.esp|0x801"] = kKeyword;
-	world.Law(R"({ "enforcement": { "s:rules": { "marked": { "order": 20, "who": { "keyword": "Enforcers.esp|0x801", "conditions": ["IsGuard == 1"] },
+	world.game.forms["0x801~enforcers.esp"] = kEnforcersKeyword;
+	world.Law(R"({ "enforcement": { "s:rules": { "marked": { "order": 20, "who": { "keyword": "0x801~Enforcers.esp", "conditions": ["Self IsGuard NONE == 1"] },
 	    "encounter": "guards:arrest" } } } })",
 		true);
-	// Far away and not guards: no rule's conditions pick them, so no encounter begins with them.
-	world.game.npcs.push_back(Npc{ .id = kTownsman, .crimeFaction = kWhiterun, .factions = { kWhiterun }, .distance = 1e6 });
-	world.game.npcs.push_back(Npc{ .id = kMarked, .factions = { kKeyword }, .distance = 1e6 });
+	// Far away and not guards, so that no encounter begins with them.
+	world.game.npcs.push_back(Npc{ .id = kWhiterunTownsman, .crimeFaction = kWhiterun, .factions = { kWhiterun }, .distance = 1e6 });
+	world.game.npcs.push_back(Npc{ .id = kNpcWithKeyword, .factions = { kEnforcersKeyword }, .distance = 1e6 });
 	world.game.AddGuard(kRiftGuard, kRift, 1e6).available = false;
 	SECTION("no rule applies: false")
 	{
-		CHECK_FALSE(world.core.IsEnforcerWanted(kTownsman));
+		CHECK_FALSE(world.core.IsEnforcerWanted(kWhiterunTownsman));
 	}
 	SECTION("named by the faction of a rule that applies, whatever its conditions and wherever the NPC is")
 	{
 		world.Steal(kWhiterun, 10);
-		CHECK(world.core.IsEnforcerWanted(kTownsman));
+		CHECK(world.core.IsEnforcerWanted(kWhiterunTownsman));
 	}
 	SECTION("named by the keyword of a rule that applies")
 	{
 		world.Steal(kWhiterun, 10);
-		CHECK(world.core.IsEnforcerWanted(kMarked));
+		CHECK(world.core.IsEnforcerWanted(kNpcWithKeyword));
 	}
 	SECTION("named only by a rule that doesn't apply: false")
 	{
@@ -521,7 +508,7 @@ TEST_CASE("CHO-09: IsEnforcerWanted is true for an NPC that a rule that applies 
 		world.game.AddGuard(kGuard, kWhiterun);
 		world.Steal(kWhiterun, 10);
 		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
-		CHECK_FALSE(world.core.IsEnforcerWanted(kTownsman));
+		CHECK_FALSE(world.core.IsEnforcerWanted(kWhiterunTownsman));
 	}
 }
 
@@ -549,9 +536,9 @@ TEST_CASE("CHO-11: RequestEncounter begins now, with this NPC, the encounter of 
 	{
 		world.game.AddGuard(kGuard, kWhiterun).available = false;
 		world.game.AddGuard(kRiftGuard, kRift).available = false;
-		CHECK(world.core.RequestEncounter(kGuard).empty());  // nothing to enforce
+		CHECK(world.core.RequestEncounter(kGuard).empty());
 		world.ReportCrime("skyrim:murder", kWhiterun);
-		CHECK(world.core.RequestEncounter(kRiftGuard).empty());  // Whiterun's rules don't pick the Rift's guards
+		CHECK(world.core.RequestEncounter(kRiftGuard).empty());
 		CHECK(world.core.GetRunningEncounter().empty());
 	}
 }
@@ -559,7 +546,7 @@ TEST_CASE("CHO-11: RequestEncounter begins now, with this NPC, the encounter of 
 TEST_CASE("CHO-12: RequestEncounter gives \"\" while enforcement waits, and works for an NPC in combat or in a scene", "[choosing]")
 {
 	SpecWorld world;
-	world.game.AddGuard(kOtherGuard, kWhiterun, 2000).available = false;  // in combat or in a scene
+	world.game.AddGuard(kOtherGuard, kWhiterun, 2000).available = false;
 	SECTION("\"\" while an encounter runs")
 	{
 		world.game.AddGuard(kGuard, kWhiterun);
@@ -581,8 +568,6 @@ TEST_CASE("CHO-12: RequestEncounter gives \"\" while enforcement waits, and work
 	}
 }
 
-// ---- Enforcement waits (WAIT) ----
-
 TEST_CASE("WAIT-01: one encounter at a time, for all jurisdictions", "[waiting]")
 {
 	SpecWorld world;
@@ -601,21 +586,24 @@ TEST_CASE("WAIT-02: from submitting until custody and the punishments are over, 
 	SpecWorld world;
 	world.game.AddGuard(kGuard, kWhiterun);
 	world.game.AddGuard(kRiftGuard, kRift);
-	world.ReportCrime("skyrim:assault", kWhiterun);  // a fine of 40, and 2 days of jail
+	world.ReportCrime("skyrim:assault", kWhiterun);
 	REQUIRE(world.Enforcer() == kGuard);
 	REQUIRE(world.core.SubmitTo(kGuard));
 	world.Steal(kRift, 10);
 	world.core.Update();
-	CHECK(world.core.GetRunningEncounter().empty());  // in custody
+	REQUIRE(world.InCustody(kWhiterun));
+	CHECK(world.core.GetRunningEncounter().empty());
 	REQUIRE(world.core.AcceptSentence(world.core.GetSentence({})));
 	world.core.Update();
-	CHECK(world.core.GetRunningEncounter().empty());  // the fine
+	REQUIRE(world.core.CurrentPunishment() == "skyrim:fine");
+	CHECK(world.core.GetRunningEncounter().empty());
 	world.Done();
 	world.core.Update();
-	CHECK(world.core.GetRunningEncounter().empty());  // the jail
+	REQUIRE(world.core.CurrentPunishment() == "skyrim:jail");
+	CHECK(world.core.GetRunningEncounter().empty());
 	world.Done();
 	world.core.Update();
-	CHECK(world.core.GetRunningEncounter() == "guards:arrest");  // the punishments are over: the Rift's guard comes
+	CHECK(world.core.GetRunningEncounter() == "guards:arrest");
 	CHECK(world.Enforcer() == kRiftGuard);
 }
 
@@ -634,7 +622,7 @@ TEST_CASE("WAIT-03: custody that ends without a sentence, and punishments that e
 	}
 	SECTION("a punishment fails: enforcement goes on, and it and those after it stay due")
 	{
-		world.ReportCrime("skyrim:assault", kWhiterun);  // a fine of 40, and 2 days of jail
+		world.ReportCrime("skyrim:assault", kWhiterun);
 		REQUIRE(world.core.SubmitTo(kGuard));
 		REQUIRE(world.core.AcceptSentence(world.core.GetSentence({})));
 		REQUIRE(world.core.CurrentPunishment() == "skyrim:fine");

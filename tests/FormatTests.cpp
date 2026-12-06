@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The format of law and definition files: IDs, case, expressions and conditions; the definitions and their checks, the built-ins, and the law's schema.
 #include "SpecLaw.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -16,19 +15,15 @@ namespace
 {
 	constexpr FormID kGuard = 0xA1;
 
-	// A name and what goes with it: a patch of the law, or a folder of definition files.
 	using Cases = std::vector<std::pair<std::string, std::string>>;
 
-	// The guards' arrest's responses, as Vanilla Guard Scenes defines them.
-	const std::vector<std::string> kArrestResponses{ "guards:bribe", "guards:influence", "guards:never_mind", "guards:persuade", "guards:resist" };
+	const std::vector<std::string> kGuardsArrestResponses{ "guards:bribe", "guards:influence", "guards:never_mind", "guards:persuade", "guards:resist" };
 
-	// A file or folder of tests/data/FormatTests.
 	std::string File(std::string_view a_name)
 	{
 		return Data("tests/data/FormatTests/" + std::string(a_name));
 	}
 
-	// Installs the definition files of a folder of tests/data/FormatTests, one folder per mod in it, and starts a new game, which checks them.
 	void Install(World& a_world, std::string_view a_folder)
 	{
 		Problems problems;
@@ -36,18 +31,16 @@ namespace
 		a_world.core.NewGame();
 	}
 
-	// A world without a law, with the definition files of a folder installed too.
 	struct Installing : World
 	{
-		explicit Installing(std::string_view a_folder, Installed a_installed = {}) :
+		explicit Installing(std::string_view a_folder, const Installed& a_installed = {}) :
 			World(LawFile::kNone, a_installed)
 		{
 			Install(*this, a_folder);
 		}
 	};
 
-	// CnP stopped, with errors to show.
-	bool Stops(const World& a_world)
+	bool StoppedWithErrors(const World& a_world)
 	{
 		return a_world.core.Stopped() && !a_world.core.Errors().empty();
 	}
@@ -72,8 +65,7 @@ namespace
 		return *value;
 	}
 
-	// The text with each "@" replaced by a_value.
-	std::string With(std::string a_text, std::string_view a_value)
+	std::string ReplaceAtSigns(std::string a_text, std::string_view a_value)
 	{
 		for (auto at = a_text.find('@'); at != std::string::npos; at = a_text.find('@', at + a_value.size())) {
 			a_text.replace(at, 1, a_value);
@@ -81,14 +73,11 @@ namespace
 		return a_text;
 	}
 
-	// A modifier with one effect.
-	std::string WithEffect(std::string_view a_effect)
+	std::string ModifierWithEffect(std::string_view a_effect)
 	{
-		return With(R"({ "modifiers": { "s:m": { "label": "$M", "effects": { "e": @ } } } })", a_effect);
+		return ReplaceAtSigns(R"({ "modifiers": { "s:m": { "label": "$M", "effects": { "e": @ } } } })", a_effect);
 	}
 }
-
-// ---- Format, IDs and case (FMT) ----
 
 TEST_CASE("FMT-01: law files and definition files may contain comments, and parse to the same content as without them", "[format]")
 {
@@ -113,7 +102,7 @@ TEST_CASE("FMT-01: law files and definition files may contain comments, and pars
 
 TEST_CASE("FMT-02: a string starting with = is an expression, and every other value is a literal", "[format]")
 {
-	SpecWorld w;  // s:theft's fine has "gold": "=incident.unitValue", s:assault's jail "days": 2
+	SpecWorld w;
 	SECTION("\"gold\": \"=incident.unitValue\" is evaluated")
 	{
 		w.Steal(kWhiterun, 300);
@@ -132,9 +121,8 @@ TEST_CASE("FMT-02: a string starting with = is an expression, and every other va
 
 TEST_CASE("FMT-03: an ID is namespace:name wherever one is required", "[format]")
 {
-	// In the law, as a crime a statute matches; in definitions, as a crime's ID, where no other mod defines skyrim:theft.
 	const Installed noReporter{ .vanillaReports = false };
-	const auto matching = [](std::string_view a_id) { return With(R"({ "statutes": { "s:theft": { "match": { "crimes": ["@"] } } } })", a_id); };
+	const auto matching = [](std::string_view a_id) { return ReplaceAtSigns(R"({ "statutes": { "s:theft": { "match": { "crimes": ["@"] } } } })", a_id); };
 	SECTION("skyrim:theft is accepted in the law")
 	{
 		SpecWorld w;
@@ -155,7 +143,7 @@ TEST_CASE("FMT-03: an ID is namespace:name wherever one is required", "[format]"
 		DYNAMIC_SECTION("'" << id << "' is rejected as a crime's ID")
 		{
 			Installing w(folder, noReporter);
-			CHECK(Stops(w));
+			CHECK(StoppedWithErrors(w));
 		}
 	}
 }
@@ -230,16 +218,16 @@ TEST_CASE("FMT-08: paths and merges find keys whatever their case, and a key kee
 
 TEST_CASE("FMT-09: two keys that differ only in case are an error", "[format]")
 {
-	constexpr std::string_view twice = R"({ "modifiers": { "m:a": { "label": "$A" }, "M:A": { "label": "$A" } } })";
+	constexpr std::string_view kTwice = R"({ "modifiers": { "m:a": { "label": "$A" }, "M:A": { "label": "$A" } } })";
 	SECTION("in a law")
 	{
 		SpecWorld w;
-		CHECK_FALSE(w.core.SetLaw("", twice).empty());
+		CHECK_FALSE(w.core.SetLaw("", kTwice).empty());
 	}
 	SECTION("in a patch")
 	{
 		SpecWorld w;
-		CHECK_FALSE(w.core.PatchLaw("", twice).empty());
+		CHECK_FALSE(w.core.PatchLaw("", kTwice).empty());
 	}
 	SECTION("in a file being merged")
 	{
@@ -249,7 +237,7 @@ TEST_CASE("FMT-09: two keys that differ only in case are an error", "[format]")
 	SECTION("in a definition file")
 	{
 		Installing w("CaseTwice");
-		CHECK(Stops(w));
+		CHECK(StoppedWithErrors(w));
 	}
 }
 
@@ -369,20 +357,20 @@ TEST_CASE("FMT-13: when, a forget entry's while and a punishment's requires take
 	SECTION("\"requires\": \"offender.gold >= 1\" is refused")
 	{
 		Installing w("RequiresText");
-		CHECK(Stops(w));
+		CHECK(StoppedWithErrors(w));
 	}
 }
 
 TEST_CASE("FMT-14: conditions can be given wherever when can; every condition, and when, must hold", "[format]")
 {
 	const Cases places{
-		{ "a statute", R"({ "statutes": { "s:theft": { "conditions": ["IsSneaking == 1"] } } })" },
-		{ "a statute punishment", R"({ "statutes": { "s:theft": { "punishments": { "goods": { "conditions": ["IsSneaking == 1"] } } } } })" },
-		{ "a share", R"({ "jurisdictions": { "s:whiterun": { "share": { "s": { "with": ["s:rift"], "conditions": ["IsSneaking == 1"] } } } } })" },
-		{ "a rule", R"({ "enforcement": { "s:rules": { "arrest": { "conditions": ["IsSneaking == 1"] } } } })" },
-		{ "a law response", R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "conditions": ["IsSneaking == 1"] } } } } })" },
-		{ "a modifier", R"({ "modifiers": { "s:m": { "label": "$M", "conditions": ["IsSneaking == 1"] } } })" },
-		{ "a conversion", R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "conditions": ["IsSneaking == 1"] } } } } })" }
+		{ "a statute", R"({ "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 1"] } } })" },
+		{ "a statute punishment", R"({ "statutes": { "s:theft": { "punishments": { "goods": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })" },
+		{ "a share", R"({ "jurisdictions": { "s:whiterun": { "share": { "s": { "with": ["s:rift"], "conditions": ["Self IsSneaking NONE == 1"] } } } } })" },
+		{ "a rule", R"({ "enforcement": { "s:rules": { "arrest": { "conditions": ["Self IsSneaking NONE == 1"] } } } })" },
+		{ "a law response", R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })" },
+		{ "a modifier", R"({ "modifiers": { "s:m": { "label": "$M", "conditions": ["Self IsSneaking NONE == 1"] } } })" },
+		{ "a conversion", R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })" }
 	};
 	for (const auto& [place, patch] : places) {
 		DYNAMIC_SECTION("conditions are accepted in " << place)
@@ -391,10 +379,9 @@ TEST_CASE("FMT-14: conditions can be given wherever when can; every condition, a
 			CHECK(w.Try(patch).empty());
 		}
 	}
-	SECTION("[\"IsGuard == 1\", \"GetDetected PlayerRef == 1\"] fails when either fails")
+	SECTION("[\"Self IsGuard NONE == 1\", \"Self GetDetected PlayerRef == 1\"] fails when either fails")
 	{
-		// Whiterun's guards who see the player arrest.
-		SpecWorld w(R"({ "enforcement": { "s:rules": { "arrest": { "who": { "conditions": ["IsGuard == 1", "GetDetected PlayerRef == 1"] } } } } })");
+		SpecWorld w(R"({ "enforcement": { "s:rules": { "arrest": { "who": { "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] } } } } })");
 		const auto enforcer = [&] {
 			w.Steal(kWhiterun, 30);
 			w.core.Update();
@@ -405,21 +392,21 @@ TEST_CASE("FMT-14: conditions can be given wherever when can; every condition, a
 			w.game.AddGuard(kGuard, kWhiterun);
 			CHECK(enforcer() == kGuard);
 		}
-		SECTION("IsGuard == 1 fails")
+		SECTION("Self IsGuard NONE == 1 fails")
 		{
-			w.game.npcs.push_back(Npc{ .id = kGuard, .crimeFaction = kWhiterun, .factions = { kWhiterun } });  // not a guard
+			w.game.npcs.push_back(Npc{ .id = kGuard, .crimeFaction = kWhiterun, .factions = { kWhiterun } });
 			CHECK(enforcer() == 0);
 		}
-		SECTION("GetDetected PlayerRef == 1 fails")
+		SECTION("Self GetDetected PlayerRef == 1 fails")
 		{
 			w.game.AddGuard(kGuard, kWhiterun);
-			w.game.failing.insert({ "GetDetected PlayerRef == 1", kGuard });
+			w.game.failing.insert({ "Self GetDetected PlayerRef == 1", kGuard });
 			CHECK(enforcer() == 0);
 		}
 	}
 	SECTION("with when and conditions, both must hold")
 	{
-		SpecWorld w(R"({ "statutes": { "s:theft": { "when": "=incident.unitValue > 100", "conditions": ["IsSneaking == 1"] } } })");
+		SpecWorld w(R"({ "statutes": { "s:theft": { "when": "=incident.unitValue > 100", "conditions": ["Self IsSneaking NONE == 1"] } } })");
 		SECTION("both hold")
 		{
 			w.Steal(kWhiterun, 300);
@@ -432,53 +419,52 @@ TEST_CASE("FMT-14: conditions can be given wherever when can; every condition, a
 		}
 		SECTION("the conditions fail")
 		{
-			w.game.failing.insert({ "IsSneaking == 1", 0 });
+			w.game.failing.insert({ "Self IsSneaking NONE == 1", 0 });
 			w.Steal(kWhiterun, 300);
 			CHECK(w.Charged(kWhiterun) == 0);
 		}
 	}
 	SECTION("a statute whose conditions fail charges nothing")
 	{
-		SpecWorld w(R"({ "statutes": { "s:theft": { "conditions": ["IsSneaking == 1"] } } })");
-		w.game.failing.insert({ "IsSneaking == 1", 0 });
+		SpecWorld w(R"({ "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 1"] } } })");
+		w.game.failing.insert({ "Self IsSneaking NONE == 1", 0 });
 		w.Steal(kWhiterun, 30);
 		CHECK(w.Charged(kWhiterun) == 0);
 	}
 	SECTION("a share whose conditions fail shares nothing")
 	{
-		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "share": { "s": { "with": ["s:rift"], "conditions": ["IsSneaking == 1"] } } } } })");
-		w.game.failing.insert({ "IsSneaking == 1", 0 });
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "share": { "s": { "with": ["s:rift"], "conditions": ["Self IsSneaking NONE == 1"] } } } } })");
+		w.game.failing.insert({ "Self IsSneaking NONE == 1", 0 });
 		const auto assault = w.ReportCrime("skyrim:assault", kWhiterun);
 		w.Advance(1);
 		CHECK_FALSE(w.Knows(kRift, assault));
 	}
 	SECTION("a rule whose conditions fail doesn't apply")
 	{
-		SpecWorld w(R"({ "enforcement": { "s:rules": { "arrest": { "conditions": ["IsSneaking == 1"] } } } })");
-		w.game.failing.insert({ "IsSneaking == 1", 0 });
+		SpecWorld w(R"({ "enforcement": { "s:rules": { "arrest": { "conditions": ["Self IsSneaking NONE == 1"] } } } })");
+		w.game.failing.insert({ "Self IsSneaking NONE == 1", 0 });
 		w.Steal(kWhiterun, 30);
 		w.core.Update();
 		CHECK_FALSE(w.Applies("arrest"));
 	}
 }
 
-TEST_CASE("FMT-15: a form is written Plugin.esp|0x123 or as an editor ID, and the core gets it as a number", "[format]")
+TEST_CASE("FMT-15: a form is written 0x123~Plugin.esp or as an editor ID, and the core gets it as a number", "[format]")
 {
-	// The Rift's jurisdiction and its guards, written either way: a Rift guard comes for a theft there.
 	SpecWorld w;
 	const auto riftGuardComes = [&](std::string_view a_form) {
-		REQUIRE(w.core.PatchLaw("", With(R"({ "jurisdictions": { "s:rift": { "faction": "@" } },
+		REQUIRE(w.core.PatchLaw("", ReplaceAtSigns(R"({ "jurisdictions": { "s:rift": { "faction": "@" } },
 		                                      "enforcement": { "s:rift_rules": { "arrest": { "who": { "faction": "@" } } } } })",
-		                                  a_form))
+										a_form))
 					.empty());
 		w.game.AddGuard(kGuard, kRift);
 		w.Steal(kRift, 30);
 		w.core.Update();
 		return w.Enforcer() == kGuard;
 	};
-	SECTION("Plugin.esp|0x123")
+	SECTION("0x123~Plugin.esp")
 	{
-		CHECK(riftGuardComes("Skyrim.esm|0x2816B"));
+		CHECK(riftGuardComes("0x2816B~Skyrim.esm"));
 	}
 	SECTION("an editor ID")
 	{
@@ -486,11 +472,9 @@ TEST_CASE("FMT-15: a form is written Plugin.esp|0x123 or as an editor ID, and th
 	}
 }
 
-// ---- Definitions: loading and checks (DEF) ----
-
 TEST_CASE("DEF-02: definition files are read from Definitions/<mod>/*.json, and one mod's files are combined", "[definitions]")
 {
-	Installing w("Split");  // SplitMod: a crime in one file, an encounter in another
+	Installing w("Split");
 	REQUIRE_FALSE(w.core.Stopped());
 	CHECK(Has(w.core.ListDefinitions("/crimes"), "split:crime"));
 	CHECK(Has(w.core.ListDefinitions("/encounters"), "split:meeting"));
@@ -512,13 +496,13 @@ TEST_CASE("DEF-04: each definition file is checked against the schema, with a re
 	SECTION("a file that isn't JSON stops CnP, with its errors")
 	{
 		Installing w("NotJson");
-		CHECK(Stops(w));
+		CHECK(StoppedWithErrors(w));
 		CHECK(Describe(w.core.Errors()).find("not-json.json") != std::string::npos);
 	}
 	SECTION("a file with a top-level key other than crimes, encounters, punishments, presenters and $schema stops CnP, with its errors")
 	{
 		Installing w("TopLevelKey");
-		CHECK(Stops(w));
+		CHECK(StoppedWithErrors(w));
 		CHECK(Describe(w.core.Errors()).find("top-level-key.json") != std::string::npos);
 	}
 }
@@ -531,8 +515,8 @@ TEST_CASE("DEF-05: tags are unique names; fields and params map a name to int, f
 		CHECK_FALSE(w.core.Stopped());
 	}
 	const Cases stopping{
-		{ "a field {\"x\":\"date\"}", "FieldDate" },
-		{ "a param { \"type\": \"int\", \"default\": 0 }", "ParamDefault" },
+		{ R"(a field {"x":"date"})", "FieldDate" },
+		{ R"(a param { "type": "int", "default": 0 })", "ParamDefault" },
 		{ "a tag given twice", "TagTwice" },
 		{ "a tag \"a:b\", which isn't a name", "TagColon" }
 	};
@@ -540,7 +524,7 @@ TEST_CASE("DEF-05: tags are unique names; fields and params map a name to int, f
 		DYNAMIC_SECTION(name << " stops CnP")
 		{
 			Installing w(folder);
-			CHECK(Stops(w));
+			CHECK(StoppedWithErrors(w));
 		}
 	}
 }
@@ -566,7 +550,7 @@ TEST_CASE("DEF-06: the required keys of encounters, responses, punishments and p
 		DYNAMIC_SECTION(name << " stops CnP")
 		{
 			Installing w(folder);
-			CHECK(Stops(w));
+			CHECK(StoppedWithErrors(w));
 		}
 	}
 }
@@ -585,14 +569,13 @@ TEST_CASE("DEF-11: a definition given a second time, by any mod, stops CnP", "[d
 		DYNAMIC_SECTION(name)
 		{
 			Installing w(folder);
-			CHECK(Stops(w));
+			CHECK(StoppedWithErrors(w));
 		}
 	}
 }
 
 TEST_CASE("DEF-15: a param that nothing sets has its type's empty value", "[definitions]")
 {
-	// test:mixed, imposed without params: an int n, a float x, a bool flag, a string text and a form item.
 	SpecWorld w(R"({ "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } } },
 	                 "codes": { "s:code": { "statutes": { "s:mixed": {} } } } })");
 	w.ReportCrime("test:vandalism", kWhiterun);
@@ -623,7 +606,7 @@ TEST_CASE("DEF-15: a param that nothing sets has its type's empty value", "[defi
 TEST_CASE("DEF-19: a handler is a quest, or for a punishment a built-in handler; one that doesn't exist stops CnP", "[definitions]")
 {
 	const Installed others{ .examples = false };
-	SECTION("Labor.esp|0x800")
+	SECTION("0x800~Labor.esp")
 	{
 		Installing w("QuestHandler", others);
 		CHECK_FALSE(w.core.Stopped());
@@ -638,12 +621,12 @@ TEST_CASE("DEF-19: a handler is a quest, or for a punishment a built-in handler;
 		Installing w("BuiltinHandlers", others);
 		CHECK_FALSE(w.core.Stopped());
 	}
-	SECTION("Missing.esp|0x800, which isn't there, stops CnP")
+	SECTION("0x800~Missing.esp, which isn't there, stops CnP")
 	{
 		World w(LawFile::kNone, others);
-		w.game.missingHandlers.insert("missing.esp|0x800");
+		w.game.missingHandlers.insert("0x800~missing.esp");
 		Install(w, "MissingHandler");
-		CHECK(Stops(w));
+		CHECK(StoppedWithErrors(w));
 	}
 }
 
@@ -662,7 +645,7 @@ TEST_CASE("DEF-23: ListDefinitions(path) lists the names in that part of the ins
 	}
 	SECTION("\"/encounters/guards:arrest/responses\" gives the encounter's responses")
 	{
-		CHECK(Sorted(w.core.ListDefinitions("/encounters/guards:arrest/responses")) == kArrestResponses);
+		CHECK(Sorted(w.core.ListDefinitions("/encounters/guards:arrest/responses")) == kGuardsArrestResponses);
 	}
 }
 
@@ -675,11 +658,9 @@ TEST_CASE("DEF-25: GetDefinition(path) returns that part of the definitions as J
 	for (const auto& item : responses.items()) {
 		names.push_back(item.key());
 	}
-	CHECK(Sorted(names) == kArrestResponses);
+	CHECK(Sorted(names) == kGuardsArrestResponses);
 	CHECK(responses.at("guards:bribe").at("label") == "$Guards_Bribe");
 }
-
-// ---- Built-in definitions (BI) ----
 
 TEST_CASE("BI-11: the built-in definitions load without errors, and so do Vanilla Reports', Vanilla Guard Scenes' and the example definitions with them", "[builtins]")
 {
@@ -715,8 +696,6 @@ TEST_CASE("BI-12: CnP's built-in definitions are skyrim:jail_escape and the engi
 	}
 }
 
-// ---- Law schema checks (SCH) ----
-
 TEST_CASE("SCH-02: an entry without a required key is rejected", "[schema]")
 {
 	const Cases missing{
@@ -731,11 +710,11 @@ TEST_CASE("SCH-02: an entry without a required key is rejected", "[schema]")
 		{ "a modifier without label", R"({ "modifiers": { "s:m": { "effects": { "keep": { "remove": { "punishment": "skyrim:confiscation" } } } } } })" },
 		{ "a conversion without to", R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "to": null } } } } })" },
 		{ "a conversion without label", R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "label": null } } } } })" },
-		{ "scale without punishment", WithEffect(R"({ "scale": { "param": "gold", "by": 0.5 } })") },
-		{ "scale without param", WithEffect(R"({ "scale": { "punishment": "skyrim:fine", "by": 0.5 } })") },
-		{ "scale without by", WithEffect(R"({ "scale": { "punishment": "skyrim:fine", "param": "gold" } })") },
-		{ "add without punishment", WithEffect(R"({ "add": { "params": { "gold": 10 } } })") },
-		{ "remove without punishment", WithEffect(R"({ "remove": {} })") }
+		{ "scale without punishment", ModifierWithEffect(R"({ "scale": { "param": "gold", "by": 0.5 } })") },
+		{ "scale without param", ModifierWithEffect(R"({ "scale": { "punishment": "skyrim:fine", "by": 0.5 } })") },
+		{ "scale without by", ModifierWithEffect(R"({ "scale": { "punishment": "skyrim:fine", "param": "gold" } })") },
+		{ "add without punishment", ModifierWithEffect(R"({ "add": { "params": { "gold": 10 } } })") },
+		{ "remove without punishment", ModifierWithEffect(R"({ "remove": {} })") }
 	};
 	for (const auto& [name, patch] : missing) {
 		DYNAMIC_SECTION(name << " is rejected")
@@ -849,23 +828,23 @@ TEST_CASE("SCH-18: an effect has exactly one of scale, add or remove; scale's by
 	SpecWorld w;
 	SECTION("an effect with both scale and add is rejected")
 	{
-		CHECK_FALSE(w.Try(WithEffect(R"({ "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 }, "add": { "punishment": "skyrim:fine" } })")).empty());
+		CHECK_FALSE(w.Try(ModifierWithEffect(R"({ "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 }, "add": { "punishment": "skyrim:fine" } })")).empty());
 	}
 	SECTION("scale by a number")
 	{
-		CHECK(w.Try(WithEffect(R"({ "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } })")).empty());
+		CHECK(w.Try(ModifierWithEffect(R"({ "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } })")).empty());
 	}
 	SECTION("scale by an expression")
 	{
-		CHECK(w.Try(WithEffect(R"({ "scale": { "punishment": "skyrim:fine", "param": "gold", "by": "=0.25 + 0.25" } })")).empty());
+		CHECK(w.Try(ModifierWithEffect(R"({ "scale": { "punishment": "skyrim:fine", "param": "gold", "by": "=0.25 + 0.25" } })")).empty());
 	}
 	SECTION("add without params")
 	{
-		CHECK(w.Try(WithEffect(R"({ "add": { "punishment": "skyrim:confiscation" } })")).empty());
+		CHECK(w.Try(ModifierWithEffect(R"({ "add": { "punishment": "skyrim:confiscation" } })")).empty());
 	}
 	SECTION("add with params")
 	{
-		CHECK(w.Try(WithEffect(R"({ "add": { "punishment": "skyrim:fine", "params": { "gold": 10 } } })")).empty());
+		CHECK(w.Try(ModifierWithEffect(R"({ "add": { "punishment": "skyrim:fine", "params": { "gold": 10 } } })")).empty());
 	}
 }
 
@@ -880,7 +859,7 @@ TEST_CASE("SCH-19: a law punishment entry has order, merge (sum, max or an expre
 	for (const auto& [name, merge] : merges) {
 		DYNAMIC_SECTION("an order and merge by " << name << " are accepted")
 		{
-			CHECK(w.Try(With(R"({ "punishments": { "skyrim:fine": { "order": 25, "merge": { "gold": @ } } } })", merge)).empty());
+			CHECK(w.Try(ReplaceAtSigns(R"({ "punishments": { "skyrim:fine": { "order": 25, "merge": { "gold": @ } } } })", merge)).empty());
 		}
 	}
 }
@@ -901,7 +880,7 @@ TEST_CASE("SCH-21: names (tags, params and partial) match ^[A-Za-z_][A-Za-z0-9_]
 TEST_CASE("SCH-22: keys of rules, statute punishments, forget and share entries, effects and conversions are a plain name or an ID", "[schema]")
 {
 	const Cases places{
-		{ "a rule", R"({ "enforcement": { "s:rules": { "@": { "order": 20, "who": { "faction": "Skyrim.esm|0x267EA" }, "encounter": "guards:arrest" } } } })" },
+		{ "a rule", R"({ "enforcement": { "s:rules": { "@": { "order": 20, "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })" },
 		{ "a statute punishment", R"({ "statutes": { "s:theft": { "punishments": { "@": { "punishment": "skyrim:confiscation" } } } } })" },
 		{ "a forget entry", R"({ "jurisdictions": { "s:whiterun": { "forget": { "@": { "afterDays": 1 } } } } })" },
 		{ "a share entry", R"({ "jurisdictions": { "s:whiterun": { "share": { "@": { "with": ["s:rift"] } } } } })" },
@@ -912,15 +891,15 @@ TEST_CASE("SCH-22: keys of rules, statute punishments, forget and share entries,
 		DYNAMIC_SECTION(place << ": a plain name and an ID are accepted")
 		{
 			SpecWorld w;
-			CHECK(w.Try(With(patch, "extra_1")).empty());
-			CHECK(w.Try(With(patch, "my.mod-x:extra_1")).empty());
+			CHECK(w.Try(ReplaceAtSigns(patch, "extra_1")).empty());
+			CHECK(w.Try(ReplaceAtSigns(patch, "my.mod-x:extra_1")).empty());
 		}
 		DYNAMIC_SECTION(place << ": other keys are rejected")
 		{
 			SpecWorld w;
-			CHECK_FALSE(w.Try(With(patch, "2x")).empty());
-			CHECK_FALSE(w.Try(With(patch, "a:b:c")).empty());
-			CHECK_FALSE(w.Try(With(patch, "a b")).empty());
+			CHECK_FALSE(w.Try(ReplaceAtSigns(patch, "2x")).empty());
+			CHECK_FALSE(w.Try(ReplaceAtSigns(patch, "a:b:c")).empty());
+			CHECK_FALSE(w.Try(ReplaceAtSigns(patch, "a b")).empty());
 		}
 	}
 }

@@ -16,17 +16,29 @@
 
 | Library | Checked |
 | --- | --- |
-| nlohmann-json | `merge_patch` present |
+| nlohmann-json | `merge_patch` and `json_pointer` (parsing with `~0` and `~1`, `back`, `pop_back`, `/=`, `to_string`) present; `merge_patch` matches keys by case |
 | json-schema-validator, Detours | vcpkg ports, MIT |
-| ExprTk | MIT; control structures, assignment and local variables can be disabled; names may contain dots |
-| CLibUtil | MIT; no port, use as submodule |
-| Catch2, magic-enum, unordered-dense, SimpleIni, spdlog | vcpkg ports |
+| ExprTk | MIT; control structures, assignment and local variables can be disabled; names may contain dots. Its lexer, `exprtk::lexer::generator`, is public: it gives the tokens of a text, string literals with their escapes resolved |
+| CLibUtil | MIT; no port, use as submodule. `distribution::get_record` reads `0x123~Plugin.esp`, a form ID with its load-order index (`0x` and hex digits only), a plugin name or else an editor ID; `string::to_num`, which it uses, throws on text that isn't a number. `string.hpp` includes CommonLib's `RE/G/GColor.h`; `hash.hpp` (FNV-1a) and `rng.hpp` (Xoshiro256**) need nothing of the game |
+| Dynamic String Distributor | SkyHorizon3/SSE-Dynamic-String-Distributor, GPL-3.0, maintained (2026-12-04). Its `ConditionParser` (`include/ConditionParser.h`, `src/ConditionParser.cpp`) is LightPlacer's, built on CommonLibSSE-NG 16.11.1 with CLibUtil's string and distribution helpers, Boost.Regex, MergeMapper's API and its own `RE::stringToObjectType` (`src/RE.cpp`). A condition is `Subject Function Param [Param] Op Value [AND\|OR]`: the subject is required, `NONE` fills a parameter the function doesn't take, forms are `0x123~Plugin.esp`, a form ID, an editor ID or `PlayerRef`, and function names match case. `BuildCondition` appends an item to the list for each line it reads; it skips a line it can't read, leaves a form or name it doesn't find unset, and throws where CLibUtil's `to_num` does. Its own form lookup is private |
+| MergeMapper | alandtse/MergeMapper, Apache-2.0, 1.6.2. `MergeMapperPluginAPI.h` and `.cpp` ask the MergeMapper plugin for its interface by SKSE message, which maps a merged plugin's forms to the merge |
+| Boost.Regex, Boost.Algorithm | vcpkg ports, BSL-1.0 |
+| Catch2 | catchorg/Catch2, BSL-1.0, 3.11.0; maintained, 3.16.1 on 2026-10-08. On Windows it sets the process's unhandled-exception filter while a test case runs and calls the one before it; built with `CATCH_CONFIG_NO_WINDOWS_SEH`, which is compiled into the library, it sets none. Test specs given as separate arguments must all match, a comma separates alternatives within one, `~` excludes; a tag that begins with a dot hides a test unless a spec names it. The JUnit, XML and JSON reporters redirect `std::cout` and `std::cerr` while a test runs, and the JSON reporter writes no expressions or messages; `CATCH_REGISTER_REPORTER` adds a reporter |
+| magic-enum, unordered-dense, SimpleIni, spdlog | vcpkg ports |
 
 **SKSE Menu Framework 3** (NM:120352, [source](https://github.com/QTR-Modding/SKSE-Menu-Framework-3) GPL-3.0, [API header](https://github.com/QTR-Modding/SKSE-Menu-Framework-3-API)
 LGPL-2.1): pages are drawn with ImGui in a C++ render function. The header finds the framework's DLL at run time, and `IsInstalled()` tells if it is there. There is no Papyrus or
 data interface.
 
 TrueHUD, Precision and OAR export an API-request function found with `GetProcAddress`, returning versioned pure-virtual interfaces.
+
+## Tools [C]
+
+| Tool | Checked |
+| --- | --- |
+| clang-format, clang-tidy | LLVM, Apache-2.0 WITH LLVM-exception, 18.1.8 as Visual Studio 2022 ships them, maintained |
+| remark-cli, remark-validate-links | remarkjs (unified collective), MIT, 12.0.1 and 13.1.0, last released 2024 and 2025-02 |
+| Spriggit | Mutagen-Modding/Spriggit, GPL-3.0, CLI 0.41.0 (2026-07-02), maintained. `serialize` writes a plugin as YAML, one file per record; `deserialize` builds it back, byte for byte. It installs its Skyrim translation package from NuGet on first use, which needs the .NET SDK. Records are rebuilt sorted by editor ID |
 
 ## Co-save
 

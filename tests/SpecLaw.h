@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A small law for the tests: each test merges in what it needs.
 #pragma once
 
 #include "FakeGame.h"
@@ -8,8 +7,8 @@ namespace cnp::test
 {
 	inline constexpr std::string_view kSpecLaw = R"x({
 	  "jurisdictions": {
-	    "s:whiterun": { "faction": "Skyrim.esm|0x267EA", "code": "s:code", "enforcement": "s:rules", "presenter": "guards:conversation" },
-	    "s:rift":     { "faction": "Skyrim.esm|0x2816B", "code": "s:code", "enforcement": "s:rift_rules", "presenter": "guards:conversation" },
+	    "s:whiterun": { "faction": "0x267EA~Skyrim.esm", "code": "s:code", "enforcement": "s:rules", "presenter": "guards:conversation" },
+	    "s:rift":     { "faction": "0x2816B~Skyrim.esm", "code": "s:code", "enforcement": "s:rift_rules", "presenter": "guards:conversation" },
 	    "s:others":   { "code": "s:code", "presenter": "guards:conversation" }
 	  },
 	  "codes": { "s:code": { "statutes": { "s:theft": {}, "s:assault": {} } } },
@@ -22,8 +21,8 @@ namespace cnp::test
 	                                    "jail": { "punishment": "skyrim:jail", "params": { "days": 2, "skillLoss": 10 } } } }
 	  },
 	  "enforcement": {
-    "s:rules":      { "arrest": { "order": 10, "who": { "faction": "Skyrim.esm|0x267EA", "conditions": ["IsGuard == 1"] }, "encounter": "guards:arrest" } },
-    "s:rift_rules": { "arrest": { "order": 10, "who": { "faction": "Skyrim.esm|0x2816B", "conditions": ["IsGuard == 1"] }, "encounter": "guards:arrest" } } },
+    "s:rules":      { "arrest": { "order": 10, "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } },
+    "s:rift_rules": { "arrest": { "order": 10, "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } } },
 	  "encounters": { "guards:arrest": { "responses": { "guards:resist": {}, "guards:bribe": {} } } },
 	  "punishments": {
 	    "skyrim:confiscation": { "order": 10 },
@@ -35,7 +34,6 @@ namespace cnp::test
 	  }
 	})x";
 
-	// The spec law, with a merge patch on top.
 	struct SpecWorld : World
 	{
 		explicit SpecWorld(std::string_view a_patch = {}) :
@@ -47,7 +45,6 @@ namespace cnp::test
 			}
 		}
 
-		// Merges a patch into the law; returns the error, "" if it was taken.
 		std::string Try(std::string_view a_patch)
 		{
 			std::string error;
@@ -65,7 +62,6 @@ namespace cnp::test
 			return core.GetSentenceValue(a_sentence, a_punishment, a_param);
 		}
 
-		// Leaves a fine of this gold due in the jurisdiction: a theft sentenced, its goods taken, and its fine failed.
 		void DueFine(FormID a_jurisdiction, double a_gold)
 		{
 			Steal(a_jurisdiction, a_gold);
@@ -73,10 +69,9 @@ namespace cnp::test
 				throw std::runtime_error("AcceptSentence refused");
 			}
 			core.PunishmentDone("skyrim:confiscation", true);
-			core.PunishmentDone("skyrim:fine", false);  // the fine fails
+			core.PunishmentDone("skyrim:fine", false);
 		}
 
-		// A param of the first charge of this crime in the jurisdiction, merged over that charge's punishments of that ID.
 		double ChargeValue(FormID a_jurisdiction, std::string_view a_crime, std::string_view a_punishment, std::string_view a_param)
 		{
 			for (const auto& charge : core.Charges(a_jurisdiction)) {
@@ -95,7 +90,6 @@ namespace cnp::test
 		}
 	};
 
-	// A statute that charges test:vandalism with test:mixed, its float `x` set by an expression: the expression's value, read in a statute.
 	inline std::string MixedStatute(std::string_view a_expression)
 	{
 		return std::format(R"x({{ "statutes": {{ "s:mixed": {{ "match": {{ "crimes": ["test:vandalism"] }},

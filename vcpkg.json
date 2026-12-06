@@ -6,13 +6,22 @@
   "supports": "windows & x64",
   "builtin-baseline": "ee12231b20c95013c6638d845d04c91559a1d1ff",
   "dependencies": [
+    "boost-algorithm",
+    "boost-regex",
     "catch2",
+    "detours",
     "directxmath",
     "directxtk",
     "exprtk",
     "json-schema-validator",
+    "magic-enum",
     "nlohmann-json",
     "rapidcsv",
     "spdlog"
-  ]
+  ],
+  "vcpkg-configuration": {
+    "overlay-triplets": [
+      "cmake/triplets"
+    ]
+  }
 }

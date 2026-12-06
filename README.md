@@ -15,15 +15,14 @@ The original game comes as three separate mods, the *CnP Starter Pack*. *Vanilla
 does. *Vanilla Guard Scenes* is the guards' arrest conversation and attack, with its versions of the original game's scripts that need CnP. *Vanilla Law* is the *Vanilla* law file, which plays like the original game: its fines, guards and
 arrest options. CnP's Nexus page lists the three as requirements, each of which another mod can replace; a player who doesn't replace one installs it.
 
-**Status:** early development. The design is written and the core is being built with its tests; the plugin so far only loads ([roadmap](docs/design/06-tooling-and-roadmap.md#4-roadmap)). Developed for
-Skyrim 1.6.1170.
+**Status:** early development ([roadmap](docs/design/06-tooling-and-roadmap.md#4-roadmap)). Developed for Skyrim 1.6.1170.
 
 | Design | |
 | --- | --- |
 | [01 — Concepts](docs/design/01-concepts.md) | the three parts, terms, and each stage from crime to punishment |
 | [02 — Architecture](docs/design/02-architecture.md) | what ships, layers, extension points, core, lifecycle, threading, saves, files, menu, diagnostics |
 | [03 — Engine takeover and the original game](docs/design/03-engine-integration.md) | what CnP replaces in the engine, hooks, the original game on CnP, tests in game |
-| [04 — Definitions and the law](docs/design/04-definitions-and-the-law.md) | the reference for definitions, the law and changing the law |
+| [04 — Definitions and the law](docs/design/04-definitions-and-the-law.md) | what definitions and the law are for, and changing the law |
 | [05 — Extension API](docs/design/05-extension-api.md) | Papyrus, expressions and C++, examples |
 | [06 — Tooling and roadmap](docs/design/06-tooling-and-roadmap.md) | project choices, dependencies, repository, milestones, risks |
 | [07 — Compatibility](docs/design/07-compatibility.md) | how mods that use the engine's crime system work with CnP, which are replaced by law files, and how mods build on CnP |
@@ -36,14 +35,30 @@ Needs Visual Studio 2022 with the C++ workload, CMake 3.25 and a current, comple
 
 ```text
 set VCPKG_ROOT=<your vcpkg>
-git submodule update --init extern/CommonLibSSE-NG
+git submodule update --init
 cmake --preset release
 cmake --build --preset release
 ```
 
-CnP's DLL is in `build/release/src/plugin`, Vanilla Reports' DLL, built from `mods/VanillaReports`, in `build/release/mods/VanillaReports`, and the core's
-tests are `build/release/tests/cnp_tests.exe`. The first build compiles CommonLibSSE-NG and takes a while.
+CnP's DLL is in `build/release/src/plugin`, Vanilla Reports' DLL, built from `mods/VanillaReports`, in `build/release/mods/VanillaReports`, the core's
+tests are `build/release/tests/cnp_tests.exe`, and the plugin that runs tests in game is in `build/release/tests/game`. The first build compiles CommonLibSSE-NG and takes a while.
+
+`ctest --test-dir build/release` runs the core's tests and the checks, `-L lint` the checks alone; `cmake --build --preset release --target format`
+formats the C++ sources.
+
+The plugins are kept as text and built with the [Spriggit](https://github.com/Mutagen-Modding/Spriggit) CLI, which needs the .NET SDK:
+
+```text
+Spriggit.CLI deserialize -i plugin -o build/plugin/CrimeAndPunishment.esm
+Spriggit.CLI deserialize -i mods/VanillaGuardScenes/plugin -o build/plugin/VanillaGuardScenes.esp
+```
+
+`papyrus/CnP.psc` is compiled with the Creation Kit's Papyrus compiler, against the game's script sources from `Data/Scripts.zip`:
+
+```text
+PapyrusCompiler.exe papyrus/CnP.psc -f=<sources>/TESV_Papyrus_Flags.flg -i=papyrus;<sources> -o=build/papyrus
+```
 
 ## License
 
-GPL-3.0-or-later ([LICENSE](LICENSE)). The SDK header will be MIT.
+GPL-3.0-or-later ([LICENSE](LICENSE)). The API's sources, [`include/CnP/API.h`](include/CnP/API.h) and [`papyrus/CnP.psc`](papyrus/CnP.psc), are MIT.

@@ -48,7 +48,7 @@
       "type": "string"
     },
     "handler": {
-      "description": "A quest, as Plugin.esp|0x800 or an editor ID; for a punishment, also a built-in handler: cnp:fine, cnp:confiscation or cnp:jail",
+      "description": "A quest, as 0x800~Plugin.esp or an editor ID; for a punishment, also a built-in handler: cnp:fine, cnp:confiscation or cnp:jail",
       "type": "string",
       "minLength": 1
     },

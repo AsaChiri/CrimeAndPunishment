@@ -1,0 +1,14 @@
+SpriggitSource:
+  PackageName: Spriggit.Yaml.Skyrim
+  Version: 0.41
+ModKey: CrimeAndPunishment.esm
+GameRelease: SkyrimSE
+ModHeader:
+  Flags:
+  - Master
+  - Small
+  Stats:
+    Version: 1.7
+  MasterReferences:
+  - Master: Skyrim.esm
+    FileSize: 0

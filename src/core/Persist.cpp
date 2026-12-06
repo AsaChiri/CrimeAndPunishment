@@ -5,8 +5,7 @@ namespace cnp
 {
 	namespace
 	{
-		// Each record of the saved state has its own version, raised when its format changes; a record of an older version is read as
-		// it was written.
+		// A record's version is raised when its format changes; older versions are read as they were written.
 		struct RecordVersion
 		{
 			const char* name;
@@ -25,7 +24,7 @@ namespace cnp
 			return 0;
 		}
 
-		Json Versioned(std::string_view a_record, Json a_body)
+		Json Versioned(std::string_view a_record, const Json& a_body)
 		{
 			Json record{ { "version", VersionOf(a_record) } };
 			record.update(a_body);
@@ -44,8 +43,6 @@ namespace cnp
 			return it != a_object.end() && it->is_string() ? it->get<std::string>() : std::string();
 		}
 	}
-
-	// ---- Values: numbers, strings, and forms as {"form": "Plugin.esp|0x123"} ----
 
 	namespace
 	{
@@ -139,13 +136,11 @@ namespace cnp
 		}
 		saved["incidents"] = Versioned("incidents", { { "items", std::move(incidents) } });
 
-		// Reports not processed yet are saved as they are, and queued again on load.
 		std::vector<Queued> queue;
 		{
 			const std::lock_guard lock(_queueLock);
 			queue = _queue;
 		}
-		// Reports and pardons of one incident not yet applied, in order.
 		Json queued = Json::array();
 		for (const auto& item : queue) {
 			if (!item.report) {
@@ -197,7 +192,7 @@ namespace cnp
 			running["stage"] = { { "jurisdiction", codec.Form(_stage->jurisdiction) }, { "queue", _stage->queue }, { "next", _stage->next },
 				{ "current", _stage->current } };
 		}
-		saved["running"] = Versioned("running", std::move(running));
+		saved["running"] = Versioned("running", running);
 		return saved;
 	}
 
@@ -241,11 +236,11 @@ namespace cnp
 	{
 		Reset();
 		_loaded = a_saved;
-		LogDefinitionReports();
+		LogNewDefinitionReports();
 		Problems errors = _definitions.Check(_game);
 
-		// A save without CnP's state: a new game.
-		if (!a_saved.is_object() || a_saved.empty()) {
+		const bool savedWithoutCnP = !a_saved.is_object() || a_saved.empty();
+		if (savedWithoutCnP) {
 			if (errors.empty()) {
 				_law = CompileLaw(_lawSource, _definitions, _game, errors);
 				Refresh();
@@ -255,8 +250,7 @@ namespace cnp
 			Stop(std::move(errors));
 			return false;
 		}
-		// Each record, if this CnP can read its version; a record that isn't there is empty.
-		auto record = [&](const char* a_name) -> Json {
+		auto readRecord = [&](const char* a_name) -> Json {
 			const auto it = a_saved.find(a_name);
 			if (it == a_saved.end() || !it->is_object()) {
 				return Json::object();
@@ -269,13 +263,13 @@ namespace cnp
 			}
 			return *it;
 		};
-		const Json saved = record("state");
-		const Json law = record("law");
-		const Json incidents = record("incidents");
-		const Json queue = record("queue");
-		const Json jurisdictions = record("jurisdictions");
-		const Json criminalRecord = record("record");
-		const Json running = record("running");
+		const Json saved = readRecord("state");
+		const Json law = readRecord("law");
+		const Json incidents = readRecord("incidents");
+		const Json queue = readRecord("queue");
+		const Json jurisdictions = readRecord("jurisdictions");
+		const Json criminalRecord = readRecord("record");
+		const Json running = readRecord("running");
 
 		const Codec codec{ _game };
 		_nextId = static_cast<std::uint32_t>(NumberOr(saved, "nextId", 1));
@@ -295,20 +289,29 @@ namespace cnp
 				part.converted = codec.Params(*it);
 			}
 			for (const auto& source : a_json.value("sources", Json::array())) {
-				part.sources.push_back({ .kind = static_cast<Source::Kind>(source.value("kind", 0)), .incident = source.value("incident", 0u),
-					.id = source.value("id", std::string()) });
+				part.sources.push_back({
+					.kind = static_cast<Source::Kind>(source.value("kind", 0)),
+					.incident = source.value("incident", 0u),
+					.id = source.value("id", std::string()),
+				});
 			}
 			return part;
 		};
 
-		// Forms that no longer exist are read as none: an incident or a jurisdiction's state without its faction is left out.
+		// A form the game can't find reads as 0 (02 §8): what belongs to it is left out.
 		for (const auto& item : incidents.value("items", Json::array())) {
 			const FormID origin = codec.Form(item.value("origin", Json()));
 			if (!origin) {
 				continue;
 			}
-			Incident incident{ .id = item.value("id", 0u), .crime = Lower(StringOr(item, "crime")), .origin = origin,
-				.victim = codec.Form(item.value("victim", Json())), .day = NumberOr(item, "day"), .fields = codec.Params(item.value("fields", Json())) };
+			Incident incident{
+				.id = item.value("id", 0u),
+				.crime = Lower(StringOr(item, "crime")),
+				.origin = origin,
+				.victim = codec.Form(item.value("victim", Json())),
+				.day = NumberOr(item, "day"),
+				.fields = codec.Params(item.value("fields", Json())),
+			};
 			_incidents.emplace(incident.id, std::move(incident));
 		}
 		for (const auto& item : jurisdictions.value("items", Json::array())) {
@@ -334,8 +337,13 @@ namespace cnp
 			}
 		}
 		for (const auto& item : criminalRecord.value("items", Json::array())) {
-			_record.push_back({ .crime = Lower(StringOr(item, "crime")), .statute = Lower(StringOr(item, "statute")), .day = NumberOr(item, "day"),
-				.sentenced = NumberOr(item, "sentenced"), .jurisdiction = codec.Form(item.value("jurisdiction", Json())) });
+			_record.push_back({
+				.crime = Lower(StringOr(item, "crime")),
+				.statute = Lower(StringOr(item, "statute")),
+				.day = NumberOr(item, "day"),
+				.sentenced = NumberOr(item, "sentenced"),
+				.jurisdiction = codec.Form(item.value("jurisdiction", Json())),
+			});
 		}
 		{
 			const std::lock_guard lock(_queueLock);
@@ -344,25 +352,42 @@ namespace cnp
 					_queue.push_back({ .id = item.value("pardon", 0u) });
 					continue;
 				}
-				_queue.push_back({ .id = item.value("id", 0u), .report = Report{ .crime = Lower(StringOr(item, "crime")),
-					.victim = codec.Form(item.value("victim", Json())), .jurisdiction = codec.Form(item.value("jurisdiction", Json())),
-					.fields = codec.Params(item.value("fields", Json())) } });
+				_queue.push_back({
+					.id = item.value("id", 0u),
+					.report = Report{
+						.crime = Lower(StringOr(item, "crime")),
+						.victim = codec.Form(item.value("victim", Json())),
+						.jurisdiction = codec.Form(item.value("jurisdiction", Json())),
+						.fields = codec.Params(item.value("fields", Json())),
+					},
+				});
 			}
 		}
 
 		if (const auto it = running.find("encounter"); it != running.end() && it->is_object()) {
-			_encounter = Encounter{ .definition = Lower(StringOr(*it, "definition")),
-				.jurisdiction = codec.Form(it->value("jurisdiction", Json())), .began = NumberOr(*it, "began"),
-				.set = Lower(StringOr(*it, "set")), .rule = Lower(StringOr(*it, "rule")) };
+			_encounter = Encounter{
+				.definition = Lower(StringOr(*it, "definition")),
+				.jurisdiction = codec.Form(it->value("jurisdiction", Json())),
+				.began = NumberOr(*it, "began"),
+				.set = Lower(StringOr(*it, "set")),
+				.rule = Lower(StringOr(*it, "rule")),
+			};
 		}
 		if (const auto it = running.find("custody"); it != running.end() && it->is_object()) {
-			_custody = Custody{ .jurisdiction = codec.Form(it->value("jurisdiction", Json())), .enforcer = codec.Form(it->value("enforcer", Json())),
-				.presenter = Lower(StringOr(*it, "presenter")), .began = NumberOr(*it, "began") };
+			_custody = Custody{
+				.jurisdiction = codec.Form(it->value("jurisdiction", Json())),
+				.enforcer = codec.Form(it->value("enforcer", Json())),
+				.presenter = Lower(StringOr(*it, "presenter")),
+				.began = NumberOr(*it, "began"),
+			};
 		}
 		if (const auto it = running.find("stage"); it != running.end() && it->is_object()) {
-			_stage = PunishmentStage{ .jurisdiction = codec.Form(it->value("jurisdiction", Json())),
-				.queue = it->value("queue", std::vector<std::uint32_t>()), .next = it->value("next", std::size_t{ 0 }),
-				.current = it->value("current", 0u) };
+			_stage = PunishmentStage{
+				.jurisdiction = codec.Form(it->value("jurisdiction", Json())),
+				.queue = it->value("queue", std::vector<std::uint32_t>()),
+				.next = it->value("next", std::size_t{ 0 }),
+				.current = it->value("current", 0u),
+			};
 		}
 
 		CheckSaved(errors);
@@ -372,7 +397,7 @@ namespace cnp
 			return false;
 		}
 
-		// Papyrus continues the rest from the save.
+		// Handlers' scripts continue from the game's save.
 		_wasWaiting = IsWaiting();
 		Invalidate();
 		Refresh();

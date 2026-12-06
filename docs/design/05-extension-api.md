@@ -1,7 +1,7 @@
-# 05 — Extension API (sketch)
+# 05 — Extension API
 
-Signatures are illustrative until they are frozen at [M5](06-tooling-and-roadmap.md#4-roadmap). † marks what needs a [test in game](03-engine-integration.md#7-tests-in-game). The data formats are
-in [04](04-definitions-and-the-law.md).
+The API can change until it is frozen at [M5](06-tooling-and-roadmap.md#4-roadmap). † marks what needs a
+[test in game](03-engine-integration.md#7-tests-in-game). The data formats are in [04](04-definitions-and-the-law.md).
 
 ## 1. Which surface to use
 
@@ -32,109 +32,7 @@ Each mod says what happened in its own stage, and CnP runs what follows: the pla
 
 While CnP is stopped by a failed check at load ([02 §6](02-architecture.md#6-lifecycle)), every call does nothing and returns 0, false, None or "".
 
-```papyrus
-Scriptname CnP Hidden
-
-; The running encounter, custody and the punishment being carried out are named by the ID of their definition, such as "guards:arrest",
-; "guards:conversation" (the presenter of custody) or "labor:service": one of each runs at a time. A name of a crime, tag or statute is read as in the
-; law.
-
-; ---- Reporting a crime: the jurisdiction knows of it now ----
-; Papyrus has no maps, so a report is built in steps and then sent. BeginReport returns the incident's ID, or 0 if the crime isn't installed.
-; Without a jurisdiction, the victim's crime faction; a report with neither is dropped.
-int Function BeginReport(string asCrime, Form akVictim = None, Faction akJurisdiction = None) global native
-; Fields the crime doesn't declare are ignored; values take the declared type, so a `bool` field is set with SetFieldInt.
-Function SetFieldForm(int aiIncident, string asField, Form akValue) global native
-Function SetFieldInt(int aiIncident, string asField, int aiValue) global native
-Function SetFieldFloat(int aiIncident, string asField, float afValue) global native
-Function SetFieldString(int aiIncident, string asField, string asValue) global native
-Function SendReport(int aiIncident) global native
-
-; ---- Pardons and punishments due ----
-Function Pardon(Faction akJurisdiction, string asName = "") global native     ; incidents of a crime, tag or statute; "" = every incident it knows of
-; One incident, by the ID its report returned: closed in every jurisdiction that knows of it. Nothing once it is sentenced.
-; Queued with reports, so it never overtakes a report still waiting.
-Function PardonIncident(int aiIncident) global native
-; "" = all of them. Clearing the punishment being carried out ends it, and CnP goes on with the next.
-Function ClearPunishmentsDue(Faction akJurisdiction, string asPunishment = "") global native
-
-; ---- The law ----
-; A path is a JSON Pointer into the law, such as "/jurisdictions/skyrim:whiterun"; "" is the whole law.
-string Function GetLaw(string asPath = "") global native                ; that part as JSON, "" if there is nothing
-string[] Function ListLaw(string asPath = "") global native             ; the names in that part
-; These return "" on success, otherwise the error; a change that fails leaves the law as it was.
-string Function SetLaw(string asPath, string asJson) global native      ; replaces that part; "null" removes it; missing objects on the way are created
-string Function PatchLaw(string asPath, string asPatch) global native   ; merges a JSON Merge Patch into that part
-string Function ImportLaw(string asFile, bool abMerge = false) global native   ; Laws/<asFile>.json: replaces the law, or is merged into it
-string Function ExportLaw(string asFile) global native                  ; writes the law to Laws/<asFile>.json
-
-; ---- Definitions ----
-; The same for the installed definitions, such as "/encounters/guards:arrest/responses/guards:bribe/label".
-string Function GetDefinition(string asPath = "") global native
-string[] Function ListDefinitions(string asPath = "") global native
-
-; ---- Incidents and enforcement ----
-; The IDs of the open incidents the jurisdiction knows of; with a crime, tag or statute, those `incidents(name)` counts.
-int[] Function GetIncidents(Faction akJurisdiction, string asName = "") global native
-; The IDs of the open incidents the jurisdiction charges, each once; with a crime, tag or statute, those of the charges `charges(name)` counts.
-int[] Function GetCharges(Faction akJurisdiction, string asName = "") global native
-bool Function IsEnforcerWanted(Actor akNpc) global native                 ; true if an enforcement rule that applies now names this NPC by the `faction` and `keyword` of its `who` (its `conditions` aren't checked); false while enforcement waits
-
-; ---- Encounters ----
-; Asks CnP to begin an encounter with this NPC now, for example when the player talks to a guard. Returns the encounter begun, or "" if no
-; enforcement rule that applies picks the NPC, or enforcement waits. Here the NPC may be in combat or in a scene.
-string Function RequestEncounter(Actor akNpc) global native
-string Function GetRunningEncounter() global native                       ; "" if none
-Actor Function GetEnforcer(string asEncounter) global native               ; the NPC in its enforcer alias
-string[] Function GetResponses(string asEncounter) global native           ; those that can be used now
-bool Function ChooseResponse(string asEncounter, string asResponse) global native   ; false if it can't be used now; otherwise logged
-; How an encounter ends is said by the code that carries out the response:
-;   custody: SubmitTo(an NPC), below.
-;   without custody, the charges stay: CancelEncounter.
-;   nothing settled, the player chooses again: no call.
-Function CancelEncounter(string asEncounter) global native
-
-; ---- Custody ----
-; The player submits to this NPC, in an encounter or outside one: the one way into custody, of the jurisdiction the NPC stands for. A running
-; encounter ends, the presenter's enforcer alias gets the NPC, and sentencing begins. False, and nothing happens, if that jurisdiction has nothing
-; to sentence (no charge and no punishment due), the NPC stands for no jurisdiction, or the player is already in custody or being punished.
-bool Function SubmitTo(Actor akNpc) global native
-string Function GetCustody() global native                                ; its presenter; "" if the player isn't in custody
-; For the presenter: custody is over without a sentence, such as when the player got away.
-Function EndCustody(string asPresenter) global native
-
-; ---- Sentencing ----
-; During custody only; otherwise these return 0, nothing or false. A presenter can ask any number of times, with different
-; modifiers and conversions. Labels are read with GetLaw, as JSON strings, such as "/modifiers/vanilla:guild_influence/label" or
-; "/punishments/skyrim:fine/conversions/serve/label".
-string[] Function GetModifiers() global native      ; available now
-int Function GetSentence(string[] asModifiers) global native  ; 0 if there is nothing to sentence; modifiers not available are left out
-string[] Function GetPunishments(int aiSentence) global native
-float Function GetSentenceValue(int aiSentence, string asPunishment, string asParam) global native
-bool Function MeetsRequirement(int aiSentence, string asPunishment) global native       ; its `requires`, e.g. enough gold for the fine
-string[] Function GetConversions(int aiSentence, string asPunishment) global native     ; available now
-; The sentence with this conversion, as a new sentence; 0 if it isn't available. afAmount is how much of the conversion's `partial` parameter to
-; convert, such as 2 days; 0, or more than there is, converts all. Without `partial`, all is converted.
-int Function Convert(int aiSentence, string asPunishment, string asConversion, float afAmount = 0.0) global native
-int Function GetSentenceCharges(int aiSentence) global native             ; how many; charges are numbered from 0
-string Function GetChargeCrime(int aiSentence, int aiCharge) global native
-string Function GetChargeStatute(int aiSentence, int aiCharge) global native
-float Function GetChargeValue(int aiSentence, int aiCharge, string asPunishment, string asParam) global native   ; after modifiers that match charges
-; False when out of date: the law, a charge, a value or the punishments due changed, a chosen modifier stopped being available, or the custody it
-; was asked in ended. Ask again.
-bool Function AcceptSentence(int aiSentence) global native
-
-; ---- For handlers ----
-; By ID: the running encounter, the custody's presenter, or the punishment being carried out.
-Faction Function GetJurisdiction(string asOf) global native
-; The params of those, or of one of the running encounter's responses. Those of a punishment are the accepted terms; the others are worked out now
-; from the law. The empty value if none of these has that ID.
-; `int` and `bool` params are read with GetParamFloat.
-float Function GetParamFloat(string asOf, string asParam) global native
-string Function GetParamString(string asOf, string asParam) global native
-Form Function GetParamForm(string asOf, string asParam) global native
-Function PunishmentDone(string asPunishment, bool abSuccess) global native
-```
+The functions, with what each takes and returns, are in [`papyrus/CnP.psc`](../../papyrus/CnP.psc).
 
 A call that names an encounter, presenter or punishment that isn't running does nothing. A sentence ID is valid until a game is loaded. Which jurisdiction an NPC stands for is defined in
 [01 §6.1](01-concepts.md#61-submitting-to-an-npc). Changes to the law are checked as in
@@ -143,7 +41,7 @@ A call that names an encounter, presenter or punishment that isn't running does 
 
 ### Handlers
 
-A definition names a running quest, as in `"handler": "Labor.esp|0x800"`, and CnP sends events to the scripts on it †.
+A definition names a running quest, as in `"handler": "0x800~Labor.esp"`, and CnP sends events to the scripts on it †.
 
 | Named by | Event to the quest's scripts | The scripts then |
 | --- | --- | --- |
@@ -339,17 +237,8 @@ EndEvent
 
 A value of the law or of a definition that starts with `=` ([04 §2](04-definitions-and-the-law.md#2-format)) is an ExprTk expression, with loops, assignment and local variables switched off, so it always ends and changes nothing. `if(condition, a, b)` is available, and text is written in single quotes: `charges('skyrim:murder')`.
 
-| Where | Can read |
-| --- | --- |
-| statutes, `forget`, `share` | `incident`, `offender`, `victim`, `jurisdiction`, `record` |
-| enforcement rules | `charge`, `jurisdiction`, `record`, the log, the charges |
-| responses; params of encounters, responses and presenters | `offender`, `enforcer`, `jurisdiction`, `record`, the log, the charges |
-| modifiers | `offender`, `jurisdiction`, `record`, the charges; the effects of one with `match` also `charge` |
-| requirements, conversions | `offender`, `jurisdiction`, `sentence`, `record`, `params`, the charges; conversions also `from` |
-| `merge` | `total`, `next` |
-| everywhere | `global(form)`, `today()`, math such as `floor` and `clamp`, registered functions |
-
-Statutes, `forget` and `share` make the charges, so they can't read them.
+Each place reads what it has, as `Place` in [`src/core/Expression.h`](../../src/core/Expression.h) lists. Statutes, `forget` and `share` make the
+charges, so they can't read them.
 
 | Name | Gives |
 | --- | --- |
@@ -368,71 +257,15 @@ Statutes, `forget` and `share` make the charges, so they can't read them.
 | `global(form)` | the value of a global variable |
 | `today()` | the current day, counted in game days, for a day a mod keeps in a global variable: `incident.days < today() - global(form)` holds for an incident reported after that day |
 
-- **Counting:** `incidents` counts the open incidents the jurisdiction knows of, and `charges` its charges. Given a statute, `incidents` counts the
-  incidents that statute's `match` matches, with the changes of the jurisdiction's code, whether or not its `when` holds, and `charges` the charges it gave.
-  `incidents` and `record.charges` see what is open or sentenced at the moment, and `days` counts back from then.
-- **Kinds of value:** a noun, such as `incidents`, `charges`, `.gold` or `sentence.value`, gives a number; `is`, `has`, `in_faction`, `worn` and `away` give 1 or 0; a name
-  with `days` gives game days, such as 1 / 24 for an hour; `today()` is the one date.
+- **Kinds of value:** `is`, `has`, `in_faction`, `worn` and `away` give 1 or 0; a name with `days` gives game days, such as 1 / 24 for an hour.
 - **Names:** wherever a crime, tag or statute can be named, a name without a colon is a tag; with one, it is a crime if one is installed with that ID,
-  otherwise a statute, so a statute can't have the ID of an installed crime. With a statute, `incident.is(name)` is true when the statute's `match`
-  matches the incident, whether or not its `when` holds.
-- **Values:** an `int`, `float` or `bool` field or parameter gives a number, a `bool` 1 or 0. A `form` gives its form ID, and a `string` its text, which
-  `==` compares with other text.
-- **Creation Kit conditions** are checked on the player, with the enforcer, if any, as target. Those in an enforcement rule's `who` are checked on the NPC.
-- **Functions** are built in or registered by C++ mods as `namespace.name`, such as `arson.damage`. The namespaces `cnp`, `skyrim` and those of the
-  built-in names (`incident`, `charge`, `offender`, `victim`, `enforcer`, `jurisdiction`, `record`, `params`, `from`, `sentence`) are reserved.
-  Functions must be quick and change nothing.
+  otherwise a statute, so a statute can't have the ID of an installed crime.
+- **Functions** are built in, or registered by C++ mods as `namespace.name`, such as `arson.damage`.
 
 ## 5. C++
 
-C++ covers what needs no quest ([02 §4](02-architecture.md#4-extension-points)); the calls of encounters, punishments and presenters are Papyrus.
-
-A single MIT-licensed header. Forms are passed as form IDs, so it works with any CommonLib fork. Versioned pure-virtual interfaces
-that only grow; no STL types, exceptions or ownership transfer across the boundary.
-
-```cpp
-namespace CnP::API
-{
-    using FormID = std::uint32_t;
-    using ID     = std::uint32_t;
-
-    // ---- Implemented by mods ----
-    class IFunction  { public: virtual double Call(const IArgs&, const IExprContext&) const noexcept = 0; };   // quick, and changes nothing
-    class IListener  { public: virtual void   OnEvent(const Event&) noexcept = 0; };
-
-    // ---- Provided by CnP ----
-    class IAPI1
-    {
-    public:
-        virtual bool RegisterFunction(const char* name, IFunction*) noexcept = 0;   // "arson.damage", for the law's expressions; false if taken or not namespaced
-        virtual void Listen(IListener*, EventMask) noexcept = 0;
-
-        // Any thread, queued in order with reports.
-        virtual ID   Report(const IncidentDesc&) noexcept = 0;
-        virtual void PardonIncident(ID incident) noexcept = 0;                            // as in Papyrus
-
-        // Everything below: main thread only.
-        virtual void   Pardon(FormID jurisdiction, const char* name) noexcept = 0;        // a crime, tag or statute; "" = all
-        virtual void   ClearPunishmentsDue(FormID jurisdiction, const char* punishment) noexcept = 0;
-        virtual bool   SubmitTo(FormID npc) noexcept = 0;                 // as in Papyrus
-
-        // The law: the same calls as in Papyrus. Paths are JSON Pointers.
-        virtual const char* GetLaw(const char* path, IScratch&) const noexcept = 0;
-        virtual void        ListLaw(const char* path, IStringSink&) const noexcept = 0;
-        virtual bool        SetLaw(const char* path, const char* json, IErrorSink*) noexcept = 0;
-        virtual bool        PatchLaw(const char* path, const char* patch, IErrorSink*) noexcept = 0;
-        virtual bool        ImportLaw(const char* file, bool merge, IErrorSink*) noexcept = 0;
-        virtual bool        ExportLaw(const char* file, IErrorSink*) const noexcept = 0;
-        virtual const char* GetDefinition(const char* path, IScratch&) const noexcept = 0;   // "/encounters/guards:arrest/responses"
-        virtual void        ListDefinitions(const char* path, IStringSink&) const noexcept = 0;
-
-    };
-
-    IAPI1* Request() noexcept;   // nullptr when CnP isn't installed
-}
-```
-
-The DLL exports `CnP_RequestAPI(version)`, and the header finds it with `GetModuleHandle` and `GetProcAddress`. Call `Request` at `kPostLoad` or later.
+C++ covers what needs no quest ([02 §4](02-architecture.md#4-extension-points)); the calls of encounters, punishments and presenters are Papyrus. The
+header is [`include/CnP/API.h`](../../include/CnP/API.h).
 
 ## 6. Example mods
 

@@ -6,7 +6,7 @@
     // The enforcer walks up to the player and greets. Coming quietly is submitting, which is always offered besides these responses.
     "guards:arrest": {
       "title": "$Guards_Arrest",
-      "handler": "VanillaGuardScenes.esp|0x800",
+      "handler": "0x800~VanillaGuardScenes.esp",
       "alias": "Enforcer",
       "timeoutHours": 1,
       "responses": {
@@ -21,7 +21,7 @@
     // The enforcer attacks, with the guards of its crime faction who see the player, until the player yields or no attacker is left.
     "guards:attack": {
       "title": "$Guards_Attack",
-      "handler": "VanillaGuardScenes.esp|0x801",
+      "handler": "0x801~VanillaGuardScenes.esp",
       "alias": "Attacker",
       "timeoutHours": 1
     }
@@ -30,7 +30,7 @@
     // The arrest conversation goes on with the guard the player submitted to: the sentence, paying or going to jail.
     "guards:conversation": {
       "title": "$Guards_Conversation",
-      "handler": "VanillaGuardScenes.esp|0x800",
+      "handler": "0x800~VanillaGuardScenes.esp",
       "alias": "Custody",
       "timeoutHours": 1,
       // Whether paying a guard who came for the player moves the player to the jail's release marker, as the original game does.

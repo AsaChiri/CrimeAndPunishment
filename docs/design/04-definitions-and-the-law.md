@@ -1,13 +1,14 @@
 # 04 — Definitions & the Law
 
-The reference for the two data formats. Examples are illustrative. Terms are defined in [01 §2](01-concepts.md#2-terms).
+What each part of the two data formats is for, and how CnP reads it. Their shapes, required keys and defaults are in the JSON Schemas for
+[definitions](../../schemas/definitions.schema.json) and [the law](../../schemas/law.schema.json). Examples are illustrative. Terms are defined in
+[01 §2](01-concepts.md#2-terms).
 
 ## 1. Two kinds of data
 
 | | Definitions | The law |
 | --- | --- | --- |
 | Is | content: what exists, and what carries it out | config: when content is used, and what follows |
-| Top-level keys | the kinds `crimes`, `encounters`, `punishments`, `presenters` | the sections `jurisdictions`, `codes`, `statutes`, `enforcement`, `encounters`, `modifiers`, `punishments` |
 | Comes from | CnP, for the engine's fine, confiscation and jail and the escape from its jail ([§3.4](#34-the-engines-definitions)); definition files that mods ship | the player: CnP's menu, law files, and mods through the API |
 | Kept | in the definition files ([02 §9](02-architecture.md#9-files)) | in the save, one per save |
 | Changes | when the game starts | at any time ([§5](#5-changing-the-law)) |
@@ -19,18 +20,15 @@ encounter `guards:arrest`, and `/punishments/skyrim:fine` the punishment `skyrim
 
 ## 2. Format
 
-1. **JSON with comments,** checked against a published JSON Schema: one for definitions, one for the law.
-2. **IDs** look like `namespace:name`, with letters, digits, `_`, `.` and `-` on each side. Definitions, an encounter's responses and the law's top-level entries
-   (jurisdictions, codes, statutes, enforcement sets, modifiers) have IDs; other entries inside them, such as a statute's punishments, a set's rules or a conversion, have a
-   plain name or an ID. Tags, fields and parameters are plain names: letters, digits and `_`, not starting with a digit, so a tag has no colon. IDs and
-   every other name ignore case. Paths and merges
-   find a key whatever its case, and a key keeps the spelling it was first written with. Two keys that differ only in case are an error.
+1. **JSON with comments,** checked against its schema.
+2. **IDs** look like `namespace:name`. Tags, fields and parameters are plain names, so a tag has no colon. IDs and every other name ignore case.
 3. **Maps with named entries** for anything that may be changed in part. Lists are only for plain sets such as tags, and are replaced as a whole.
 4. **A string starting with `=` is an expression** ([05 §4](05-extension-api.md#4-expressions)). Everything else is literal.
-5. **`when`** takes an expression, which holds when its value isn't 0. **`conditions`** takes a list of Creation Kit conditions, which holds when all of them
-   hold, and can be used wherever `when` can. Where both are given, both must hold.
-6. **Forms** are `Plugin.esp|0x123`, the form's ID within its plugin, without the load-order index. Editor IDs work with powerofthree's Tweaks. Forms created in play (`0xFF`) can't be named.
-7. **Player-visible text** can be a `$KEY` from a translation file.
+5. **`when`** holds when its expression's value isn't 0. **`conditions`** are Creation Kit conditions, written as the condition parser reads them
+   ([06 §2](06-tooling-and-roadmap.md#2-dependencies)), and hold when all of them hold. Where both are given, both must hold.
+6. **Forms** are `0x123~Plugin.esp`, the form's ID within its plugin, read as the condition parser reads them
+   ([06 §2](06-tooling-and-roadmap.md#2-dependencies)). With MergeMapper, a form of a plugin merged into another is found in the merge. Editor IDs work
+   with powerofthree's Tweaks. Forms created in play (`0xFF`) can't be named.
 
 ## 3. Definitions
 
@@ -41,8 +39,8 @@ encounter `guards:arrest`, and `/punishments/skyrim:fine` the punishment `skyrim
 | `punishments` | something a sentence can impose: parameters, requirement | carries it out |
 | `presenters` | a way to hold custody and show sentencing: its quest, its timeout, and an enforcer alias if it uses the enforcer | runs custody and sentencing |
 
-`handler` names a running quest, such as `Labor.esp|0x800`, whose scripts receive CnP's events ([05 §2](05-extension-api.md#handlers)). A punishment can
-instead name a built-in handler: `cnp:fine`, `cnp:confiscation` or `cnp:jail`.
+A handler is a running quest whose scripts receive CnP's events ([05 §2](05-extension-api.md#handlers)), or, for a punishment, one of CnP's built-in
+handlers ([§3.4](#34-the-engines-definitions)).
 
 Definition files are checked when the game starts. Each must match its schema, every handler, alias and form it names must exist, and each ID is defined
 only once, across crimes, encounters, responses, punishments and presenters, so two mods that define the same crime, such as two reporters of the engine's
@@ -55,33 +53,16 @@ crimes, are an error. An error stops CnP ([02 §6](02-architecture.md#6-lifecycl
     "talos:worship": { "title": "$Talos_Worship", "tags": ["heresy"], "fields": { "shrine": "form" } } } }
 ```
 
-| Field of a crime | Says |
-| --- | --- |
-| `title` | its name, shown to the player |
-| `tags` | plain names that the law matches it by, such as `violent` |
-| `fields` | what a report of it carries, each with its type, as params are declared ([§3.3](#33-punishments-and-presenters)) |
-
 ### 3.2 Encounters
+
+The guards' arrest and attack are Vanilla Guard Scenes'
+([guards.json](../../mods/VanillaGuardScenes/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaGuardScenes/guards.json)). An ambush on the road:
 
 ```jsonc
 { "encounters": {
-    // The guards' arrest conversation.
-    "guards:arrest": {
-      "title": "$Guards_Arrest",
-      "handler": "VanillaGuardScenes.esp|0x800",
-      "alias": "Enforcer",
-      "timeoutHours": 1,
-      "responses": {
-        "guards:resist":     { "label": "$Guards_Resist",    "description": "$Guards_Resist_Desc" },
-        "guards:bribe":      { "label": "$Guards_Bribe",     "description": "$Guards_Bribe_Desc", "params": { "price": "int" } },
-        "guards:persuade":   { "label": "$Guards_Persuade",  "description": "$Guards_Persuade_Desc" },
-        "guards:influence":  { "label": "$Guards_Influence", "description": "$Guards_Influence_Desc" },
-        "guards:never_mind": { "label": "$Guards_NeverMind", "description": "$Guards_NeverMind_Desc" } } },
-
-    // An ambush on the road.
     "ambush:roadside": {
       "title": "$Ambush_Roadside",
-      "handler": "Ambush.esp|0x800",
+      "handler": "0x800~Ambush.esp",
       "alias": "Ambusher",
       "timeoutHours": 72,
       "params": { "gang": "int" },
@@ -90,99 +71,34 @@ crimes, are an error. An error stops CnP ([02 §6](02-architecture.md#6-lifecycl
         "ambush:run":   { "label": "$Ambush_Run", "description": "$Ambush_Run_Desc" } } } } }
 ```
 
-| Field | Says |
-| --- | --- |
-| `title` | the name shown for it |
-| `handler` | the encounter's quest. Required |
-| `alias` | the name of the enforcer alias, a reference alias on that quest. Required. CnP fills it to begin an encounter, and clears it when the encounter ends ([03 §3.6](03-engine-integration.md#36-beginning-an-encounter)) |
-| `timeoutHours` | game hours from the encounter's beginning after which CnP cancels it. Required |
-| `responses` | the responses the encounter has |
-| `params` | its parameters, with their types ([§3.3](#33-punishments-and-presenters)). The enforcement rule that starts it sets their values |
-
-| Field of a response | Says |
-| --- | --- |
-| `label` | the text shown for it. Required |
-| `description` | a short text that tells the player what the response is. CnP's menu shows it with the label |
-| `params` | the parameters the law sets for it, with their types, such as a bribe's price |
-
 What a response tests and leads to is in its mod's code ([01 §5](01-concepts.md#5-encounters), [05 §2](05-extension-api.md#handlers)).
 
 ### 3.3 Punishments and presenters
 
 ```jsonc
 { "punishments": {
-    "labor:service": { "title": "$Labor", "params": { "days": "int" }, "handler": "Labor.esp|0x800",
+    "labor:service": { "title": "$Labor", "params": { "days": "int" }, "handler": "0x800~Labor.esp",
                        "requires": "=offender.av('Health') >= 50" } },
   "presenters": {
-    "magistrate:court": { "title": "$Courtroom", "handler": "Magistrate.esp|0x800", "alias": "Bailiff", "timeoutHours": 24,
+    "magistrate:court": { "title": "$Courtroom", "handler": "0x800~Magistrate.esp", "alias": "Bailiff", "timeoutHours": 24,
                           "params": { "courtroom": "form" } } } }
 ```
 
-- `params` gives each parameter's type: `int`, `float`, `bool`, `string` or `form`. A parameter that the law doesn't set has its type's empty value: 0,
-  false, empty text or no form. Encounters, responses and presenters declare params the same way, and crimes their `fields`.
-- `requires` is an expression that says whether the punishment can be carried out now; presenters ask with `MeetsRequirement`. CnP starts the
-  punishment even when it is false, and the handler fails a punishment it can't carry out.
-- A punishment that names a built-in handler declares the params that handler reads: `gold` for `cnp:fine`; `days`, `skillLoss` and
-  `keepBelongings` for `cnp:jail`; none for `cnp:confiscation`. A second fine with `cnp:fine` is a punishment of its own, and merges apart from
-  `skyrim:fine`.
-
-| Field of a presenter | Says |
-| --- | --- |
-| `title` | the name shown for it |
-| `handler` | the presenter's quest. Required |
-| `alias` | the name of an enforcer alias, a reference alias on that quest. Optional. CnP fills it with the NPC the player submits to, and clears it when custody ends ([01 §6.1](01-concepts.md#61-submitting-to-an-npc)) |
-| `timeoutHours` | game hours from the beginning of custody after which CnP ends custody. Required |
-| `params` | its parameters, with their types. Each jurisdiction sets their values in `presenterParams` ([§4.2](#42-codes-and-jurisdictions)) |
-
-A presenter runs custody and sentencing for the jurisdictions that name it ([§4.2](#42-codes-and-jurisdictions)).
+- Presenters ask a punishment's `requires` with `MeetsRequirement`. CnP starts the punishment even when it is false, and the handler fails a punishment it
+  can't carry out.
+- A punishment that names a built-in handler declares the params that handler reads, as CnP's own do ([§3.4](#34-the-engines-definitions)). A second fine
+  with `cnp:fine` is a punishment of its own, and merges apart from `skyrim:fine`.
 
 ### 3.4 The engine's definitions
 
-CnP's built-in definitions are the engine's fine, confiscation and jail, as punishments that its built-in handlers carry out as the original game does
+CnP's built-in definitions ([builtin-definitions.json](../../src/core/data/builtin-definitions.json)) are the engine's fine, confiscation and jail, as
+punishments that its built-in handlers carry out as the original game does
 ([03 §3.5](03-engine-integration.md#35-built-in-handlers-for-punishments)), and the crime `skyrim:jail_escape`, which its jail reports. The engine's other
-crimes are defined and reported by CnP Starter Pack - Vanilla Reports, or by a mod installed in its place
+crimes are defined and reported by CnP Starter Pack - Vanilla Reports
+([crimes.json](../../mods/VanillaReports/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaReports/crimes.json)), or by a mod installed in its place
 ([03 §5.3](03-engine-integration.md#53-vanilla-reports)); any mod can report them.
 
-```jsonc
-// CnP's built-in definitions
-{ "crimes": {
-    "skyrim:jail_escape": { "title": "$CnP_Crime_JailEscape" } },
-  "punishments": {
-    "skyrim:fine":         { "title": "$CnP_Fine", "params": { "gold": "int" }, "handler": "cnp:fine",
-                             "requires": "=offender.gold >= params.gold" },
-    "skyrim:confiscation": { "title": "$CnP_Confiscation", "handler": "cnp:confiscation" },
-    "skyrim:jail":         { "title": "$CnP_Jail", "handler": "cnp:jail",
-                             "params": { "days": "int", "skillLoss": "int", "keepBelongings": "bool" } } } }
-```
-
-```jsonc
-// Vanilla Reports' definitions, in part
-{ "crimes": {
-    "skyrim:theft": { "title": "$VanillaReports_Theft", "tags": ["property"],
-                      "fields": { "item": "form", "count": "int", "unitValue": "int", "owner": "form" } } } }
-```
-
-- `skyrim:jail`'s `skillLoss` is how many times a skill loses its progress. `keepBelongings` leaves the player their belongings and clothes.
-
-| Crime | Defined by | Reported when | Tags | Fields |
-| --- | --- | --- | --- | --- |
-| `skyrim:theft` | Vanilla Reports | stealing | `property` | `item`, `count`, `unitValue`, `owner` |
-| `skyrim:pickpocket` | Vanilla Reports | pickpocketing | `property` | |
-| `skyrim:trespass`, `skyrim:werewolf` | Vanilla Reports | as named | | |
-| `skyrim:assault`, `skyrim:murder` | Vanilla Reports | as named | `violent` | |
-| `skyrim:jail_escape` | CnP | escaping from a jail punishment of `cnp:jail` | | |
-
 ## 4. The law
-
-| Section | Says | § |
-| --- | --- | --- |
-| `statutes` | incident → charge, with punishments | 4.1 |
-| `codes` | which statutes apply together | 4.2 |
-| `jurisdictions` | faction → code, enforcement rules, presenter, what it forgets and shares, territory | 4.2 |
-| `enforcement` | named sets of enforcement rules: in which case, which NPCs start which encounter | 4.3 |
-| `encounters` | per encounter: which of its responses can be used, and when | 4.4 |
-| `modifiers` | what can change a sentence, and when it is available | 4.5 |
-| `punishments` | per punishment: order, merging, conversions | 4.5 |
 
 The law is data, and holds its own numbers. What needs code is a C++ function the law calls: `"gold": "=arson.damage(incident.building) * 0.8"`.
 Expressions call only C++ functions, so a Papyrus mod keeps what the law should read in a global variable of its own plugin, read with `global(form)` or the
@@ -215,17 +131,8 @@ condition `GetGlobalValue`.
     } } } }
 ```
 
-| Field | Says |
-| --- | --- |
-| `title` | the name shown for it |
-| `match` | the incidents it is about, by `crimes` and `tags`. Without it: every incident |
-| `when`, `conditions` | a further condition |
-| `punishments` | named entries, each with the `punishment` it imposes (required), its `params`, and its own `when` and `conditions` |
-
-- **`match`:** an item matches if, for each field given, it matches one entry of that field's list. So `crimes` and `tags` together match the listed
-  crimes that carry a listed tag. An enforcement rule's `due` selects punishments due apart from the charge fields ([§4.3](#43-enforcement)).
-- **Each statute of the code whose `match`, `when` and `conditions` hold for an incident makes a charge,** even when none of its punishments
-  apply: the incident is then sentenced with nothing imposed. Two entries of one statute that impose the same punishment merge by its rule ([§4.5](#45-modifiers-and-punishments)).
+Each statute of the code whose `match`, `when` and `conditions` hold for an incident makes a charge, even when none of its punishments apply: the incident is
+then sentenced with nothing imposed.
 
 ### 4.2 Codes and jurisdictions
 
@@ -236,52 +143,20 @@ condition `GetGlobalValue`.
     "realism:whiterun": { "statutes": { "realism:theft": {}, "realism:assault": {}, "realism:murder": {} } } },
   "jurisdictions": {
     "skyrim:whiterun": { "faction": "CrimeFactionWhiterun", "code": "realism:whiterun", "enforcement": "realism:whiterun",
-                         "presenter": "magistrate:court", "presenterParams": { "courtroom": "Magistrate.esp|0x812" },
+                         "presenter": "magistrate:court", "presenterParams": { "courtroom": "0x812~Magistrate.esp" },
       "forget": { "petty": { "match": { "tags": ["property"] }, "afterDays": 7, "while": "=away()" },
                   "brawl": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 30 } },
       "share":  { "allies": { "match": { "tags": ["violent"] }, "with": ["skyrim:haafingar", "skyrim:reach"], "afterDays": 2,
-                              "when": "=global('CivilWar.esp|0x801') == 0" } } },
+                              "when": "=global('0x801~CivilWar.esp') == 0" } } },
     "skyrim:raven_rock": { "faction": "DLC2CrimeRavenRockFaction", "code": "realism:hold", "enforcement": "realism:raven_rock",
                            "presenter": "guards:conversation", "territory": ["DLC2SolstheimLocation"] },
     // Every other crime faction.
     "skyrim:others":   { "code": "realism:hold", "presenter": "guards:conversation" } } }
 ```
 
-**Codes.** A code lists its statutes by ID. `{}` applies a statute as it is; any other value is a JSON Merge Patch (RFC 7396) of the statute that applies
-in this code only: `{ "when": "=false" }` turns it off there.
-
-| Field of a jurisdiction | Says |
-| --- | --- |
-| `faction` | the crime faction behind it. Without it, the jurisdiction covers every crime faction that no other jurisdiction names, and acts for each of them separately. One jurisdiction per faction, and one without |
-| `code` | the code it applies. Required |
-| `enforcement` | the set of enforcement rules it uses ([§4.3](#43-enforcement)). Without it, no NPC comes for its charges |
-| `presenter` | the presenter of its sentencing. Required |
-| `presenterParams` | the values of its presenter's params |
-| `forget`, `share` | what it forgets, and what it shares with which jurisdictions ([01 §3.1](01-concepts.md#31-what-a-jurisdiction-knows)) |
-| `territory` | its locations, and those inside them. Without it: the locations that name its faction, as the nine holds do |
-
-| Field of a `forget` entry | Says |
-| --- | --- |
-| `match` | the incidents it is about, by `crimes` and `tags`. Without it: every incident |
-| `afterDays` | the days after which they are forgotten. Required |
-| `while` | when the days count |
-
-| Field of a `share` entry | Says |
-| --- | --- |
-| `match` | the incidents it is about, by `crimes` and `tags`. Without it: every incident |
-| `with` | the jurisdictions it shares them with. Required |
-| `afterDays` | the days after which they are shared. Without it: at once |
-| `when`, `conditions` | a further condition |
-
-- **`forget`:** an incident that no entry matches is never forgotten. If several entries match, the one with the largest `afterDays` applies. The days
-  count from when the jurisdiction learned of the incident, while the entry's `while` holds. When the jurisdiction learns of another incident that the
-  entry matches, the count starts again for every incident that entry applies to.
-- **Forgetting and sharing** are worked out together from what the jurisdictions knew before, so `incidents` in `forget` or `share` doesn't see what is
-  forgotten or shared at the same time.
-- **`share`:** only the jurisdiction an incident was reported to shares it, and only while it knows it. For the jurisdiction it is shared with, learning
-  of it starts the incident's `days_known` there ([05 §4](05-extension-api.md#4-expressions)). What was shared stays known after
-  the entry is removed.
-- **`away()`** is true while the player's location isn't in the jurisdiction's territory. Open wilderness mostly has no location, so it counts as away.
+A code can change a statute for itself alone: `{ "when": "=false" }` turns it off there. What a jurisdiction forgets and shares is described in
+[01 §3.1](01-concepts.md#31-what-a-jurisdiction-knows). `away()` is true while the player is outside the
+jurisdiction's territory; open wilderness mostly has no location ([research §6](../research/vanilla-crime-system.md#6-locations-e)), so it counts as away.
 
 ### 4.3 Enforcement
 
@@ -293,35 +168,26 @@ The enforcement rules below, with `vigilants` from [01 §4](01-concepts.md#4-enf
     "kill": {
       "order": 10,
       "match": { "crimes": ["skyrim:murder"] },
-      "who": { "faction": "CrimeFactionWhiterun", "conditions": ["IsGuard == 1"] },
+      "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
       "encounter": "guards:attack" },
     "resisted": {
       "order": 15,
       "when": "=days_since('guards:resist') < 2 / 24",
-      "who": { "faction": "CrimeFactionWhiterun", "conditions": ["IsGuard == 1"] },
+      "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
       "encounter": "guards:attack" },
     "hunt": {
       "order": 20,
       "match": { "crimes": ["skyrim:murder"] },
       "when": "=charge.days >= 7",
-      "who": { "faction": "Hunters.esp|0x805" },
+      "who": { "faction": "0x805~Hunters.esp" },
       "encounter": "ambush:roadside",
       "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } },
     "arrest": {
       "order": 30,
       "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "CrimeFactionWhiterun", "conditions": ["IsGuard == 1"] },
+      "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
       "encounter": "guards:arrest" } } } }
 ```
-
-| Field | Says |
-| --- | --- |
-| `match` | what it is about. `crimes`, `tags`, `statutes` and `punishments` (charges that impose one of them) select charges; `due` selects punishments due, by ID. A rule with only charge fields ignores punishments due, one with only `due` ignores charges, and one with both matches the charges its charge fields select and the punishments due that `due` selects. Without `match`: every charge and punishment due, so a rule without `match` and with a high `order` covers everything else |
-| `when`, `conditions` | a further condition, tested for each charge it matches: it applies if one passes. For a punishment due, `charge.days` is the days since it became due, and the rest of `charge` is empty |
-| `who` | which NPCs: at least one of `faction`, `keyword` and `conditions`, and an NPC must match all that are given. The conditions are checked on the NPC, with the player as target: `{ "faction": "CrimeFactionWhiterun", "conditions": ["IsGuard == 1", "GetDetected PlayerRef == 1"] }` is Whiterun's guards who see the player. Required |
-| `encounter` | the encounter they start. Required |
-| `params` | the values of that encounter's params |
-| `order` | lower wins; with equal orders, by the jurisdiction's ID, then the rule's name, alphabetically. Required |
 
 **How CnP chooses.** While enforcement isn't waiting ([01 §4](01-concepts.md#4-enforcement)), CnP goes through the rules that apply, in every jurisdiction,
 lowest `order` first. It takes the first rule that has a usable NPC and begins that rule's encounter with the usable NPC nearest the player. A usable NPC is
@@ -347,13 +213,8 @@ loaded, alive, matched by the rule's `who`, not in combat, not in a scene and no
       "ambush:run":       {} } } } }
 ```
 
-The law says, per encounter, which of its responses can be used, and with which params.
-
-- `{}` means always; `when` and `conditions` limit a response, and `params` sets its params. A response that isn't listed can't be used. CnP answers
-  `GetResponses` from this section.
-- An encounter's entry holds only `responses`, so an encounter without responses, such as `guards:attack`, has no entry.
-- **Params** of encounters, responses and presenters are worked out when their mod reads them. An encounter's come from the enforcement rule that began
-  it, and have their types' empty values if the law doesn't have that rule.
+The law says, per encounter, which of its responses can be used, and with which params. The params of encounters, responses and presenters are worked out
+from the law in force when their mod reads them.
 
 ### 4.5 Modifiers and punishments
 
@@ -384,38 +245,15 @@ The law says, per encounter, which of its responses can be used, and with which 
         "params": { "gold": "=from.days * 200" } } } } } }
 ```
 
-| Field of a modifier | Says |
-| --- | --- |
-| `label` | the text the presenter offers it by. Required |
-| `when`, `conditions` | when it is available: tested once for the whole sentence, so it reads the charges (`charges`) but not `charge` |
-| `match` | the charges it changes, by `crimes`, `tags` and `statutes`. Without it: all the charges |
-| `effects` | named entries, each one of `scale` (`punishment`, `param`, `by`), `add` (`punishment`, `params`) or `remove` (`punishment`) |
-
-| Field of a conversion | Says |
-| --- | --- |
-| `label` | the text the presenter offers it by. Required |
-| `to` | the punishment it converts into. Required |
-| `partial` | the parameter that can be converted in part |
-| `when`, `conditions` | when it is available |
-| `params` | the values of the punishment it converts into. They can read `from`, the part being converted, and `params`, the whole punishment being converted |
-
-- **Modifiers:** `effects` scale, add or remove punishments: a modifier's scales apply first, then its adds, then its removes. `match` limits a modifier to the charges it matches, whose values it changes before they merge; its effects can read `charge`, and an `add`
-  adds once per matched charge. Without `match`, it applies to the punishments of all the charges, once they merge. Modifiers with `match` apply first, then the others,
-  each in the order the presenter gives them. Punishments still due join the sentence after the modifiers, as they are.
-- **Whole numbers:** an `int` parameter is cut toward zero after each step, so halving 151 gives 75.
-- **`order`:** punishments are carried out lower first, and those with equal orders by ID, alphabetically. One without an order comes last.
-- **`merge`** is `sum`, `max`, or an expression over two values, such as `"=min(total, next)"`. A parameter without `merge` keeps the largest number,
-  true if any `bool` is true, and the first text or form. Values merge in the order the incidents were reported, then punishments due.
-- **`conversions`:** without `partial`, a conversion is all or nothing. In a partial conversion, the parameters merged by `sum` are split in
-  proportion, and the others stay whole on both sides. The punishment it produces merges with any punishment of that kind already in the sentence.
-  Only what didn't come from a conversion can be converted; what remains after a partial conversion can be converted again.
+A modifier with `match` changes the charges it matches, before they merge; one without changes the punishments once they merge. Punishments still due
+join the sentence after the modifiers, as they are.
 
 ## 5. Changing the law
 
 ### 5.1 Changes and checks
 
-CnP's menu, an import and a mod all change the law with the same calls ([05 §2](05-extension-api.md#2-papyrus)). A call names a part of the law by a path: a JSON
-Pointer (RFC 6901) into the law, such as `/codes/realism:whiterun/statutes/realism:theft`. The empty path is the whole law.
+CnP's menu, an import and a mod all change the law with the same calls ([05 §2](05-extension-api.md#2-papyrus)). A call names a part of the law by a JSON
+Pointer (RFC 6901), such as `/codes/realism:whiterun/statutes/realism:theft`.
 
 Before a change takes effect, the resulting law must:
 
@@ -447,12 +285,9 @@ running end, saves, and then uninstalls it.
 
 ### 5.3 Law files
 
-```text
-Data/SKSE/Plugins/CrimeAndPunishment/Laws/<name>.json
-```
-
-A law file holds a whole law, or parts to merge into one as a JSON Merge Patch (RFC 7396). Mods install them and players share them; the player imports them, and a mod can merge its
-own into the law ([05 §3](05-extension-api.md#3-papyrus-examples)). Exports are written to the same folder, so a law can be used in another save or shared.
+A law file, in the folder `Laws` ([02 §9](02-architecture.md#9-files)), holds a whole law, or parts to merge into one as a JSON Merge Patch (RFC 7396).
+Mods install them and players share them; the player imports them, and a mod can merge its own into the law ([05 §3](05-extension-api.md#3-papyrus-examples)).
+Exports are written to the same folder, so a law can be used in another save or shared.
 
 ### 5.4 Mods that change the law
 
@@ -464,7 +299,7 @@ A mod that changes the law is responsible for what it changes:
 
 A war mod can triple Whiterun's theft fine when a siege begins and put back the player's value when it ends ([05 §3](05-extension-api.md#3-papyrus-examples)). It
 can also add, once, a part of the law that reads a global variable of its plugin, and from then on only set the variable:
-`"when": "=global('CivilWar.esp|0x802') == 1"`.
+`"when": "=global('0x802~CivilWar.esp') == 1"`.
 
 ### 5.5 What a change affects
 

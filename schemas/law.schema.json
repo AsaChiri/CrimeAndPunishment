@@ -73,10 +73,10 @@
     "ids": { "type": "array", "items": { "$ref": "#/definitions/id" }, "uniqueItems": true },
     "names": { "type": "array", "items": { "$ref": "#/definitions/name" }, "uniqueItems": true },
     "text": { "description": "Player-visible text, or a $KEY from a translation file", "type": "string" },
-    "form": { "description": "Plugin.esp|0x123, the form's ID within its plugin, or an editor ID", "type": "string", "minLength": 1 },
+    "form": { "description": "0x123~Plugin.esp, the form's ID within its plugin, or an editor ID", "type": "string", "minLength": 1 },
     "expression": { "description": "An expression: text starting with =", "type": "string", "pattern": "^=" },
     "conditions": {
-      "description": "Creation Kit conditions, all of which must hold: checked on the player with the enforcer, if any, as target",
+      "description": "Creation Kit conditions, all of which must hold, each Subject Function Param [Param] Op Value [AND|OR] with NONE for a parameter the function doesn't take: checked on the player with the enforcer, if any, as target",
       "type": "array",
       "items": { "type": "string", "minLength": 1 }
     },

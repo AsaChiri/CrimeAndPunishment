@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// What jurisdictions know: forgetting, sharing, pardons, and the global variables the law reads.
 #include "SpecLaw.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -19,14 +18,12 @@ namespace
 		return a_ids;
 	}
 
-	// The jurisdiction's open incidents, as GetIncidents gives them, in order.
-	std::vector<std::uint32_t> Open(const World& a_world, FormID a_jurisdiction)
+	std::vector<std::uint32_t> OpenIncidents(const World& a_world, FormID a_jurisdiction)
 	{
 		return Sorted(a_world.core.GetIncidents(a_jurisdiction));
 	}
 
-	// The gold of the jurisdiction's fines due.
-	double DueGold(const World& a_world, FormID a_jurisdiction)
+	double DueFineGold(const World& a_world, FormID a_jurisdiction)
 	{
 		double gold = 0.0;
 		if (const auto* state = a_world.core.StateOf(a_jurisdiction)) {
@@ -39,7 +36,6 @@ namespace
 		return gold;
 	}
 
-	// The punishments due in the jurisdiction, in order.
 	std::vector<Id> DuePunishments(const World& a_world, FormID a_jurisdiction)
 	{
 		std::vector<Id> punishments;
@@ -53,11 +49,9 @@ namespace
 	}
 }
 
-// ---- Forgetting ----
-
 TEST_CASE("FGT-01: an incident that no forget entry matches is never forgotten", "[forgetting]")
 {
-	World world(LawFile::kRealism);  // Whiterun forgets only by `petty` and `brawl`
+	World world(LawFile::kRealism);
 	const auto murder = world.ReportCrime("skyrim:murder", kWhiterun);
 	world.Advance(365);
 	CHECK(world.Knows(kWhiterun, murder));
@@ -85,7 +79,6 @@ TEST_CASE("FGT-02: a matching entry forgets the incident once afterDays days hav
 
 TEST_CASE("FGT-03: while says when the days count", "[forgetting]")
 {
-	// Realism's `petty`: 7 days, counted while the player is away from Whiterun.
 	World world(LawFile::kRealism);
 	const auto theft = world.Necklace();
 	world.game.present.insert(kWhiterun);
@@ -101,40 +94,44 @@ TEST_CASE("FGT-08: learning of an incident starts again the days of the incident
 {
 	SECTION("a new theft starts petty again, not brawl")
 	{
-		World world(LawFile::kRealism);  // the player is away, so `petty` counts
+		World world(LawFile::kRealism);
+		const auto atDay = [&, start = world.game.now](double a_day) {
+			world.game.now = start + a_day;
+			world.core.Update();
+		};
 		const auto theft = world.Necklace();
 		const auto assault = world.ReportCrime("skyrim:assault", kWhiterun);
-		world.Advance(6);
+		atDay(6);
 		world.Necklace();
-		world.Advance(1);  // day 7 of the first theft
+		atDay(7);
 		CHECK(world.Knows(kWhiterun, theft));
-		world.Advance(23);  // day 30 of the assault
+		atDay(30);
 		CHECK_FALSE(world.Knows(kWhiterun, assault));
 	}
 	SECTION("learning by sharing: from when the jurisdiction learned")
 	{
 		World world(LawFile::kRealism);
 		world.Law(R"({ "jurisdictions": { "skyrim:haafingar": { "forget": { "brawl": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 30 } } } } })", true);
-		const double day0 = world.game.now - 1;  // now is day 1
-		const auto day = [&](double a_day) {
-			world.game.now = day0 + a_day;
+		const auto atDay = [&, start = world.game.now](double a_day) {
+			world.game.now = start + a_day;
 			world.core.Update();
 		};
 		const auto own = world.ReportCrime("skyrim:assault", kHaafingar);
-		day(18);
+		const double reportedToWhiterun = 17;
+		const double sharedWithHaafingar = reportedToWhiterun + 2;
+		atDay(reportedToWhiterun);
 		const auto shared = world.ReportCrime("skyrim:assault", kWhiterun);
-		day(20);  // Whiterun shares it with Haafingar
+		atDay(sharedWithHaafingar);
 		REQUIRE(world.Knows(kHaafingar, shared));
-		day(49);  // 30 days after Whiterun's report, 29 after the share
+		atDay(sharedWithHaafingar + 29);
 		CHECK(world.Knows(kHaafingar, own));
-		day(50);  // 30 days after the share
+		atDay(sharedWithHaafingar + 30);
 		CHECK_FALSE(world.Knows(kHaafingar, own));
 	}
 }
 
 TEST_CASE("FGT-10: with several matching entries, the one with the longest afterDays applies, with its own while", "[forgetting]")
 {
-	// The player stays in Whiterun: `short` would never count; `long` counts anywhere.
 	SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "forget": {
 	    "short": { "match": { "tags": ["property"] }, "afterDays": 7, "while": "=away()" },
 	    "long":  { "match": { "crimes": ["skyrim:theft"] }, "afterDays": 30 } } } } })x");
@@ -148,21 +145,19 @@ TEST_CASE("FGT-10: with several matching entries, the one with the longest after
 
 TEST_CASE("FGT-12: an incident that no jurisdiction knows of any more is dropped", "[forgetting]")
 {
-	// A theft's fine counts the assaults Whiterun knows of.
 	SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "forget": { "f": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 1 } } } },
 	                      "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": "=incident.unitValue + incidents('skyrim:assault') * 1000" } } } } } })x");
 	const auto assault = world.ReportCrime("skyrim:assault", kWhiterun);
 	world.Advance(1);
 	CHECK(world.core.FindIncident(assault) == nullptr);
 	world.Steal(kWhiterun, 1);
-	CHECK(world.ChargeValue(kWhiterun, "skyrim:theft", "skyrim:fine", "gold") == 1);  // incidents() doesn't find it
+	CHECK(world.ChargeValue(kWhiterun, "skyrim:theft", "skyrim:fine", "gold") == 1);
 	world.Settle(kWhiterun);
 	CHECK(std::ranges::none_of(world.core.CriminalRecord(), [](const RecordEntry& a_entry) { return a_entry.crime == "skyrim:assault"; }));
 }
 
 TEST_CASE("FGT-14: forgetting is per jurisdiction", "[forgetting]")
 {
-	// Whiterun forgets an assault after 30 days and shares it with Haafingar after 2; Haafingar forgets nothing.
 	World world(LawFile::kRealism);
 	const auto assault = world.ReportCrime("skyrim:assault", kWhiterun);
 	world.Advance(2);
@@ -171,8 +166,6 @@ TEST_CASE("FGT-14: forgetting is per jurisdiction", "[forgetting]")
 	CHECK_FALSE(world.Knows(kWhiterun, assault));
 	CHECK(world.Knows(kHaafingar, assault));
 }
-
-// ---- Sharing ----
 
 TEST_CASE("SHR-01: a share entry makes the incidents it matches known to the with jurisdictions after afterDays, or at once without it", "[sharing]")
 {
@@ -207,7 +200,7 @@ TEST_CASE("SHR-01: a share entry makes the incidents it matches known to the wit
 
 TEST_CASE("SHR-02: a share whose when is false shares nothing", "[sharing]")
 {
-	World world(LawFile::kRealism);  // allies share while CivilWar.esp|0x801 is 0
+	World world(LawFile::kRealism);
 	world.game.globals[kCivilWarOver] = 1;
 	const auto murder = world.ReportCrime("skyrim:murder", kWhiterun);
 	world.Advance(3);
@@ -219,14 +212,13 @@ TEST_CASE("SHR-02: a share whose when is false shares nothing", "[sharing]")
 
 TEST_CASE("SHR-05: only the jurisdiction an incident was reported to shares it", "[sharing]")
 {
-	// Haafingar shares every incident of its own with Raven Rock at once.
 	World world(LawFile::kRealism);
 	world.Law(R"({ "jurisdictions": { "skyrim:haafingar": { "share": { "onward": { "with": ["skyrim:raven_rock"] } } } } })", true);
 	const auto own = world.ReportCrime("skyrim:murder", kHaafingar);
 	const auto murder = world.ReportCrime("skyrim:murder", kWhiterun);
 	world.Advance(2);
 	world.Advance(1);
-	REQUIRE(world.Knows(kRavenRock, own));  // Haafingar's entry matches murders
+	REQUIRE(world.Knows(kRavenRock, own));
 	REQUIRE(world.Knows(kHaafingar, murder));
 	CHECK_FALSE(world.Knows(kRavenRock, murder));
 }
@@ -246,7 +238,8 @@ TEST_CASE("SHR-07: the receiver judges a shared incident by its own statutes", "
 	SECTION("Haafingar's code has no murder statute: not charged, and the violent part stays 0")
 	{
 		world.Law(R"({ "codes": { "t:no_murder": { "statutes": { "realism:theft": {}, "realism:assault": {}, "realism:heresy": {} } } },
-		               "jurisdictions": { "skyrim:haafingar": { "code": "t:no_murder" } } })", true);
+		               "jurisdictions": { "skyrim:haafingar": { "code": "t:no_murder" } } })",
+			true);
 		const auto murder = world.ReportCrime("skyrim:murder", kWhiterun);
 		world.Advance(2);
 		REQUIRE(world.Knows(kHaafingar, murder));
@@ -267,14 +260,13 @@ TEST_CASE("SHR-11: an incident the origin forgot before the share's afterDays is
 	CHECK_FALSE(world.Knows(kRift, assault));
 }
 
-// ---- Pardons ----
-
 TEST_CASE("PAR-01: Pardon(j, \"\") closes every incident j knows of without a sentence", "[pardons]")
 {
 	SpecWorld world;
 	world.Steal(kWhiterun, 10);
 	world.ReportCrime("skyrim:assault", kWhiterun);
-	world.ReportCrime("skyrim:murder", kWhiterun);  // known, not charged
+	world.ReportCrime("skyrim:murder", kWhiterun);
+	REQUIRE(world.Charged(kWhiterun, "skyrim:murder") == 0);
 	world.core.Pardon(kWhiterun, "");
 	CHECK(world.core.GetIncidents(kWhiterun).empty());
 	CHECK(world.core.CriminalRecord().empty());
@@ -289,7 +281,7 @@ TEST_CASE("PAR-02: Pardon(j, name) closes only the incidents of that crime, tag 
 		const auto pickpocket = world.ReportCrime("skyrim:pickpocket", kWhiterun);
 		const auto assault = world.ReportCrime("skyrim:assault", kWhiterun);
 		world.core.Pardon(kWhiterun, "skyrim:theft");
-		CHECK(Open(world, kWhiterun) == Sorted({ pickpocket, assault }));
+		CHECK(OpenIncidents(world, kWhiterun) == Sorted({ pickpocket, assault }));
 	}
 	SECTION("a tag")
 	{
@@ -298,26 +290,26 @@ TEST_CASE("PAR-02: Pardon(j, name) closes only the incidents of that crime, tag 
 		const auto pickpocket = world.ReportCrime("skyrim:pickpocket", kWhiterun);
 		world.ReportCrime("skyrim:assault", kWhiterun);
 		world.core.Pardon(kWhiterun, "violent");
-		CHECK(Open(world, kWhiterun) == Sorted({ theft, pickpocket }));
+		CHECK(OpenIncidents(world, kWhiterun) == Sorted({ theft, pickpocket }));
 	}
 	SECTION("a statute, whether or not its when holds")
 	{
 		World world(LawFile::kRealism);
-		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 0));  // realism:theft's when is false for it
+		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 0));
+		REQUIRE(world.Charged(kWhiterun, "realism:theft") == 0);
 		world.Necklace();
 		const auto assault = world.ReportCrime("skyrim:assault", kWhiterun);
 		world.core.Pardon(kWhiterun, "realism:theft");
-		CHECK(Open(world, kWhiterun) == std::vector<std::uint32_t>{ assault });
+		CHECK(OpenIncidents(world, kWhiterun) == std::vector<std::uint32_t>{ assault });
 	}
 	SECTION("a statute, as j's code changes it")
 	{
-		// Whiterun's code makes realism:theft match pickpockets, not thefts.
 		World world(LawFile::kRealism);
 		world.Law(R"({ "codes": { "realism:whiterun": { "statutes": { "realism:theft": { "match": { "crimes": ["skyrim:pickpocket"] } } } } } })", true);
 		const auto theft = world.Necklace();
 		world.ReportCrime("skyrim:pickpocket", kWhiterun);
 		world.core.Pardon(kWhiterun, "realism:theft");
-		CHECK(Open(world, kWhiterun) == std::vector<std::uint32_t>{ theft });
+		CHECK(OpenIncidents(world, kWhiterun) == std::vector<std::uint32_t>{ theft });
 	}
 }
 
@@ -325,7 +317,7 @@ TEST_CASE("PAR-03: a pardon by the jurisdiction an incident was reported to clos
 {
 	World world(LawFile::kRealism);
 	const auto murder = world.ReportCrime("skyrim:murder", kWhiterun);
-	world.Advance(2);  // shared with Haafingar and the Reach
+	world.Advance(2);
 	REQUIRE(world.Knows(kHaafingar, murder));
 	REQUIRE(world.Knows(kReach, murder));
 
@@ -360,7 +352,7 @@ TEST_CASE("PAR-09: pardons and forgetting leave punishments due", "[pardons]")
 		world.Advance(1);
 	}
 	REQUIRE(world.Known(kWhiterun) == 0);
-	CHECK(DueGold(world, kWhiterun) == 25);
+	CHECK(DueFineGold(world, kWhiterun) == 25);
 }
 
 TEST_CASE("PAR-10: ClearPunishmentsDue removes punishments due, all of them or one punishment's; incidents stay", "[pardons]")
@@ -368,7 +360,7 @@ TEST_CASE("PAR-10: ClearPunishmentsDue removes punishments due, all of them or o
 	SpecWorld world;
 	world.ReportCrime("skyrim:assault", kWhiterun);
 	REQUIRE(world.core.AcceptSentence(world.Sentence(kWhiterun)));
-	world.Done(false);  // the fine fails: it and the jail after it stay due
+	world.core.PunishmentDone("skyrim:fine", false);
 	REQUIRE(DuePunishments(world, kWhiterun) == std::vector<Id>{ "skyrim:fine", "skyrim:jail" });
 	const auto theft = world.Steal(kWhiterun, 10);
 
@@ -393,7 +385,7 @@ TEST_CASE("PAR-12: PardonIncident(id) closes that one open incident in every jur
 		const auto theft = world.Necklace();
 		const auto murder = world.ReportCrime("skyrim:murder", kWhiterun);
 		const auto other = world.ReportCrime("skyrim:murder", kWhiterun);
-		world.Advance(2);  // both murders shared with Haafingar and the Reach
+		world.Advance(2);
 		REQUIRE(world.Knows(kReach, murder));
 		world.core.PardonIncident(murder);
 		world.core.Flush();
@@ -413,7 +405,7 @@ TEST_CASE("PAR-12: PardonIncident(id) closes that one open incident in every jur
 		world.core.PardonIncident(sentenced);
 		world.core.Flush();
 		CHECK(world.core.CriminalRecord().size() == 1);
-		CHECK(Open(world, kWhiterun) == std::vector<std::uint32_t>{ open });
+		CHECK(OpenIncidents(world, kWhiterun) == std::vector<std::uint32_t>{ open });
 	}
 	SECTION("nothing for an incident already pardoned")
 	{
@@ -424,7 +416,7 @@ TEST_CASE("PAR-12: PardonIncident(id) closes that one open incident in every jur
 		const auto open = world.Steal(kWhiterun, 20);
 		world.core.PardonIncident(pardoned);
 		world.core.Flush();
-		CHECK(Open(world, kWhiterun) == std::vector<std::uint32_t>{ open });
+		CHECK(OpenIncidents(world, kWhiterun) == std::vector<std::uint32_t>{ open });
 	}
 	SECTION("nothing for an ID that doesn't exist")
 	{
@@ -432,7 +424,7 @@ TEST_CASE("PAR-12: PardonIncident(id) closes that one open incident in every jur
 		const auto open = world.Steal(kWhiterun, 10);
 		world.core.PardonIncident(open + 1000);
 		world.core.Flush();
-		CHECK(Open(world, kWhiterun) == std::vector<std::uint32_t>{ open });
+		CHECK(OpenIncidents(world, kWhiterun) == std::vector<std::uint32_t>{ open });
 	}
 	SECTION("punishments due stay as they are")
 	{
@@ -442,7 +434,7 @@ TEST_CASE("PAR-12: PardonIncident(id) closes that one open incident in every jur
 		world.core.PardonIncident(theft);
 		world.core.Flush();
 		REQUIRE_FALSE(world.Knows(kWhiterun, theft));
-		CHECK(DueGold(world, kWhiterun) == 25);
+		CHECK(DueFineGold(world, kWhiterun) == 25);
 	}
 	SECTION("with nothing left to sentence, the encounter is cancelled")
 	{
@@ -477,18 +469,16 @@ TEST_CASE("PAR-13: PardonIncident can be called from any thread and never overta
 	}).join();
 	REQUIRE(id != 0);
 	world.core.Flush();
-	REQUIRE(world.game.CountEvents(EventType::kIncidentRecorded) == 1);  // the report was handled first
+	REQUIRE(world.game.CountEvents(EventType::kIncidentRecorded) == 1);
 	CHECK_FALSE(world.Knows(kWhiterun, id));
 	CHECK(world.Charged(kWhiterun) == 0);
 }
-
-// ---- Global variables ----
 
 TEST_CASE("GLB-01: global(form) is the value of that global variable; a form that doesn't resolve is refused", "[globals]")
 {
 	SECTION("its value")
 	{
-		SpecWorld world(MixedStatute("=global('CivilWar.esp|0x801')"));
+		SpecWorld world(MixedStatute("=global('0x801~CivilWar.esp')"));
 		world.game.globals[kCivilWarOver] = 1;
 		Params fields;
 		fields.Set("damage", 0.0);
@@ -498,6 +488,6 @@ TEST_CASE("GLB-01: global(form) is the value of that global variable; a form tha
 	SECTION("a form that doesn't resolve")
 	{
 		SpecWorld world;
-		CHECK_FALSE(world.Try(MixedStatute("=global('Missing.esp|0x801')")).empty());
+		CHECK_FALSE(world.Try(MixedStatute("=global('0x801~Missing.esp')")).empty());
 	}
 }

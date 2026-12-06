@@ -29,11 +29,11 @@
 
   "jurisdictions": {
     "skyrim:whiterun": { "faction": "CrimeFactionWhiterun", "code": "realism:whiterun", "enforcement": "realism:whiterun",
-                         "presenter": "magistrate:court", "presenterParams": { "courtroom": "Magistrate.esp|0x812" },
+                         "presenter": "magistrate:court", "presenterParams": { "courtroom": "0x812~Magistrate.esp" },
       "forget": { "petty": { "match": { "tags": ["property"] }, "afterDays": 7, "while": "=away()" },
                   "brawl": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 30 } },
       "share":  { "allies": { "match": { "tags": ["violent"] }, "with": ["skyrim:haafingar", "skyrim:reach"], "afterDays": 2,
-                              "when": "=global('CivilWar.esp|0x801') == 0" } } },
+                              "when": "=global('0x801~CivilWar.esp') == 0" } } },
     "skyrim:raven_rock": { "faction": "DLC2CrimeRavenRockFaction", "code": "realism:hold", "enforcement": "realism:raven_rock",
                            "presenter": "guards:conversation", "territory": ["DLC2SolstheimLocation"] },
     // Every other crime faction.
@@ -46,24 +46,24 @@
       "kill": {
         "order": 10,
         "match": { "crimes": ["skyrim:murder"] },
-        "who": { "faction": "CrimeFactionWhiterun", "conditions": ["IsGuard == 1"] },
+        "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
         "encounter": "guards:attack" },
       "resisted": {
         "order": 15,
         "when": "=days_since('guards:resist') < 2 / 24",
-        "who": { "faction": "CrimeFactionWhiterun", "conditions": ["IsGuard == 1"] },
+        "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
         "encounter": "guards:attack" },
       "hunt": {
         "order": 20,
         "match": { "crimes": ["skyrim:murder"] },
         "when": "=charge.days >= 7",
-        "who": { "faction": "Hunters.esp|0x805" },
+        "who": { "faction": "0x805~Hunters.esp" },
         "encounter": "ambush:roadside",
         "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } },
       "arrest": {
         "order": 30,
         "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-        "who": { "faction": "CrimeFactionWhiterun", "conditions": ["IsGuard == 1"] },
+        "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
         "encounter": "guards:arrest" },
       "vigilants": {
         "order": 40,
@@ -75,17 +75,17 @@
       "kill": {
         "order": 10,
         "match": { "crimes": ["skyrim:murder"] },
-        "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["IsGuard == 1"] },
+        "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["Self IsGuard NONE == 1"] },
         "encounter": "guards:attack" },
       "resisted": {
         "order": 15,
         "when": "=days_since('guards:resist') < 2 / 24",
-        "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["IsGuard == 1"] },
+        "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["Self IsGuard NONE == 1"] },
         "encounter": "guards:attack" },
       "arrest": {
         "order": 30,
         "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-        "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["IsGuard == 1"] },
+        "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["Self IsGuard NONE == 1"] },
         "encounter": "guards:arrest" } } },
 
   "encounters": {

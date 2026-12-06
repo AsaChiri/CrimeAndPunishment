@@ -1,2 +1,2 @@
 // An encounter with a timeout of 0.
-{ "encounters": { "def:meet": { "handler": "Meet.esp|0x800", "alias": "Host", "timeoutHours": 0 } } }
+{ "encounters": { "def:meet": { "handler": "0x800~Meet.esp", "alias": "Host", "timeoutHours": 0 } } }

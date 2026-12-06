@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Law changes and running state, saving and loading, events, when CnP works things out again, and the API's reads.
 #include "SpecLaw.h"
 
 #include "core/Api.h"
@@ -18,9 +17,9 @@ namespace
 {
 	constexpr double kHour = 1.0 / 24.0;
 	constexpr double kSecond = kHour / 3600.0;
-	constexpr FormID kGuard = 0xA1;      // a guard of Whiterun
-	constexpr FormID kRiftGuard = 0xB1;  // a guard of the Rift
-	constexpr FormID kHunter = 0xC1;     // one of example-hunters' hunters
+	constexpr FormID kGuard = 0xA1;
+	constexpr FormID kRiftGuard = 0xB1;
+	constexpr FormID kHunter = 0xC1;
 
 	constexpr EventType kEveryEvent[] = { EventType::kIncidentRecorded, EventType::kEnforcementChanged, EventType::kEncounterBegan,
 		EventType::kEncounterEnded, EventType::kResponseChosen, EventType::kSentenceAccepted, EventType::kPunishmentEnded,
@@ -37,7 +36,7 @@ namespace
 		return static_cast<std::size_t>(std::ranges::count(a_ids, a_id));
 	}
 
-	// A new game that loads what this one saved. The game's own save brings back its NPCs and what its aliases hold.
+	// The game's own save brings back its NPCs and what its aliases hold.
 	std::unique_ptr<World> Reload(const World& a_from)
 	{
 		auto to = std::make_unique<World>(LawFile::kNone);
@@ -60,12 +59,10 @@ namespace
 		CHECK(a_loaded.jurisdiction == a_saved.jurisdiction);
 	}
 
-	// What a save keeps, read from the core that saved and from the one that loaded: the same.
 	void CheckSameState(const Core& a_saved, const Core& a_loaded)
 	{
 		CHECK(a_loaded.LawSource() == a_saved.LawSource());
 
-		// Incidents, who knows of them since which day with the days counted toward forgetting, the response log and punishments due.
 		const auto jurisdictions = a_saved.KnownJurisdictions();
 		REQUIRE(Sorted(a_loaded.KnownJurisdictions()) == Sorted(jurisdictions));
 		for (const auto jurisdiction : jurisdictions) {
@@ -131,8 +128,7 @@ namespace
 		}
 	}
 
-	// One arrest in the Rift, from the report to the punishments, then a law change: every kind of event is sent.
-	void ArrestInRift(SpecWorld& a_world)
+	void ArrestInRiftThenChangeLaw(SpecWorld& a_world)
 	{
 		a_world.game.AddGuard(kRiftGuard, kRift);
 		a_world.Steal(kRift, 10);
@@ -149,17 +145,15 @@ namespace
 		}
 	}
 
-	// A C++ function the law can call, whose value changes without a signal.
-	double g_signal = 0.0;
+	double g_cppFunctionValue = 0.0;
 
-	void RegisterSignal()
+	void RegisterCppFunction()
 	{
-		if (!IsExprFunctionRegistered("statetests.signal")) {
-			RegisterExprFunction("statetests.signal", [](const std::vector<double>&, const ExprContext&) { return g_signal; });
+		if (!IsExprFunctionRegistered("statetests.value")) {
+			RegisterExprFunction("statetests.value", [](const std::vector<double>&, const ExprContext&) { return g_cppFunctionValue; });
 		}
 	}
 
-	// What a C++ listener is sent, kept.
 	struct Received
 	{
 		std::uint32_t type = 0;
@@ -187,8 +181,6 @@ namespace
 		std::vector<std::string> texts;
 	};
 
-	// Two worlds alike, each with a theft and an assault in Whiterun and a guard to submit to: one is called through the C++ API,
-	// the other through the core's calls that Papyrus makes.
 	struct Twins
 	{
 		Twins()
@@ -205,8 +197,6 @@ namespace
 		cnp::Api api{ cpp.core };
 	};
 }
-
-// ---- Law changes and running state (CHL) ----
 
 TEST_CASE("CHL-01: open incidents are charged by the law in force, whenever the crime happened; pardoned ones stay closed", "[law-changes]")
 {
@@ -339,17 +329,15 @@ TEST_CASE("CHL-06: punishments due and the criminal record stay as they are: a d
 	CheckSameRecord(entry, w.core.CriminalRecord()[0]);
 }
 
-// ---- Saving and loading (SAVE) ----
-
 TEST_CASE("SAVE-01: the law, what jurisdictions know, the record, custody, the running encounter, the log and punishments are saved and restored equal", "[save]")
 {
 	SpecWorld w(R"({ "jurisdictions": { "s:whiterun": {
 	    "forget": { "all": { "afterDays": 30 } },
 	    "share": { "violent": { "match": { "tags": ["violent"] }, "with": ["s:rift"], "afterDays": 1 } } } } })");
-	w.DueFine(kRift, 30);  // a sentence in the record, and a fine due in the Rift
+	w.DueFine(kRift, 30);
 	w.Steal(kWhiterun, 10);
 	w.ReportCrime("skyrim:assault", kWhiterun);
-	w.Advance(1);  // the Rift learns of the assault on day 11; Whiterun has counted a day toward forgetting
+	w.Advance(1);
 	auto& guard = w.game.AddGuard(kGuard, kWhiterun);
 	w.core.Update();
 	REQUIRE(w.core.GetRunningEncounter() == "guards:arrest");
@@ -413,7 +401,6 @@ TEST_CASE("SAVE-04: each saved record has its own version number, and a record s
 
 	SECTION("saves written before a record's version changed load")
 	{
-		// Each file is CnP's saved state written by an earlier version of the core, kept when a record's version changes.
 		const std::filesystem::path folder = Data("tests/data/StateTests/Saves");
 		if (!std::filesystem::exists(folder) || std::filesystem::is_empty(folder)) {
 			SKIP("no saves of an older version yet: one is added to this folder when a record's version changes");
@@ -439,14 +426,15 @@ TEST_CASE("SAVE-05: forms are saved as plugin name plus local ID, so the same fo
 	SpecWorld w;
 	const auto assault = w.core.ReportNow({ .crime = "skyrim:assault", .victim = kHunters, .jurisdiction = kWhiterun });
 	const auto saved = w.core.Save();
-	CHECK(saved.dump().find("hunters.esp|0x805") != std::string::npos);
+	CHECK(saved.dump().find("0x805~hunters.esp") != std::string::npos);
 
 	World moved(LawFile::kNone);
-	moved.game.forms["hunters.esp|0x805"] = 0x06000805;  // Hunters.esp now loads one place later
+	constexpr FormID kHuntersOnePlaceLater = 0x06000805;
+	moved.game.forms["0x805~hunters.esp"] = kHuntersOnePlaceLater;
 	Problems problems;
 	REQUIRE(moved.core.Load(saved, problems));
 	REQUIRE(moved.core.FindIncident(assault));
-	CHECK(moved.core.FindIncident(assault)->victim == 0x06000805);
+	CHECK(moved.core.FindIncident(assault)->victim == kHuntersOnePlaceLater);
 }
 
 TEST_CASE("SAVE-06: a saved form that no longer exists, such as a victim from a removed plugin, is read as none", "[save]")
@@ -455,7 +443,7 @@ TEST_CASE("SAVE-06: a saved form that no longer exists, such as a victim from a 
 	const auto assault = w.core.ReportNow({ .crime = "skyrim:assault", .victim = kHunters, .jurisdiction = kWhiterun });
 
 	World removed(LawFile::kNone);
-	removed.game.forms.erase("hunters.esp|0x805");  // Hunters.esp is uninstalled
+	removed.game.forms.erase("0x805~hunters.esp");
 	Problems problems;
 	REQUIRE(removed.core.Load(w.core.Save(), problems));
 	REQUIRE(removed.core.FindIncident(assault));
@@ -480,7 +468,7 @@ TEST_CASE("SAVE-09: after a load, the law is compiled, state restored and checke
 	SECTION("a save that fails its check: nothing is charged and nothing begins")
 	{
 		SpecWorld w;
-		w.ReportCrime("test:vandalism", kWhiterun);  // a crime the law doesn't name
+		w.ReportCrime("test:vandalism", kWhiterun);
 		w.Steal(kWhiterun, 10);
 		World other(LawFile::kNone, Installed{ .examples = false });
 		other.game.AddGuard(kGuard, kWhiterun);
@@ -543,8 +531,6 @@ TEST_CASE("SAVE-13: incident IDs aren't reused after a load", "[save]")
 	CHECK(next != reserved);
 }
 
-// ---- Events (EVT) ----
-
 TEST_CASE("EVT-02: CnP_EnforcementChanged is sent when the rules that apply change, and when enforcement begins or stops waiting", "[events]")
 {
 	SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "forget": { "all": { "afterDays": 1 } } } } })");
@@ -586,7 +572,7 @@ TEST_CASE("EVT-02: CnP_EnforcementChanged is sent when the rules that apply chan
 TEST_CASE("EVT-10: every event's sender is the jurisdiction's faction, except CnP_LawChanged and CnP_EnforcementChanged, which have none", "[events]")
 {
 	SpecWorld w;
-	ArrestInRift(w);
+	ArrestInRiftThenChangeLaw(w);
 	for (const auto& event : w.game.events) {
 		INFO(EventName(event.type));
 		const bool none = event.type == EventType::kLawChanged || event.type == EventType::kEnforcementChanged;
@@ -596,7 +582,7 @@ TEST_CASE("EVT-10: every event's sender is the jurisdiction's faction, except Cn
 
 TEST_CASE("EVT-11: handlers are told once when their encounter, custody or punishment begins, and once when it ends, however it ends", "[events]")
 {
-	SpecWorld w(MixedStatute("=1"));  // vandalism imposes test:mixed, whose handler is a quest
+	SpecWorld w(MixedStatute("=1"));
 	auto& guard = w.game.AddGuard(kGuard, kWhiterun);
 	w.ReportCrime("test:vandalism", kWhiterun);
 	const auto& definitions = w.core.GetDefinitions();
@@ -712,7 +698,7 @@ TEST_CASE("EVT-12: C++ listeners get every event in full, filtered by their Even
 	api.Listen(&all, CnP::API::kAllEvents);
 	api.Listen(&some, CnP::API::MaskOf(CnP::API::EventType::kIncidentRecorded) | CnP::API::MaskOf(CnP::API::EventType::kLawChanged));
 	const auto from = w.game.events.size();
-	ArrestInRift(w);
+	ArrestInRiftThenChangeLaw(w);
 
 	std::vector<Received> sent;
 	std::vector<Received> wanted;
@@ -727,8 +713,6 @@ TEST_CASE("EVT-12: C++ listeners get every event in full, filtered by their Even
 	CHECK(all.received == sent);
 	CHECK(some.received == wanted);
 }
-
-// ---- When CnP works things out again (THR) ----
 
 TEST_CASE("THR-05: charges and enforcement are worked out again when an incident or the law changes, when a mod asks, and on the tick", "[threading]")
 {
@@ -787,7 +771,7 @@ TEST_CASE("THR-05: charges and enforcement are worked out again when an incident
 		w.game.AddGuard(kGuard, kWhiterun);
 		w.Steal(kWhiterun, 10);
 		REQUIRE(w.core.GetRunningEncounter().empty());
-		w.game.present.clear();  // the player leaves the hold
+		w.game.present.clear();
 		w.core.Update();
 		CHECK(w.core.GetRunningEncounter() == "guards:arrest");
 	}
@@ -805,16 +789,16 @@ TEST_CASE("THR-05: charges and enforcement are worked out again when an incident
 
 	SECTION("on the tick: a C++ function's value changing")
 	{
-		RegisterSignal();
-		g_signal = 0.0;
-		SpecWorld w(R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=statetests.signal() > 0" } } } })x");
+		RegisterCppFunction();
+		g_cppFunctionValue = 0.0;
+		SpecWorld w(R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=statetests.value() > 0" } } } })x");
 		w.game.AddGuard(kGuard, kWhiterun);
 		w.Steal(kWhiterun, 10);
 		REQUIRE(w.core.GetRunningEncounter().empty());
-		g_signal = 1.0;
+		g_cppFunctionValue = 1.0;
 		w.core.Update();
 		CHECK(w.core.GetRunningEncounter() == "guards:arrest");
-		g_signal = 0.0;
+		g_cppFunctionValue = 0.0;
 	}
 
 	SECTION("on the tick: a global variable changing")
@@ -829,8 +813,6 @@ TEST_CASE("THR-05: charges and enforcement are worked out again when an incident
 	}
 }
 
-// ---- API reads (API) ----
-
 TEST_CASE("API-02: GetJurisdiction and the params, by the ID of the running encounter, its responses, the custody's presenter or the punishment carried out", "[api]")
 {
 	SECTION("the running encounter")
@@ -838,7 +820,7 @@ TEST_CASE("API-02: GetJurisdiction and the params, by the ID of the running enco
 		World w(LawFile::kRealism);
 		w.game.npcs.push_back(Npc{ .id = kHunter, .factions = { kHunters } });
 		w.ReportCrime("skyrim:murder", kWhiterun);
-		w.Advance(7);  // realism's hunt
+		w.Advance(7);
 		REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");
 		CHECK(w.core.GetJurisdiction("ambush:roadside") == kWhiterun);
 		CHECK(w.core.GetParamFloat("ambush:roadside", "gang") == 1);
@@ -874,7 +856,7 @@ TEST_CASE("API-02: GetJurisdiction and the params, by the ID of the running enco
 	{
 		SpecWorld w(R"({ "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] },
 		    "punishments": { "m": { "punishment": "test:mixed",
-		                            "params": { "x": 2.5, "text": "abc", "item": "Skyrim.esm|0x58F72", "flag": true, "n": 3 } } } } },
+		                            "params": { "x": 2.5, "text": "abc", "item": "0x58F72~Skyrim.esm", "flag": true, "n": 3 } } } } },
 		  "codes": { "s:code": { "statutes": { "s:mixed": {} } } } })");
 		w.ReportCrime("test:vandalism", kWhiterun);
 		REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));
@@ -893,15 +875,21 @@ TEST_CASE("API-02: GetJurisdiction and the params, by the ID of the running enco
 		w.game.AddGuard(kGuard, kWhiterun);
 		w.Necklace();
 		REQUIRE(w.core.GetRunningEncounter() == "guards:arrest");
-		const std::pair<std::string_view, std::string_view> others[] = {
-			{ "no:such", "x" },                 // nothing
-			{ "guards:attack", "x" },           // an encounter not running
-			{ "ambush:fight", "x" },            // a response of an encounter not running
-			{ "magistrate:court", "courtroom" },  // a presenter, outside custody
-			{ "skyrim:fine", "gold" }           // a punishment not being carried out
+		struct Other
+		{
+			std::string_view what;
+			std::string_view id;
+			std::string_view param;
 		};
-		for (const auto& [id, param] : others) {
-			INFO(id);
+		const Other others[] = {
+			{ "nothing", "no:such", "x" },
+			{ "an encounter not running", "guards:attack", "x" },
+			{ "a response of an encounter not running", "ambush:fight", "x" },
+			{ "a presenter, outside custody", "magistrate:court", "courtroom" },
+			{ "a punishment not being carried out", "skyrim:fine", "gold" },
+		};
+		for (const auto& [what, id, param] : others) {
+			INFO(id << ", " << what);
 			CHECK(w.core.GetJurisdiction(id) == 0);
 			CHECK(w.core.GetParamFloat(id, param) == 0);
 			CHECK(w.core.GetParamString(id, param).empty());
@@ -929,8 +917,8 @@ TEST_CASE("API-04: C++ main-thread calls behave as their Papyrus versions; the l
 		CHECK(t.api.SubmitTo(kGuard) == papyrus);
 		CHECK(t.cpp.InCustody(kWhiterun));
 		CHECK(t.cpp.core.Save() == t.papyrus.core.Save());
-		const bool again = t.papyrus.core.SubmitTo(kGuard);  // already in custody
-		CHECK(t.api.SubmitTo(kGuard) == again);
+		const bool whileInCustody = t.papyrus.core.SubmitTo(kGuard);
+		CHECK(t.api.SubmitTo(kGuard) == whileInCustody);
 	}
 
 	SECTION("SetLaw")
@@ -994,7 +982,7 @@ TEST_CASE("API-05: GetIncidents gives the open incidents a jurisdiction knows of
 
 	SECTION("an incident shared to the jurisdiction is listed there")
 	{
-		w.Advance(2);  // Whiterun shares violent incidents with Haafingar after 2 days
+		w.Advance(2);
 		CHECK(w.core.GetIncidents(kHaafingar, "") == std::vector{ assault });
 	}
 

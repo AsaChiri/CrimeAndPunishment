@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Changing the law: reading and changing it, its checks, everything it names resolving, the check at load, import and export, and codes.
 #include "SpecLaw.h"
 
 #include "core/Schema.h"
@@ -20,11 +19,10 @@ using namespace cnp::test;
 namespace
 {
 	constexpr FormID kGuard = 0xA1;
+	constexpr std::string_view kLaborServiceQuest = "0x800~labor.esp";
 
-	// A name and what goes with it, such as a patch of the law.
 	using Cases = std::vector<std::pair<std::string, std::string>>;
 
-	// A file or folder of tests/data/LawTests.
 	std::string File(std::string_view a_name)
 	{
 		return Data("tests/data/LawTests/" + std::string(a_name));
@@ -39,7 +37,6 @@ namespace
 		return *value;
 	}
 
-	// The JSON a file holds, comments left out.
 	Json Content(const std::filesystem::path& a_file)
 	{
 		std::ifstream stream(a_file, std::ios::binary);
@@ -49,8 +46,7 @@ namespace
 		return Parsed(text.str());
 	}
 
-	// The same content, whatever the order of keys.
-	bool Same(const Json& a_left, const Json& a_right)
+	bool SameIgnoringKeyOrder(const Json& a_left, const Json& a_right)
 	{
 		return nlohmann::json::parse(a_left.dump()) == nlohmann::json::parse(a_right.dump());
 	}
@@ -61,7 +57,6 @@ namespace
 		return a_names;
 	}
 
-	// The punishments the jurisdiction's charges impose, sorted.
 	std::vector<Id> Imposed(const World& a_world, FormID a_jurisdiction)
 	{
 		std::vector<Id> punishments;
@@ -73,14 +68,12 @@ namespace
 		return Sorted(std::move(punishments));
 	}
 
-	// Whether a punishment of this ID is due in the jurisdiction.
 	bool IsDue(const World& a_world, FormID a_jurisdiction, std::string_view a_punishment)
 	{
 		const auto* state = a_world.core.StateOf(a_jurisdiction);
 		return state && std::ranges::any_of(state->due, [&](const Due& a_due) { return a_due.part.punishment == a_punishment; });
 	}
 
-	// Loads a save into the world; whether CnP stopped, with errors to show.
 	bool LoadStops(World& a_world, const Json& a_saved)
 	{
 		Problems problems;
@@ -88,7 +81,6 @@ namespace
 		return a_world.core.Stopped() && !a_world.core.Errors().empty();
 	}
 
-	// The law in a save, wherever the save keeps it: the part equal to the law the core had.
 	Json* SavedLaw(Json& a_saved, const Json& a_law)
 	{
 		if (a_saved == a_law) {
@@ -104,7 +96,6 @@ namespace
 		return nullptr;
 	}
 
-	// An empty folder of its own in the temporary folder, removed afterwards.
 	struct TempFolder
 	{
 		explicit TempFolder(std::string_view a_name) :
@@ -125,12 +116,9 @@ namespace
 		std::filesystem::path path;
 	};
 
-	// realism's fine for a theft in Whiterun's code, which the siege changes.
 	constexpr std::string_view kSiegeFine = "/codes/realism:whiterun/statutes/realism:theft/punishments/fine/params/gold";
 	constexpr std::string_view kTripled = R"x("=floor(incident.count * incident.unitValue * 1.5)")x";
 }
-
-// ---- Changing the law: calls, checks, atomicity (LAW) ----
 
 TEST_CASE("LAW-01: a new save's law is empty: reports are recorded, and charged once a law is imported or set up", "[law]")
 {
@@ -156,7 +144,7 @@ TEST_CASE("LAW-03: GetLaw(path) returns that part as JSON, or \"\" if nothing is
 	World w(LawFile::kRealism);
 	SECTION("a part")
 	{
-		CHECK(Same(Parsed(w.core.GetLaw("/statutes/realism:murder")),
+		CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("/statutes/realism:murder")),
 			Parsed(R"({ "match": { "crimes": ["skyrim:murder"] }, "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } } })")));
 	}
 	SECTION("/jurisdictions/talos:thalmor before the Talos import")
@@ -243,7 +231,7 @@ TEST_CASE("LAW-07: SetLaw(path, json) replaces that part and returns \"\"; the e
 	SECTION("the empty path is the whole law")
 	{
 		CHECK(w.core.SetLaw("", kSpecLaw).empty());
-		CHECK(Same(Parsed(w.core.GetLaw("")), Parsed(kSpecLaw)));
+		CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("")), Parsed(kSpecLaw)));
 	}
 }
 
@@ -254,7 +242,7 @@ TEST_CASE("LAW-09: SetLaw creates missing objects on the way; the result is chec
 	{
 		REQUIRE(w.core.SetLaw("/encounters", "null").empty());
 		CHECK(w.core.SetLaw("/encounters/guards:arrest/responses/guards:influence", "{}").empty());
-		CHECK(Same(Parsed(w.core.GetLaw("/encounters")), Parsed(R"({ "guards:arrest": { "responses": { "guards:influence": {} } } })")));
+		CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("/encounters")), Parsed(R"({ "guards:arrest": { "responses": { "guards:influence": {} } } })")));
 	}
 	SECTION("a path below a string returns an error")
 	{
@@ -318,7 +306,6 @@ TEST_CASE("LAW-14: a change that fails any check returns an error and leaves the
 		CHECK_FALSE(w.core.ImportLawFile(File("NotJson.json"), true).empty());
 		CHECK(unchanged());
 	}
-	// A PatchLaw that changes a statute, a punishment and a rule, the rule's change failing the schema, what it names, or compiling.
 	const Cases rules{
 		{ "the schema", R"("colour": "red")" },
 		{ "a name that doesn't resolve", R"("encounter": "other:arrest")" },
@@ -329,7 +316,7 @@ TEST_CASE("LAW-14: a change that fails any check returns an error and leaves the
 		{
 			const auto patch = R"({ "statutes": { "s:theft": { "title": "$Theft" } }, "punishments": { "skyrim:fine": { "order": 25 } },
 			                        "enforcement": { "s:rules": { "arrest": { )" +
-			                   rule + " } } } }";
+							   rule + " } } } }";
 			CHECK_FALSE(w.core.PatchLaw("", patch).empty());
 			CHECK(unchanged());
 		}
@@ -387,11 +374,11 @@ TEST_CASE("LAW-27: SetLaw(path, \"null\") removes only that key; in the siege ex
 	World w(LawFile::kRealism);
 	w.Necklace();
 	REQUIRE(w.Fine(kWhiterun) == 150);
-	REQUIRE(w.core.GetLaw(kSiegeFine).empty());  // Whiterun's code has no value of its own
+	REQUIRE(w.core.GetLaw(kSiegeFine).empty());
 	REQUIRE(w.core.SetLaw(kSiegeFine, kTripled).empty());
 	CHECK(w.core.SetLaw(kSiegeFine, "null").empty());
 	CHECK(w.core.GetLaw(kSiegeFine).empty());
-	CHECK(Same(Parsed(w.core.GetLaw("/codes/realism:whiterun/statutes/realism:theft")), Parsed(R"({ "punishments": { "fine": { "params": {} } } })")));
+	CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("/codes/realism:whiterun/statutes/realism:theft")), Parsed(R"({ "punishments": { "fine": { "params": {} } } })")));
 	CHECK(w.Fine(kWhiterun) == 150);
 }
 
@@ -405,12 +392,9 @@ TEST_CASE("LAW-30: a failing change of the law is logged with its validation rep
 	CHECK(w.game.Logged(error.substr(0, error.find('\n'))));
 }
 
-// ---- Everything resolves, and the check at load (MISS) ----
-
 TEST_CASE("MISS-01: a change, import or merge whose result names something that doesn't resolve is refused, with the path", "[resolve]")
 {
 	SpecWorld w;
-	// Each patch is merged into SpecWorld's law; the error names where in the law the name is.
 	const std::vector<std::tuple<std::string, std::string, std::string>> unresolved{
 		{ "a jurisdiction's code", R"({ "jurisdictions": { "s:whiterun": { "code": "s:none" } } })", "/jurisdictions/s:whiterun/code" },
 		{ "a jurisdiction's enforcement", R"({ "jurisdictions": { "s:whiterun": { "enforcement": "s:none" } } })", "/jurisdictions/s:whiterun/enforcement" },
@@ -426,7 +410,7 @@ TEST_CASE("MISS-01: a change, import or merge whose result names something that 
 		{ "another encounter's response", R"({ "encounters": { "guards:arrest": { "responses": { "ambush:run": {} } } } })",
 			"/encounters/guards:arrest/responses/ambush:run" },
 		{ "an unregistered function", R"({ "statutes": { "s:theft": { "when": "=lawtests.unregistered(1) > 0" } } })", "/statutes/s:theft/when" },
-		{ "a form that doesn't resolve", R"({ "jurisdictions": { "s:rift": { "faction": "Missing.esp|0x800" } } })", "/jurisdictions/s:rift/faction" },
+		{ "a form that doesn't resolve", R"({ "jurisdictions": { "s:rift": { "faction": "0x800~Missing.esp" } } })", "/jurisdictions/s:rift/faction" },
 		{ "a form created in play", R"({ "jurisdictions": { "s:rift": { "faction": "SpawnedThing" } } })", "/jurisdictions/s:rift/faction" },
 		{ "days_since('x:y')", R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=days_since('x:y') < 1" } } } })x", "/enforcement/s:rules/arrest/when" },
 		{ "incidents('x:y')", R"x({ "statutes": { "s:theft": { "when": "=incidents('x:y') > 0" } } })x", "/statutes/s:theft/when" }
@@ -472,18 +456,16 @@ TEST_CASE("MISS-10: a statute with the ID of an installed crime is refused, and 
 	}
 	SECTION("at load")
 	{
-		// Saved where skyrim:theft wasn't installed, and loaded where Vanilla Reports defines it.
-		World before(LawFile::kNone, Installed{ .vanillaReports = false });
-		before.Law(R"({ "statutes": { "skyrim:theft": { "match": { "crimes": ["skyrim:jail_escape"] } } } })");
-		World after(LawFile::kNone);
-		CHECK(LoadStops(after, before.core.Save()));
+		World withoutVanillaReports(LawFile::kNone, Installed{ .vanillaReports = false });
+		withoutVanillaReports.Law(R"({ "statutes": { "skyrim:theft": { "match": { "crimes": ["skyrim:jail_escape"] } } } })");
+		World withVanillaReports(LawFile::kNone);
+		CHECK(LoadStops(withVanillaReports, withoutVanillaReports.core.Save()));
 	}
 }
 
 TEST_CASE("MISS-03: a law that uses a punishment whose requires names a form that doesn't resolve is refused", "[resolve]")
 {
-	// law:exile requires the player in Exile.esp|0x801, which isn't loaded. Its definition is installed after the check of the new game, so
-	// that the law's own check is what refuses it.
+	// Installed after the new game's check, so that the law's check is what refuses it.
 	SpecWorld w;
 	Problems problems;
 	w.core.GetDefinitions().LoadDirectory(File("ExileRequirement"), problems);
@@ -495,16 +477,18 @@ TEST_CASE("MISS-04: a saved law that doesn't pass its checks at load stops CnP, 
 {
 	SECTION("a plugin is gone")
 	{
-		SpecWorld w;  // its Rift is Skyrim.esm|0x2816B
+		SpecWorld w;
+		const std::string specLawRift = "0x2816b~skyrim.esm";
 		World loaded(LawFile::kNone);
-		loaded.game.forms.erase("skyrim.esm|0x2816b");
+		loaded.game.forms.erase(specLawRift);
 		CHECK(LoadStops(loaded, w.core.Save()));
 	}
 	SECTION("a handler is gone")
 	{
-		SpecWorld w(R"({ "jurisdictions": { "s:others": { "presenter": "test:notice" } } })");  // Notice.esp|0x800
+		SpecWorld w(R"({ "jurisdictions": { "s:others": { "presenter": "test:notice" } } })");
+		const std::string noticeQuest = "0x800~notice.esp";
 		World loaded(LawFile::kNone);
-		loaded.game.missingHandlers.insert("notice.esp|0x800");
+		loaded.game.missingHandlers.insert(noticeQuest);
 		CHECK(LoadStops(loaded, w.core.Save()));
 	}
 	SECTION("a function is gone")
@@ -513,7 +497,7 @@ TEST_CASE("MISS-04: a saved law that doesn't pass its checks at load stops CnP, 
 		auto saved = w.core.Save();
 		auto* law = SavedLaw(saved, w.core.LawSource());
 		REQUIRE(law);
-		(*law)["statutes"]["s:theft"]["when"] = "=lawtests.gone(1) == 1";  // no mod registers it in this session
+		(*law)["statutes"]["s:theft"]["when"] = "=lawtests.gone(1) == 1";
 		World loaded(LawFile::kNone);
 		CHECK(LoadStops(loaded, saved));
 		CHECK(Describe(loaded.core.Errors()).find("lawtests.gone") != std::string::npos);
@@ -522,7 +506,7 @@ TEST_CASE("MISS-04: a saved law that doesn't pass its checks at load stops CnP, 
 
 TEST_CASE("MISS-06: what the save has running is checked at load", "[resolve]")
 {
-	// Each save is made with a law that doesn't name the example definitions, and loaded where they aren't installed.
+	// Each save's law names none of the example definitions; only what runs does.
 	const Installed withoutExamples{ .examples = false };
 	SECTION("a running encounter whose definition is gone")
 	{
@@ -580,12 +564,11 @@ TEST_CASE("MISS-06: what the save has running is checked at load", "[resolve]")
 
 TEST_CASE("MISS-07: a stopped CnP does nothing, and its errors can be read", "[resolve]")
 {
-	// A save with a theft charged in Whiterun, loaded while labor:service's quest is gone.
 	SpecWorld w;
 	w.Steal(kWhiterun, 30);
 	const auto saved = w.core.Save();
 	World stopped(LawFile::kNone);
-	stopped.game.missingHandlers.insert("labor.esp|0x800");
+	stopped.game.missingHandlers.insert(std::string(kLaborServiceQuest));
 	stopped.game.AddGuard(kGuard, kWhiterun);
 	REQUIRE(LoadStops(stopped, saved));
 	auto& core = stopped.core;
@@ -663,18 +646,16 @@ TEST_CASE("MISS-07: a stopped CnP does nothing, and its errors can be read", "[r
 
 TEST_CASE("MISS-08: saving while stopped writes back what was loaded; once the cause is fixed, the save loads as it was", "[resolve]")
 {
-	// A fine due in Whiterun, and custody in the Rift over a theft there.
 	SpecWorld w;
 	w.DueFine(kWhiterun, 30);
 	w.Steal(kRift, 10);
 	REQUIRE(w.Custody(kRift));
 	const auto saved = w.core.Save();
 
-	// Loaded while labor:service's quest is gone; the game keeps its NPCs and aliases.
 	World loaded(LawFile::kNone);
 	loaded.game.npcs = w.game.npcs;
 	loaded.game.aliases = w.game.aliases;
-	loaded.game.missingHandlers.insert("labor.esp|0x800");
+	loaded.game.missingHandlers.insert(std::string(kLaborServiceQuest));
 	REQUIRE(LoadStops(loaded, saved));
 	SECTION("saving while stopped writes back what was loaded")
 	{
@@ -696,7 +677,7 @@ TEST_CASE("MISS-08: saving while stopped writes back what was loaded; once the c
 
 TEST_CASE("MISS-09: a law that calls a function a C++ mod registers at kPostLoad passes the check at load", "[resolve]")
 {
-	// Registered once for the whole run, as a mod does at kPostLoad.
+	// Once for the whole run, as a mod registers at kPostLoad.
 	static const bool registered = RegisterExprFunction("lawtests.one", [](const std::vector<double>&, const ExprContext&) { return 1.0; });
 	(void)registered;
 	REQUIRE(IsExprFunctionRegistered("lawtests.one"));
@@ -710,8 +691,7 @@ TEST_CASE("MISS-09: a law that calls a function a C++ mod registers at kPostLoad
 
 TEST_CASE("MISS-11: a mod can be uninstalled once the law, its incidents and its punishments due are cleared of it", "[resolve]")
 {
-	// The example definitions are the mod: s:vandal charges its crime test:vandalism with its punishment test:mixed. One vandalism is
-	// sentenced, and its test:mixed failed, so it is due; another is open. The mod's content is then taken out of the law.
+	// The example definitions play the mod.
 	SpecWorld w(R"({ "statutes": { "s:vandal": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } } },
 	                 "codes": { "s:code": { "statutes": { "s:vandal": {} } } } })");
 	w.ReportCrime("test:vandalism", kWhiterun);
@@ -757,15 +737,13 @@ TEST_CASE("MISS-13: tags need no installed crime", "[resolve]")
 	}
 }
 
-// ---- Import, merge, export (IO) ----
-
 TEST_CASE("IO-01: ImportLaw(file, false) replaces the whole law, and the result is checked as any change", "[io]")
 {
 	SpecWorld w;
 	SECTION("the file replaces the whole law")
 	{
 		CHECK(w.core.ImportLawFile(File("Whole.json"), false).empty());
-		CHECK(Same(Parsed(w.core.GetLaw("")), Content(File("Whole.json"))));
+		CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("")), Content(File("Whole.json"))));
 	}
 	SECTION("a file whose law names what isn't installed is refused, and the law stays")
 	{
@@ -781,11 +759,11 @@ TEST_CASE("IO-02: ImportLaw(file, true) merges the file into the law as an RFC 7
 	{
 		World w(LawFile::kNone);
 		CHECK(w.core.ImportLawFile(File("Whole.json"), true).empty());
-		CHECK(Same(Parsed(w.core.GetLaw("")), Content(File("Whole.json"))));
+		CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("")), Content(File("Whole.json"))));
 	}
 	SECTION("{\"jurisdictions\": {\"skyrim:reach\": null}} removes that jurisdiction")
 	{
-		// A law in which nothing else names the Reach: Vanilla's guild modifier names it.
+		// Not the Vanilla law, whose guild modifier names the Reach.
 		World w(LawFile::kNone);
 		REQUIRE(w.core.ImportLawFile(File("Whole.json"), false).empty());
 		REQUIRE(w.core.SetLaw("/jurisdictions/skyrim:reach", R"({ "faction": "CrimeFactionReach", "code": "w:code", "presenter": "guards:conversation" })").empty());
@@ -798,7 +776,7 @@ TEST_CASE("IO-02: ImportLaw(file, true) merges the file into the law as an RFC 7
 		auto expected = Parsed(w.core.GetLaw(""));
 		CHECK(w.core.ImportLawFile(File("OneAmount.json"), true).empty());
 		expected["statutes"]["vanilla:theft"]["punishments"]["fine"]["params"]["gold"] = "=incident.count * incident.unitValue";
-		CHECK(Same(Parsed(w.core.GetLaw("")), expected));
+		CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("")), expected));
 	}
 }
 
@@ -813,7 +791,7 @@ TEST_CASE("IO-06: ExportLaw(file) writes the law; importing it with replace give
 		REQUIRE(std::filesystem::exists(file));
 		World imported(LawFile::kNone);
 		CHECK(imported.core.ImportLawFile(file, false).empty());
-		CHECK(Same(Parsed(imported.core.GetLaw("")), Parsed(w.core.GetLaw(""))));
+		CHECK(SameIgnoringKeyOrder(Parsed(imported.core.GetLaw("")), Parsed(w.core.GetLaw(""))));
 	}
 	SECTION("the empty law")
 	{
@@ -851,11 +829,8 @@ TEST_CASE("IO-12: only the resulting law is checked; a file meant for merging ne
 	}
 }
 
-// ---- Codes (CODE) ----
-
 TEST_CASE("CODE-01: a jurisdiction applies only the statutes its code lists", "[codes]")
 {
-	// Whiterun's code doesn't list s:theft; the Rift's code does.
 	SpecWorld w(R"({ "codes": { "s:code": { "statutes": { "s:theft": null } }, "s:rift_code": { "statutes": { "s:theft": {} } } },
 	                 "jurisdictions": { "s:rift": { "code": "s:rift_code" } } })");
 	SECTION("a statute the code doesn't list charges nothing there")

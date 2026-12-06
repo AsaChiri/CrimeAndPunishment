@@ -197,56 +197,20 @@ Four parts reproduce it: CnP's built-in definitions and handlers, and the three 
 
 ### 5.1 The Vanilla law file
 
-Vanilla Law installs the file, and the player imports it ([04 §5.3](04-definitions-and-the-law.md#53-law-files)).
-
-**Statutes,** one per crime of the original game, with the game's default values:
-
-| Crime | The engine's crime type | Fine | Violent |
-| --- | --- | --- | --- |
-| `skyrim:theft` | steal | ⌊count × value × 0.5⌋, at least 1. The report gives a horse the value 100, so stealing one costs 50 | no |
-| `skyrim:pickpocket` | pickpocket | 25 | no |
-| `skyrim:trespass` | trespass | 5 | no |
-| `skyrim:assault` | attack | 40 | yes |
-| `skyrim:murder` | murder | 1000 | yes |
-| `skyrim:werewolf` | werewolf | 1000 | no |
-| `skyrim:jail_escape` | escape | 100; none in the Reach, whose code leaves it out | no |
-
-Each statute also imposes `skyrim:confiscation`.
-
-- **Jurisdictions:** the nine holds, Raven Rock and the Orc strongholds, and one without `faction` for every other crime faction, which has no
-  enforcement. Nothing is forgotten or shared. Each names the presenter `guards:conversation`, with its param `moveAfterPaying` true; in the Orc
-  strongholds, which have no jail, it is false.
-- **Enforcement rules:** a set per hold, for Raven Rock and for the Orc strongholds †, whose `who` is that crime faction with the conditions `IsGuard` and
-  seeing or being near the player. By order:
-  1. Guards who see the player start `guards:attack` when the player is charged with three murders or more, and for about two hours after the response
-     `guards:resist`, like the original's timer.
-  2. Guards who see the player start `guards:arrest` for a murder or a werewolf sighting, and for a day after an assault.
-  3. Guards within 4000 units, the engine's alert distance, start `guards:arrest` when a crime has been reported since the last arrest ended.
-  4. A guard the player talks to (`IsInDialogueWithPlayer`) starts `guards:arrest` while there are charges or punishments due, except within a day
-     after the player chose `guards:never_mind` in that hold.
-- **Modifiers:**
-  - `vanilla:guild_influence`, the Thieves Guild's payoff in the five holds where the guild's quests unlocked it (the game's `TGCrime<Hold>Taken` global
-    variables): half the fine, rounded down, and stolen goods are kept.
-- **Punishments:** confiscation, then the fine, then jail. Where there is a jail, in the nine holds and Raven Rock, the fine can be converted, as a whole,
-  to jail for `clamp(1, trunc(gold / 100), 7)` days, losing a skill's progress once per 10 gold, as in the original game. Confiscation can't be converted.
-  Winterhold's jail leaves the player their belongings (`keepBelongings`).
-- **Responses** of `guards:arrest`: the table below. Coming quietly is submitting, which Vanilla Guard Scenes always offers. In the Orc strongholds, as in
-  the original, only `guards:resist` can be used.
-
-| Response | Can be used (the law) | Vanilla Guard Scenes also |
-| --- | --- | --- |
-| `guards:resist` | always | cancels the encounter; the enforcement rules above then start the attack |
-| `guards:bribe` | a Thieves Guild member or the Bribery perk; no murder; not trespassing now | offers it only to a guard not bribed or persuaded before; takes `price` gold, which the Vanilla law sets to 100 per open incident; cancels the encounter |
-| `guards:persuade` | nothing violent; not trespassing now; Speech 75 or an Amulet of Articulation | offers it only to a guard not bribed or persuaded before; runs the persuasion; cancels the encounter if it works |
-| `guards:influence` | always | offers it to a Thane with the favor unused in that hold; uses the favor; pardons the hold's crimes and clears its punishments due; cancels the encounter |
-| `guards:never_mind` | only thefts, pickpocketing and trespassing | offers it when the player started the conversation; cancels the encounter; the hold's guards let it go for a day (rule 4) |
+Vanilla Law installs [Vanilla.json](../../mods/VanillaLaw/SKSE/Plugins/CrimeAndPunishment/Laws/Vanilla.json), and the player imports it
+([04 §5.3](04-definitions-and-the-law.md#53-law-files)). It holds the original game's values ([research §7](../research/vanilla-crime-system.md#7-numbers))
+and arrest options ([research §4](../research/vanilla-crime-system.md#4-the-arrest-conversation)) as the law: a statute per crime, with its fine and
+confiscation; the guards' own decisions as enforcement rules for the guards of each hold, Raven Rock and the Orc strongholds †; the arrest options as the
+responses of `guards:arrest`; the Thieves Guild's payoff as a modifier; and going to jail as a conversion of the fine. Its comments say what each part
+reproduces.
 
 ### 5.2 Vanilla Guard Scenes
 
 Vanilla Guard Scenes replaces the game's arrest conversation, which reads crime gold, perks and Speech and acts through the engine's functions, with topics of
 its own: their lines show what CnP answers, and their fragments call CnP. They include the arrest fixes of the unofficial patches.
 
-Its definitions are the encounters `guards:arrest` and `guards:attack`, and the presenter `guards:conversation`, with the param `moveAfterPaying` (`bool`). Each has an enforcer alias on a quest of Vanilla Guard Scenes, and a timeout of one game hour.
+Its definitions are in
+[guards.json](../../mods/VanillaGuardScenes/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaGuardScenes/guards.json).
 
 - **The game's arrest quests:** Vanilla Guard Scenes stops `DialogueCrimeGuards` and Solstheim's `DLC2DialogueCrimeGuards`. Dragonborn's main quest starts
   Solstheim's again, so Vanilla Guard Scenes stops it again after loading and when an encounter begins. It brings its own lines for chases and for talking to a
@@ -262,8 +226,16 @@ Its definitions are the encounters `guards:arrest` and `guards:attack`, and the 
   brings the other guards of the enforcer's crime faction who see the player into the fight with a reference collection alias of its own, filled again
   while the fight goes on †. When the enforcer dies, it puts another attacker in the alias. When the player yields by sheathing their weapons †, it calls
   `SubmitTo` with the nearest attacker and stops the fight. When no attacker is left, it cancels the encounter.
-- **Responses:** its scripts carry them out, and say that the player submits to an NPC or cancel the encounter. The bribe's price is its param `price`.
-  The persuasion check, the Thane's favor and which guards were already bribed or persuaded are Vanilla Guard Scenes' own.
+- **Responses:** its scripts carry them out, and say that the player submits to an NPC or cancel the encounter. The persuasion check, the Thane's favor
+  and which guards were already bribed or persuaded are Vanilla Guard Scenes' own.
+
+  | Response | Offered | Then |
+  | --- | --- | --- |
+  | `guards:resist` | always | cancels the encounter; the law's enforcement rules then start the attack |
+  | `guards:bribe` | to a guard not bribed or persuaded before | takes its param `price` in gold and cancels the encounter |
+  | `guards:persuade` | to a guard not bribed or persuaded before | runs the persuasion, and cancels the encounter if it works |
+  | `guards:influence` | to a Thane with the favor unused in that hold | uses the favor, pardons the hold's crimes, clears its punishments due and cancels the encounter |
+  | `guards:never_mind` | when the player started the conversation | cancels the encounter; the law's enforcement rules let it go for a day |
 - **Yielding:** when the player yields by sheathing their weapons to a guard who fights them outside an encounter †, it calls `SubmitTo` with that guard
   and stops the fight.
 - **Paying:** when a guard came for the player and the sentence is accepted with a fine, Vanilla Guard Scenes moves the player to the jail's release
@@ -279,19 +251,16 @@ Its definitions are the encounters `guards:arrest` and `guards:attack`, and the 
 
 ### 5.3 Vanilla Reports
 
-Vanilla Reports is an SKSE plugin with a definitions file. It defines the engine's crimes ([04 §3.4](04-definitions-and-the-law.md#34-the-engines-definitions))
-and reports them when the engine does, as the original game adds a bounty then.
-
-| Hook | AE | What it does |
-| --- | --- | --- |
-| `ReportCrimeAddBounty` | 37679 | runs as in the original game, and reports the crime to CnP: the crime and its fields, the victim, and the crime faction the engine records it under |
-| taking a withdrawn crime's amount off | 41363 | runs as in the original game, and pardons that crime's incident (`PardonIncident`) † |
+Vanilla Reports is an SKSE plugin ([source](../../mods/VanillaReports/src/Reports.cpp)) with a definitions file. It defines the engine's crimes
+([04 §3.4](04-definitions-and-the-law.md#34-the-engines-definitions)) and reports them when the engine does, as the original game adds a bounty then: the
+crime and its fields, the victim, and the crime faction the engine records it under. Its hooks let the engine's report and withdrawal run as in the original
+game.
 
 - **What is reported:** what the engine reports: a witnessed theft, pickpocketing, trespass, attack, murder or werewolf sighting, a stolen item kept after a
   warning, and a crime a late witness reports. An act no one witnessed isn't reported.
 - **The engine's `Crime` entry:** the engine fills it in with its own bounty, so its own uses of it, such as the Story Manager's crime gold event, see the
-  original amount. Vanilla Reports keeps, in its own saved data, which incident each entry became, and reports each entry once †.
-- **Withdrawal:** when the engine withdraws a crime (42509, §3.1), Vanilla Reports pardons the incident its entry became, so killing every witness
+  original amount.
+- **Withdrawal:** when the engine withdraws a crime (§3.1), Vanilla Reports pardons the incident it became (`PardonIncident`), so killing every witness
   right after a crime clears it, as in the original game †.
 - **Replacing it:** a mod that decides whether and when the engine's crimes are reported, such as one where witnesses must reach a guard first, defines them
   and reports them itself, and is installed in place of Vanilla Reports ([07 §3](07-compatibility.md#3-building-on-cnp)). Two mods that define the engine's
@@ -310,10 +279,14 @@ and reports them when the engine does, as the original game adds a bounty then.
 | ID | Test | Milestone |
 | --- | --- | --- |
 | T1 | every hook of CnP and of Vanilla Reports is installed on 1.6.1170 and sees the calls it should | M2 |
-| T2 | events reach the scripts of a running quest, also after a load; the Story Manager gets CnP's events and the escape event | M2 |
+| T2 | events reach the scripts of a running quest, also after a load; the Story Manager gets CnP's events | M2 |
 | T3 | Vanilla Reports reports each crime the engine reports, once, with its fields; killing every witness right after a crime pardons its incident, as the original withdraws it | M2 |
 | T4 | with CnP's answers, guards neither arrest nor attack on their own after a witnessed crime and aren't alarmed by it; bystanders are alarmed as in the original game, start no fight, and stop on reaching the player; the engine's bounty HUD lines don't show (H14) | M3 |
 | T5 | an NPC that the DLL forces into Vanilla Guard Scenes' alias walks up and greets with its lines, their text showing CnP's current answers, such as the bribe's price; the alias is cleared and filled again; when the player submits, the NPC moves to the presenter's alias and the conversation goes on | M4 |
 | T6 | with the arrest quests stopped, guards still chase and speak, also with Guard Dialogue Overhaul; the Orc strongholds' guards pass `IsGuard` | M4 |
-| T7 | CnP's fine, jail and serving time do what the original ones do: the gold, cell, belongings, outfit, days, skill progress, release, Story Manager events and statistics; scripts' calls to the engine's payment and jail do nothing, during a jail punishment too; a cleared jail punishment leaves the player where they are, out of the prison faction | M4 |
+| T7 | CnP's fine, jail and serving time do what the original ones do: the gold, cell, belongings, outfit, days, skill progress, release, escape, Story Manager events and statistics; scripts' calls to the engine's payment and jail do nothing, during a jail punishment too; a cleared jail punishment leaves the player where they are, out of the prison faction | M4 |
 | T8 | the alias works for an NPC held by another quest's alias with packages, and for one a mod requests while it is in a scene or in combat; `guards:attack` brings the guards of the enforcer's crime faction in sight into the fight while others in the area stay calm, another attacker takes the alias when the enforcer dies, and yielding ends the fight with all of them; yielding to a guard who fights the player outside an encounter is noticed, and the fight stops | M4 |
+
+The plugin CnP Game Tests ([`tests/game`](../../tests/game)), which isn't shipped, holds these tests as Catch2 test cases tagged with their IDs.
+Its framework ([`tests/game/framework`](../../tests/game/framework)) runs them in the game when the SKSE log folder holds a request for them, and
+writes the results there.

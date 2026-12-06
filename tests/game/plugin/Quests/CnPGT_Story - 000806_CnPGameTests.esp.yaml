@@ -1,0 +1,17 @@
+FormKey: 000806:CnPGameTests.esp
+EditorID: CnPGT_Story
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPGT_StoryScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_StoryEventCount
+      Object: 000803:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_StoryEventIncident
+      Object: 000804:CnPGameTests.esp
+  FileName: ''
+Priority: 0
+QuestFormVersion: 0
+Event: SCPT
+NextAliasID: 0

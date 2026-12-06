@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Expressions: what each place of the law can read, the names and functions they read, and functions that C++ mods register.
 #include "SpecLaw.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -14,17 +13,16 @@ namespace
 {
 	constexpr FormID kVictim = 0x500;
 	constexpr FormID kGuard = 0xA1;
-	constexpr FormID kBuilding = 0x0001A2B3;  // a house an arson:fire burns
-	constexpr FormID kKeyword = 0x09000801;   // Enforcers.esp|0x801
-	constexpr FormID kLockpick = 0xA;         // Skyrim.esm|0xA
+	constexpr FormID kBurnedHouse = 0x0001A2B3;
+	constexpr FormID kEnforcersKeyword = 0x09000801;
+	constexpr FormID kLockpick = 0xA;
 
-	// Places of the law, as merge patches into SpecWorld's law: the expression goes in place of the @.
 	constexpr std::string_view kStatuteWhen = R"({ "statutes": { "s:theft": { "when": "@" } } })";
 	constexpr std::string_view kStatuteParam = R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": "@" } } } } } })";
 	constexpr std::string_view kForget = R"({ "jurisdictions": { "s:whiterun": { "forget": { "f": { "afterDays": 1, "while": "@" } } } } })";
 	constexpr std::string_view kShare = R"({ "jurisdictions": { "s:whiterun": { "share": { "f": { "with": ["s:rift"], "when": "@" } } } } })";
 	constexpr std::string_view kRuleWhen = R"({ "enforcement": { "s:rules": { "arrest": { "when": "@" } } } })";
-	constexpr std::string_view kRuleParam = R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "Hunters.esp|0x805" },
+	constexpr std::string_view kRuleParam = R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "0x805~Hunters.esp" },
 		"encounter": "ambush:roadside", "params": { "gang": "@" } } } } })";
 	constexpr std::string_view kResponseWhen = R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "when": "@" } } } } })";
 	constexpr std::string_view kResponseParam = R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "params": { "price": "@" } } } } } })";
@@ -39,7 +37,6 @@ namespace
 	constexpr std::string_view kConversionParam = R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "params": { "days": "@" } } } } } })";
 	constexpr std::string_view kMerge = R"({ "punishments": { "skyrim:jail": { "merge": { "days": "@" } } } })";
 
-	// The patch with the expression in place of its @.
 	std::string With(std::string_view a_patch, std::string_view a_expression)
 	{
 		std::string text(a_patch);
@@ -47,33 +44,29 @@ namespace
 		return text;
 	}
 
-	// Whether a punishment definition loads with this requirement.
 	bool RequirementLoads(std::string_view a_expression)
 	{
 		Definitions definitions;
 		Problems problems;
-		const auto text = With(R"({ "punishments": { "test:fee": { "title": "$Fee", "handler": "Fee.esp|0x800", "params": { "gold": "int" }, "requires": "@" } } })",
+		const auto text = With(R"({ "punishments": { "test:fee": { "title": "$Fee", "handler": "0x800~Fee.esp", "params": { "gold": "int" }, "requires": "@" } } })",
 			a_expression);
 		return definitions.LoadText(text, "test.json", problems) && problems.empty();
 	}
 
-	// exptest.ten, which gives 10, registered once for the whole run.
 	void RegisterTen()
 	{
 		[[maybe_unused]] static const bool registered = RegisterExprFunction("exptest.ten", [](const std::vector<double>&, const ExprContext&) { return 10.0; });
 	}
 
-	// arson.damage, registered once for the whole run: 500 for the building, 0 for anything else. True if that registration was accepted.
 	bool RegisterArsonDamage()
 	{
 		static const bool accepted = RegisterExprFunction("arson.damage", [](const std::vector<double>& a_args, const ExprContext&) {
-			return a_args.size() == 1 && a_args[0] == static_cast<double>(kBuilding) ? 500.0 : 0.0;
+			return a_args.size() == 1 && a_args[0] == static_cast<double>(kBurnedHouse) ? 500.0 : 0.0;
 		});
 		return accepted;
 	}
 
-	// The value `x` of the first charge of the crime in the jurisdiction, from its test:mixed punishment: what an expression gave in a statute.
-	double Mixed(const World& a_world, FormID a_jurisdiction = kWhiterun, std::string_view a_crime = "test:vandalism")
+	double FirstMixedX(const World& a_world, FormID a_jurisdiction = kWhiterun, std::string_view a_crime = "test:vandalism")
 	{
 		for (const auto& charge : a_world.core.Charges(a_jurisdiction)) {
 			if (charge.crime == a_crime) {
@@ -87,15 +80,13 @@ namespace
 		return -1.0;
 	}
 
-	// What an expression gives in a statute's param (MixedStatute), for a test:vandalism reported in Whiterun with these fields.
 	double InStatute(std::string_view a_expression, Params a_fields = {})
 	{
 		SpecWorld world(MixedStatute(a_expression));
 		world.ReportCrime("test:vandalism", kWhiterun, std::move(a_fields));
-		return Mixed(world);
+		return FirstMixedX(world);
 	}
 
-	// The `x` of each test:vandalism charge in Whiterun.
 	std::vector<double> Rolls(const World& a_world)
 	{
 		std::vector<double> values;
@@ -105,14 +96,12 @@ namespace
 		return values;
 	}
 
-	// What `<actor>.<question>` gives: for the offender and the victim in a statute's param, for the enforcer in guards:bribe's price while
-	// an encounter runs. a_setup gives the actor what the question looks for, before the law is read.
 	double Ask(std::string_view a_actor, std::string_view a_question, const std::function<void(FakeGame&, FormID)>& a_setup = {})
 	{
 		const auto expression = std::format("={}.{}", a_actor, a_question);
 		SpecWorld world;
-		world.game.forms["enforcers.esp|0x801"] = kKeyword;
-		world.game.forms["skyrim.esm|0xa"] = kLockpick;
+		world.game.forms["0x801~enforcers.esp"] = kEnforcersKeyword;
+		world.game.forms["0xa~skyrim.esm"] = kLockpick;
 		if (a_actor == "enforcer") {
 			world.game.AddGuard(kGuard, kWhiterun);
 			if (a_setup) {
@@ -128,16 +117,14 @@ namespace
 		}
 		world.Law(MixedStatute(expression), true);
 		world.ReportCrime("test:vandalism", kWhiterun, {}, kVictim);
-		return Mixed(world);
+		return FirstMixedX(world);
 	}
 
 	constexpr std::string_view kActors[] = { "offender", "victim", "enforcer" };
 
-	// The subject and target of the last check of a Creation Kit condition; 0, 0 if it was never checked.
-	std::pair<FormID, FormID> LastCheck(const FakeGame& a_game, std::string_view a_condition)
+	std::pair<FormID, FormID> LastConditionCheck(const FakeGame& a_game, std::string_view a_condition)
 	{
-		for (auto it = a_game.checked.rbegin(); it != a_game.checked.rend(); ++it) {
-			const auto& [texts, subject, target] = *it;
+		for (const auto& [texts, subject, target] : std::views::reverse(a_game.checked)) {
 			if (std::ranges::find(texts, a_condition) != texts.end()) {
 				return { subject, target };
 			}
@@ -287,8 +274,8 @@ TEST_CASE("EXP-08: requirements and conversions read offender, jurisdiction, sen
 TEST_CASE("EXP-10: global and functions can be read everywhere", "[expressions]")
 {
 	RegisterTen();
-	constexpr std::string_view kNumber = "=global('Favor.esp|0x801') + floor(today()) + exptest.ten()";
-	constexpr std::string_view kCondition = "=global('Favor.esp|0x801') + floor(today()) + exptest.ten() > 0";
+	constexpr std::string_view kNumber = "=global('0x801~Favor.esp') + floor(today()) + exptest.ten()";
+	constexpr std::string_view kCondition = "=global('0x801~Favor.esp') + floor(today()) + exptest.ten() > 0";
 	SpecWorld world;
 	SECTION("statutes")
 	{
@@ -323,7 +310,7 @@ TEST_CASE("EXP-10: global and functions can be read everywhere", "[expressions]"
 	}
 	SECTION("merge")
 	{
-		CHECK(world.Try(With(kMerge, "=total + next + global('Favor.esp|0x801') + floor(today()) + exptest.ten()")).empty());
+		CHECK(world.Try(With(kMerge, "=total + next + global('0x801~Favor.esp') + floor(today()) + exptest.ten()")).empty());
 	}
 	SECTION("requirements")
 	{
@@ -338,7 +325,7 @@ TEST_CASE("EXP-12: the law calls a registered function: arson.damage of 500 give
 	    "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=arson.damage(incident.building) * 0.8" } } } } },
 	  "codes": { "s:code": { "statutes": { "s:arson": {} } } } })x");
 	Params fields;
-	fields.Set("building", static_cast<double>(kBuilding));
+	fields.Set("building", static_cast<double>(kBurnedHouse));
 	world.ReportCrime("arson:fire", kWhiterun, fields);
 	CHECK(world.Fine(kWhiterun) == 400);
 }
@@ -438,9 +425,7 @@ TEST_CASE("EXP-14: roll gives a whole number in its range, the same for an incid
 
 TEST_CASE("EXP-15: days_since is the game days since an encounter last ended or a response was last chosen, very large without an entry", "[expressions]")
 {
-	// guards:bribe's price, a thousand times the value, read while a second guards:arrest runs in Whiterun: in the first, the player chose
-	// guards:resist, then it was cancelled, and 12 hours passed.
-	const auto twelveHoursLater = [](std::string_view a_expression) {
+	const auto bribePriceTwelveHoursAfterResist = [](std::string_view a_expression) {
 		SpecWorld world(With(kResponseParam, a_expression));
 		auto& guard = world.game.AddGuard(kGuard, kWhiterun);
 		world.Steal(kWhiterun, 10);
@@ -455,15 +440,15 @@ TEST_CASE("EXP-15: days_since is the game days since an encounter last ended or 
 	};
 	SECTION("a response, 12 hours after it was chosen: 0.5")
 	{
-		CHECK(twelveHoursLater("=days_since('guards:resist') * 1000") == 500);
+		CHECK(bribePriceTwelveHoursAfterResist("=days_since('guards:resist') * 1000") == 500);
 	}
 	SECTION("an encounter, 12 hours after it ended: 0.5")
 	{
-		CHECK(twelveHoursLater("=days_since('guards:arrest') * 1000") == 500);
+		CHECK(bribePriceTwelveHoursAfterResist("=days_since('guards:arrest') * 1000") == 500);
 	}
 	SECTION("very large when the log has no entry")
 	{
-		CHECK(twelveHoursLater("=days_since('guards:persuade') > 1000000") == 1);
+		CHECK(bribePriceTwelveHoursAfterResist("=days_since('guards:persuade') > 1000000") == 1);
 	}
 }
 
@@ -471,10 +456,10 @@ TEST_CASE("EXP-17: charges(name) counts the jurisdiction's charges of a crime, t
 {
 	World world(LawFile::kRealism);
 	world.Law(R"x({ "enforcement": { "realism:whiterun": {
-	    "by_crime":   { "order": 50, "when": "=charges('skyrim:murder') == 1",  "who": { "faction": "Hunters.esp|0x805" }, "encounter": "ambush:roadside" },
-	    "by_tag":     { "order": 50, "when": "=charges('violent') == 1",        "who": { "faction": "Hunters.esp|0x805" }, "encounter": "ambush:roadside" },
-	    "by_statute": { "order": 50, "when": "=charges('realism:murder') == 1", "who": { "faction": "Hunters.esp|0x805" }, "encounter": "ambush:roadside" },
-	    "all":        { "order": 50, "when": "=charges('') == 2",               "who": { "faction": "Hunters.esp|0x805" }, "encounter": "ambush:roadside" } } } })x",
+	    "by_crime":   { "order": 50, "when": "=charges('skyrim:murder') == 1",  "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
+	    "by_tag":     { "order": 50, "when": "=charges('violent') == 1",        "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
+	    "by_statute": { "order": 50, "when": "=charges('realism:murder') == 1", "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
+	    "all":        { "order": 50, "when": "=charges('') == 2",               "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" } } } })x",
 		true);
 	world.ReportCrime("skyrim:murder", kWhiterun);
 	SECTION("a murder charged under realism:murder: 1 by its crime, its tag and its statute")
@@ -496,7 +481,7 @@ TEST_CASE("EXP-20: merge reads only total, next, global, today() and registered 
 	SpecWorld world;
 	SECTION("total, next, global, today() and a registered function")
 	{
-		CHECK(world.Try(With(kMerge, "=total + next + global('Favor.esp|0x801') + today() + exptest.ten()")).empty());
+		CHECK(world.Try(With(kMerge, "=total + next + global('0x801~Favor.esp') + today() + exptest.ten()")).empty());
 	}
 	SECTION("charges is refused")
 	{
@@ -539,26 +524,26 @@ TEST_CASE("EXP-21: actors, the jurisdiction and the sentence answer the question
 	{
 		for (const auto actor : kActors) {
 			INFO(actor);
-			CHECK(Ask(actor, "has_perk('Skyrim.esm|0x58F72')", has("perk", kBribery)) == 1);
-			CHECK(Ask(actor, "has_perk('Skyrim.esm|0x58F72')") == 0);
-			CHECK(Ask(actor, "has_keyword('Enforcers.esp|0x801')", has("keyword", kKeyword)) == 1);
-			CHECK(Ask(actor, "has_keyword('Enforcers.esp|0x801')") == 0);
+			CHECK(Ask(actor, "has_perk('0x58F72~Skyrim.esm')", has("perk", kBribery)) == 1);
+			CHECK(Ask(actor, "has_perk('0x58F72~Skyrim.esm')") == 0);
+			CHECK(Ask(actor, "has_keyword('0x801~Enforcers.esp')", has("keyword", kEnforcersKeyword)) == 1);
+			CHECK(Ask(actor, "has_keyword('0x801~Enforcers.esp')") == 0);
 		}
 	}
 	SECTION("worn: 1 when a form of the list is worn, 0 otherwise")
 	{
 		for (const auto actor : kActors) {
 			INFO(actor);
-			CHECK(Ask(actor, "worn('Skyrim.esm|0xF759C')", has("worn", kAmuletList)) == 1);
-			CHECK(Ask(actor, "worn('Skyrim.esm|0xF759C')") == 0);
+			CHECK(Ask(actor, "worn('0xF759C~Skyrim.esm')", has("worn", kAmuletList)) == 1);
+			CHECK(Ask(actor, "worn('0xF759C~Skyrim.esm')") == 0);
 		}
 	}
 	SECTION("item_count gives the count")
 	{
 		for (const auto actor : kActors) {
 			INFO(actor);
-			CHECK(Ask(actor, "item_count('Skyrim.esm|0xA')", [](FakeGame& a_game, FormID a_actor) { a_game.items[{ a_actor, kLockpick }] = 3; }) == 3);
-			CHECK(Ask(actor, "item_count('Skyrim.esm|0xA')") == 0);
+			CHECK(Ask(actor, "item_count('0xA~Skyrim.esm')", [](FakeGame& a_game, FormID a_actor) { a_game.items[{ a_actor, kLockpick }] = 3; }) == 3);
+			CHECK(Ask(actor, "item_count('0xA~Skyrim.esm')") == 0);
 		}
 	}
 	SECTION("jurisdiction.is('skyrim:whiterun') is 1 only there")
@@ -571,10 +556,10 @@ TEST_CASE("EXP-21: actors, the jurisdiction and the sentence answer the question
 		for (const FormID jurisdiction : { kWhiterun, kRavenRock, kHaafingar, kEastmarch }) {
 			world.ReportCrime("test:vandalism", jurisdiction);
 		}
-		CHECK(Mixed(world, kWhiterun) == 1);
-		CHECK(Mixed(world, kRavenRock) == 0);
-		CHECK(Mixed(world, kHaafingar) == 0);
-		CHECK(Mixed(world, kEastmarch) == 0);
+		CHECK(FirstMixedX(world, kWhiterun) == 1);
+		CHECK(FirstMixedX(world, kRavenRock) == 0);
+		CHECK(FirstMixedX(world, kHaafingar) == 0);
+		CHECK(FirstMixedX(world, kEastmarch) == 0);
 	}
 	SECTION("sentence.has('skyrim:jail') is 1 after serve")
 	{
@@ -593,19 +578,19 @@ TEST_CASE("EXP-22: conditions are checked on the player with the enforcer, if an
 {
 	SECTION("a response's conditions: on the player, with the enforcer as target")
 	{
-		SpecWorld world(R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "conditions": ["IsTrespassing == 0"] } } } } })");
+		SpecWorld world(R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "conditions": ["Self IsTrespassing NONE == 0"] } } } } })");
 		world.game.AddGuard(kGuard, kWhiterun);
 		world.Steal(kWhiterun, 10);
 		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
 		CanRespond(world.core, "guards:arrest", "guards:bribe");
-		CHECK(LastCheck(world.game, "IsTrespassing == 0") == std::pair<FormID, FormID>{ kPlayer, kGuard });
+		CHECK(LastConditionCheck(world.game, "Self IsTrespassing NONE == 0") == std::pair<FormID, FormID>{ kPlayer, kGuard });
 	}
 	SECTION("a statute's conditions, without an enforcer: on the player, with no target")
 	{
-		SpecWorld world(R"({ "statutes": { "s:theft": { "conditions": ["IsSneaking == 0"] } } })");
+		SpecWorld world(R"({ "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 0"] } } })");
 		world.Steal(kWhiterun, 10);
 		REQUIRE(world.Charged(kWhiterun) == 1);
-		CHECK(LastCheck(world.game, "IsSneaking == 0") == std::pair<FormID, FormID>{ kPlayer, 0 });
+		CHECK(LastConditionCheck(world.game, "Self IsSneaking NONE == 0") == std::pair<FormID, FormID>{ kPlayer, 0 });
 	}
 	SECTION("a rule's who: on the NPC")
 	{
@@ -613,7 +598,7 @@ TEST_CASE("EXP-22: conditions are checked on the player with the enforcer, if an
 		world.game.AddGuard(kGuard, kWhiterun);
 		world.Steal(kWhiterun, 10);
 		REQUIRE(world.Enforcer() == kGuard);
-		CHECK(LastCheck(world.game, "IsGuard == 1").first == kGuard);
+		CHECK(LastConditionCheck(world.game, "Self IsGuard NONE == 1").first == kGuard);
 	}
 }
 
@@ -656,11 +641,11 @@ TEST_CASE("EXP-25: fields and params give their number, 1 or 0, form ID or text"
 		    "punishments": { "m": { "punishment": "test:mixed", "params": { "x": "=incident.building" } } } } },
 		  "codes": { "s:code": { "statutes": { "s:arson": {} } } } })x");
 		Params fields;
-		fields.Set("building", static_cast<double>(kBuilding));
+		fields.Set("building", static_cast<double>(kBurnedHouse));
 		world.ReportCrime("arson:fire", kWhiterun, fields);
 		world.ReportCrime("arson:fire", kRift);
-		CHECK(Mixed(world, kWhiterun, "arson:fire") == static_cast<double>(kBuilding));
-		CHECK(Mixed(world, kRift, "arson:fire") == 0);
+		CHECK(FirstMixedX(world, kWhiterun, "arson:fire") == static_cast<double>(kBurnedHouse));
+		CHECK(FirstMixedX(world, kRift, "arson:fire") == 0);
 	}
 	SECTION("a string field is text, which == compares")
 	{
@@ -691,7 +676,8 @@ TEST_CASE("EXP-25: fields and params give their number, 1 or 0, form ID or text"
 		CHECK(Has(conversions, "of_int"));
 		CHECK(Has(conversions, "of_float"));
 		CHECK(Has(conversions, "of_bool"));
-		CHECK(Has(conversions, "of_form"));  // ThievesGuildFaction, 0x29DA9
+		static_assert(kThievesGuild == 171433);
+		CHECK(Has(conversions, "of_form"));
 		CHECK(Has(conversions, "of_string"));
 	}
 }

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The engine's crime functions. The engine's jail is CnP's: only cnp:jail uses it. The functions that change crime gold or the jail do
-// nothing when scripts call them; while a jail punishment of cnp:jail runs, the engine's jail acts for it (03 §3.4, §3.5).
+// The engine's crime functions that scripts call (03 §3.4, §3.5).
 #include "core/Core.h"
 
 namespace cnp
@@ -24,7 +23,7 @@ namespace cnp
 			return;
 		}
 		const FormID jurisdiction = _stage->jurisdiction;
-		FinishPunishment(jail->id, false);
+		FinishRunningPunishment(jail->id, false);
 		ReportNow({ .crime = "skyrim:jail_escape", .jurisdiction = jurisdiction });
 	}
 

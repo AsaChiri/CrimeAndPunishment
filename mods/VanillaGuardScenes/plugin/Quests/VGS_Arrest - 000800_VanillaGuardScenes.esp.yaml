@@ -1,0 +1,18 @@
+FormKey: 000800:VanillaGuardScenes.esp
+EditorID: VGS_Arrest
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 95
+QuestFormVersion: 0
+NextAliasID: 2
+Aliases:
+- Name: Enforcer
+  Flags:
+  - Optional
+  VoiceTypes: Null
+- ID: 1
+  Name: Custody
+  Flags:
+  - Optional
+  VoiceTypes: Null

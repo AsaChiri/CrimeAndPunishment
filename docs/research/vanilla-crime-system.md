@@ -1,6 +1,6 @@
 # Research — Vanilla crime system
 
-> As of 2026-11-23. **[D]** read in the decompiled code of 1.7.104, matched by Address Library ID. **[P]** name and address agree between the 1.6.1170 PDB (Nexus 59818) and
+> As of 2026-12-03. **[D]** read in the decompiled code of 1.7.104, matched by Address Library ID. **[P]** name and address agree between the 1.6.1170 PDB (Nexus 59818) and
 > Address Library. **[E]** read in Skyrim.esm or Dragonborn.esm. **[C]** read in the source named. **[R]** reported elsewhere, not re-checked. IDs are for AE.
 
 Sources: CommonLibSSE-NG v16.11.1 · [SkyrimCoop notes](https://github.com/blockheads/SkyrimCoop/blob/HEAD/docs/re/systems/crime.md) ·
@@ -20,16 +20,17 @@ Equal size and unwind data make equal code very likely, but don't prove it.
 
 | Offset | Member | Offset | Member |
 | --- | --- | --- | --- |
-| 00 | number of witnesses ever | 48 | running number |
+| 00 | number of witnesses ever | 48 | running number, unique and saved (§9) |
 | 04 | type | 4C | flag, read for trespass |
 | 08 | victim or target handle | 50, 54 | date; timer value when it happened |
 | 0C | criminal handle | 58 | **amount; 0 means not reported yet** |
 | 10 | reported after a warning | 60 | crime faction |
-| 18, 20 | item, count | 68 | final: no longer withdrawn |
+| 18, 20 | item (the base form), count | 68 | final: can't be withdrawn |
 | 28 | witness handles | 6A | comments made |
 | 40 | owner | 6C | lock |
 
-The amount is written by 37679 and, for an owner who isn't found, by the trespass alarm 37427. It is read by 37554, 39631 (reports only while it is 0), 41363 and 42509.
+The amount is written by 37679 and, for an owner who isn't found, by the trespass alarm 37427; both keep its low 16 bits. It is read by 37554, 39631
+(reports only while it is 0), 41363 and 42509.
 
 ## 2. Functions
 
@@ -44,7 +45,7 @@ The amount is written by 37679 and, for an owner who isn't found, by the trespas
 | `SetEscaping(flag, escaped)` | 40660 | [P] |
 | jail release; clear prison (`Game.ClearPrison`) | 40661; 40709 | [D] |
 | confiscate | 16120 | [D] |
-| `StealAlarm`, pickpocket, assault, murder, trespass, werewolf alarms | 37422, 37423, 37425–37428 | [P] for 37422, else [C] |
+| `StealAlarm`, pickpocket, assault, murder, trespass, werewolf alarms | 37422, 37423, 37425–37428 | [P] for 37422, else [D] |
 | `ReportCrimeAddBounty`; amount of a crime | 37679; 37680 | [D] |
 | `AlertCrimeResponders` | 39695 | [D] |
 | `StartAlarm`; end an alarm | 37554; 37474 | [D] |
@@ -53,6 +54,9 @@ The amount is written by 37679 and, for an owner who isn't found, by the trespas
 | attack on sight (`Actor::AttackPlayerOnSight`) | 37566 | [D] |
 | faction hostile now; faction is enemy; set enemy | 37429; 24504; 24505 | [D] |
 | withdraw crimes; is a crime withdrawn? | 41363; 42509 | [D] |
+| a crime's value; violent?; add a crime to `ProcessLists`; find one by type and number | 42513; 42510; 41349; 41359 | [D] |
+| save, load a crime; all crimes | 42511, 42512; 41414, 41415 | [D] |
+| `TESForm::GetGoldValue` | 14978 | [P] |
 | `SetPlayerIsResistingArrestFromMyFaction` | 37430 | [D] |
 | bounty event: source, send; jail escape event: source, send | 41061, 41036; 41065, 41040 | [D] |
 | `BGSStoryEventManager::AddEvent`; escape event constructor | 32359; 32311 | [C]; [D] |
@@ -181,3 +185,63 @@ factions have one too. The Imperial, Stormcloak, Orc and guild factions have non
 | `ThievesGuildFaction` | Skyrim.esm 29DA9 | `Bribery` (perk) | Skyrim.esm 58F72 |
 | `TGAmuletofArticulationList` | Skyrim.esm F759C | `FavorJarlsMakeFriends` | Skyrim.esm 87E24 |
 | `DialogueCrimeGuards` | Skyrim.esm 267EB | `DLC2DialogueCrimeGuards` | Dragonborn.esm 2C0A5 |
+
+## 9. The report, the withdrawal and the alarms [D]
+
+Signatures as a hook declares them: x64, types as CommonLibSSE-NG names them. Every function named in this section that has a table entry has the
+same size and unwind data in 1.6.1170, except 37474 (§2).
+
+| Function | AE | Signature |
+| --- | --- | --- |
+| `ReportCrimeAddBounty` | 37679 | `void(Actor* a_actor, Crime* a_crime)` |
+| amount of a crime | 37680 | `std::uint16_t(Actor* a_actor, PackageNS::CRIME_TYPE a_type, TESFaction* a_faction, std::uint32_t a_value)` |
+| withdraw crimes | 41363 | `void(ProcessLists* a_this)` |
+| is a crime withdrawn? | 42509 | `bool(Crime* a_crime)` |
+| `StealAlarm` **[C]** | 37422 | `void(Actor* a_this, TESObjectREFR* a_ref, TESForm* a_object, std::int32_t a_num, std::int32_t a_total, TESForm* a_owner, bool a_allowWarning)` |
+| pickpocket alarm | 37423 | `void(Actor* a_thief, TESObjectREFR* a_target, TESForm* a_object, std::int32_t a_num)` |
+| assault alarm | 37425 | `void(Actor* a_victim, Actor* a_attacker, bool, std::int32_t)` |
+| murder alarm | 37426 | `void(Actor* a_victim, TESObjectREFR* a_killer)` |
+| `TrespassAlarm` **[C]** | 37427 | `void(Actor* a_this, TESObjectREFR* a_ref, TESForm* a_ownership, std::int32_t a_crime)` |
+| werewolf alarm | 37428 | `void(Actor* a_witness, Actor* a_werewolf)` |
+
+- `Actor::SendAssaultAlarm` (37424) jumps into 37425 and passes the victim's Aggression as the last argument. 37427 starts a crime when `a_crime` is −1, and
+  otherwise goes on with the trespass that has that running number. 37428 acts only when `a_werewolf` is the player.
+- 37680 returns the faction's crime value for the type; for theft, `a_value` times the steal multiplier, at least 1 when the multiplier isn't 0. It uses
+  `a_actor`'s crime faction when `a_faction` is null. Its callers, 37679 and 37427, keep the low 16 bits.
+
+**The report.** The alarm function creates the record (42502) and, for a crime of the player, adds it to `ProcessLists::globalCrimes[type]` (41349)
+before it calls 37679; 37427 can also go on with a trespass already in the list. The end of a steal warning (37474) passes a record from the actor's
+`ExtraPlayerCrimeList`; a late witness (39631) passes its `HighProcessData::crimeToReactTo`.
+
+| Crime | `a_actor` | Victim (08) | Owner (40) |
+| --- | --- | --- | --- |
+| theft | an actor of the owner | `a_ref` | `a_owner` as passed, which can be null |
+| pickpocket | the victim | `a_target` | none |
+| attack, murder | the victim | the victim | none |
+| trespass | an actor of the owner | `a_ref` | none |
+| werewolf | `a_witness` | `a_witness` | none |
+
+1. 37679 sets the crime faction (60): the record's own, which the alarm sets and a guard among the witnesses can change; otherwise `a_actor`'s; otherwise one
+   found through `a_actor`'s owner (20194). Without one it returns and changes nothing.
+2. Only when the criminal (0C) is the player: amount = 37680(`a_actor`, type, faction, 42513 of the record), written to 58. Then the player's
+   `ModCrimeGoldValue` (vtable 0x5B0, 40639), an enemy faction for attack and murder (42510), and, if the amount isn't 0, the HUD line
+   "amount `sAddCrimeGold` faction" through `DebugNotification` (52933).
+
+After the call, the record passed in holds the faction and the amount. 37679 can run more than once for a record: 39631 calls it while the amount is 0, and
+37474 checks only the flag at 10, which it sets after the call.
+
+**A theft's value (42513):** no item, 0; a horse (the item is an NPC), `iCrimeGoldStealHorse`; otherwise `TESForm::GetGoldValue` (14978) of the item times
+the count. 14978 reads the base form only: its `TESValueForm` value, or a magic item's cost. The record keeps the base form and the count, nothing of the stolen
+object's extra data such as an enchantment or tempering. 37679 receives no total; it computes the value when it reports. `StealAlarm` without an object stores
+`a_total` as the count. CommonLibSSE-NG's `TESForm::GetGoldValue` is its own, through `InventoryEntryData::GetValue` **[C]**.
+
+**The withdrawal.** 41363 calls 42509 on each record of `globalCrimes`; nothing else calls 42509. For each record that 42509 accepts, 41363 calls the
+criminal's `RemoveCrimeGoldValue` (vtable 0x5B8, 40640) with minus the amount if the record has a faction, unlinks the witnesses (42508), takes the record out
+of the list, destroys it (42503) and frees it. A record for which 42509 returned true is gone when 41363 returns, and 41363 removes no other. It then shows
+one HUD line, "`sWitnessKilled` sum `sRemoveCrimeGold` faction", for the amounts of the records that had witnesses and of attacks. 42509 also marks records
+final and sends the crime gold event (§3).
+
+**Identity.** The engine deletes records elsewhere too: 41332 those whose criminal or victim is a given reference, 41417 all of them, resetting the
+counter, and 39673, 40590 and 41288, which weren't read. Loading a save creates new records (41415). A record's running number (48) identifies it across
+these: one counter at `ProcessLists` 0x18 numbers every record, the save keeps the counter and each number (41414, 42511), and the engine finds a record
+by type and number (41359).

@@ -5,6 +5,8 @@
 #include "core/JsonUtil.h"
 
 #include <format>
+#include <functional>
+#include <map>
 #include <optional>
 #include <ranges>
 
@@ -21,15 +23,14 @@ namespace cnp::test
 	inline constexpr FormID kReach = 0x2816C;
 	inline constexpr FormID kWinterhold = 0x2816F;
 	inline constexpr FormID kRavenRock = 0x04018279;
-	inline constexpr FormID kOrcs = 0x28713;  // CrimeFactionOrcs: the Orc strongholds
+	inline constexpr FormID kOrcs = 0x28713;
 	inline constexpr FormID kThievesGuild = 0x29DA9;
 	inline constexpr FormID kBribery = 0x58F72;
-	inline constexpr FormID kAmuletList = 0xF759C;  // TGAmuletofArticulationList
+	inline constexpr FormID kAmuletList = 0xF759C;
 	inline constexpr FormID kSolstheim = 0x04016E2A;
 	inline constexpr FormID kHunters = 0x05000805;
 	inline constexpr FormID kVigilants = 0x0009F7A5;
 	inline constexpr FormID kThalmor = 0x00039F26;
-	// GlobalVariables: the Thieves Guild's payoff per hold, and two of a war mod's.
 	inline constexpr FormID kTGWhiterun = 0x000B7DB1;
 	inline constexpr FormID kTGMarkarth = 0x000B7DB2;
 	inline constexpr FormID kTGRiften = 0x000B7DB3;
@@ -38,8 +39,8 @@ namespace cnp::test
 	inline constexpr FormID kCivilWarOver = 0x06000801;
 	inline constexpr FormID kCivilWarSiege = 0x06000802;
 	inline constexpr FormID kFavorDone = 0x07000801;
-	inline constexpr FormID kCourtroom = 0x08000812;  // a presenter's place: a Cell
-	inline constexpr FormID kSpawned = 0xFF000801;  // a form created in play
+	inline constexpr FormID kCourtroom = 0x08000812;
+	inline constexpr FormID kCreatedInPlay = 0xFF000801;
 
 	struct FakeCondition final : ICondition
 	{
@@ -56,50 +57,48 @@ namespace cnp::test
 		bool available = true;  // not in combat or a scene
 		bool alive = true;
 		bool follower = false;  // the player's
-		bool talking = false;   // in dialogue with the player
-		bool seesPlayer = true;  // detects the player
+		bool inDialogueWithPlayer = false;
+		bool seesPlayer = true;
 	};
 
 	struct Call
 	{
-		std::string what;     // "encounter", "sentencing", "punishment", "fill", "clear", "move"
-		std::string handler;  // handler and alias
-		std::uint32_t id = 0;  // sentencing and release: the jurisdiction
+		std::string what;
+		std::string handler;
+		std::uint32_t id = 0;
 		FormID npc = 0;
-		std::string text;     // encounter and punishment: its ID
+		std::string text;
 	};
 
-	// The game, as the core sees it, with the original game's values.
 	class FakeGame final : public IGame
 	{
 	public:
 		FakeGame()
 		{
 			for (const auto& [name, form] : std::initializer_list<std::pair<std::string, FormID>>{
-					 { "Skyrim.esm|0x267EA", kWhiterun }, { "Skyrim.esm|0x2816B", kRift }, { "Skyrim.esm|0x29DB0", kHaafingar },
-					 { "Skyrim.esm|0x267E3", kEastmarch }, { "Skyrim.esm|0x28170", kFalkreath }, { "Skyrim.esm|0x2816E", kPale },
-					 { "Skyrim.esm|0x2816D", kHjaalmarch }, { "Skyrim.esm|0x2816C", kReach }, { "Skyrim.esm|0x2816F", kWinterhold },
-					 { "Dragonborn.esm|0x18279", kRavenRock }, { "Skyrim.esm|0x28713", kOrcs }, { "Skyrim.esm|0x29DA9", kThievesGuild }, { "Skyrim.esm|0x58F72", kBribery },
-					 { "Skyrim.esm|0xF759C", kAmuletList }, { "Skyrim.esm|0x14", kPlayer }, { "Bribery", kBribery },
-					 { "Skyrim.esm|0xD3E8F", kTGWhiterun }, { "Skyrim.esm|0xD3E8E", kTGMarkarth }, { "Skyrim.esm|0xD3E8D", kTGRiften },
-					 { "Skyrim.esm|0xD3E91", kTGSolitude }, { "Skyrim.esm|0xD3E90", kTGWindhelm }, { "Dragonborn.esm|0x16E2A", kSolstheim },
+					 { "0x267EA~Skyrim.esm", kWhiterun }, { "0x2816B~Skyrim.esm", kRift }, { "0x29DB0~Skyrim.esm", kHaafingar },
+					 { "0x267E3~Skyrim.esm", kEastmarch }, { "0x28170~Skyrim.esm", kFalkreath }, { "0x2816E~Skyrim.esm", kPale },
+					 { "0x2816D~Skyrim.esm", kHjaalmarch }, { "0x2816C~Skyrim.esm", kReach }, { "0x2816F~Skyrim.esm", kWinterhold },
+					 { "0x18279~Dragonborn.esm", kRavenRock }, { "0x28713~Skyrim.esm", kOrcs }, { "0x29DA9~Skyrim.esm", kThievesGuild }, { "0x58F72~Skyrim.esm", kBribery },
+					 { "0xF759C~Skyrim.esm", kAmuletList }, { "0x14~Skyrim.esm", kPlayer }, { "Bribery", kBribery },
+					 { "0xD3E8F~Skyrim.esm", kTGWhiterun }, { "0xD3E8E~Skyrim.esm", kTGMarkarth }, { "0xD3E8D~Skyrim.esm", kTGRiften },
+					 { "0xD3E91~Skyrim.esm", kTGSolitude }, { "0xD3E90~Skyrim.esm", kTGWindhelm }, { "0x16E2A~Dragonborn.esm", kSolstheim },
 					 { "TGAmuletofArticulationList", kAmuletList },
 					 // Editor IDs, as powerofthree's Tweaks provides them
 					 { "CrimeFactionWhiterun", kWhiterun }, { "CrimeFactionHaafingar", kHaafingar }, { "CrimeFactionReach", kReach },
 					 { "DLC2CrimeRavenRockFaction", kRavenRock }, { "DLC2SolstheimLocation", kSolstheim }, { "ThievesGuildFaction", kThievesGuild },
-					 { "VigilantOfStendarrFaction", kVigilants }, { "Hunters.esp|0x805", kHunters }, { "ThalmorFaction", kThalmor }, { "Skyrim.esm|0x39F26", kThalmor },
+					 { "VigilantOfStendarrFaction", kVigilants }, { "0x805~Hunters.esp", kHunters }, { "ThalmorFaction", kThalmor }, { "0x39F26~Skyrim.esm", kThalmor },
 					 { "CrimeFactionRift", kRift }, { "CrimeFactionEastmarch", kEastmarch }, { "CrimeFactionFalkreath", kFalkreath },
 					 { "CrimeFactionPale", kPale }, { "CrimeFactionHjaalmarch", kHjaalmarch }, { "CrimeFactionWinterhold", kWinterhold },
 					 { "TGCrimeWhiterunTaken", kTGWhiterun }, { "TGCrimeMarkarthTaken", kTGMarkarth }, { "TGCrimeRiftenTaken", kTGRiften },
 					 { "TGCrimeSolitudeTaken", kTGSolitude }, { "TGCrimeWindhelmTaken", kTGWindhelm },
-					 { "CivilWar.esp|0x801", kCivilWarOver }, { "CivilWar.esp|0x802", kCivilWarSiege }, { "Favor.esp|0x801", kFavorDone }, { "Magistrate.esp|0x812", kCourtroom },
-					 { "SpawnedThing", kSpawned } }) {
+					 { "0x801~CivilWar.esp", kCivilWarOver }, { "0x802~CivilWar.esp", kCivilWarSiege }, { "0x801~Favor.esp", kFavorDone }, { "0x812~Magistrate.esp", kCourtroom },
+					 { "SpawnedThing", kCreatedInPlay } }) {
 				forms[Lower(name)] = form;
 			}
 			actorValues[{ kPlayer, "gold" }] = 10000;
 		}
 
-		// ---- Questions ----
 		double Now() const override { return now; }
 
 		FormID ResolveForm(std::string_view a_text) const override
@@ -108,23 +107,25 @@ namespace cnp::test
 			return it == forms.end() ? 0 : it->second;
 		}
 
+		static bool NamesPluginAndId(std::string_view a_text) { return a_text.find('~') != std::string_view::npos; }
+
 		std::string EncodeForm(FormID a_form) const override
 		{
 			if (!a_form) {
 				return {};
 			}
 			for (const auto& [name, form] : forms) {
-				if (form == a_form && name.find('|') != std::string::npos) {  // Plugin.esp|0x123, not an editor ID
+				if (form == a_form && NamesPluginAndId(name)) {
 					return name;
 				}
 			}
-			return std::format("raw|0x{:X}", a_form);
+			return std::format("0x{:X}", a_form);  // as a form created in play
 		}
 
 		FormID DecodeForm(std::string_view a_text) const override
 		{
-			if (Lower(a_text).starts_with("raw|0x")) {
-				return static_cast<FormID>(std::stoul(std::string(a_text.substr(6)), nullptr, 16));
+			if (a_text.starts_with("0x") && !NamesPluginAndId(a_text)) {
+				return static_cast<FormID>(std::stoul(std::string(a_text.substr(2)), nullptr, 16));
 			}
 			return ResolveForm(a_text);
 		}
@@ -163,7 +164,7 @@ namespace cnp::test
 
 		bool IsAway(FormID a_faction, std::span<const FormID> a_territory) const override
 		{
-			territories[a_faction].assign(a_territory.begin(), a_territory.end());
+			territoriesAsked[a_faction].assign(a_territory.begin(), a_territory.end());
 			return !present.contains(a_faction);
 		}
 
@@ -180,17 +181,13 @@ namespace cnp::test
 			return condition;
 		}
 
-		// Every condition of the list must hold. A test makes one fail with `failing`, for a subject or for everyone (0). Otherwise a
-		// condition "Function [Param] Op Value" is answered from the fake's state for the functions FunctionValue knows, and any other holds.
 		bool Check(const ICondition& a_condition, FormID a_subject, FormID a_target) const override
 		{
-			checked.push_back({ static_cast<const FakeCondition&>(a_condition).texts, a_subject, a_target });
-			for (const auto& text : static_cast<const FakeCondition&>(a_condition).texts) {
-				if (failing.contains({ text, a_subject }) || failing.contains({ text, 0 }) || !Holds(text, a_subject)) {
-					return false;
-				}
-			}
-			return true;
+			const auto& texts = static_cast<const FakeCondition&>(a_condition).texts;
+			checked.emplace_back(texts, a_subject, a_target);
+			return std::ranges::all_of(texts, [&](const std::string& a_text) {
+				return !failing.contains({ a_text, a_subject }) && !failing.contains({ a_text, 0 }) && Holds(a_text, a_subject);
+			});
 		}
 
 		const Npc* FindNpc(FormID a_id) const
@@ -199,8 +196,7 @@ namespace cnp::test
 			return it == npcs.end() ? nullptr : &*it;
 		}
 
-		// The value of a Creation Kit condition function on the subject, for the functions the tests use; none for others.
-		std::optional<double> FunctionValue(std::string_view a_function, std::string_view a_param, FormID a_subject) const
+		std::optional<double> ConditionFunctionValue(std::string_view a_function, std::string_view a_param, FormID a_subject) const
 		{
 			const auto function = Lower(a_function);
 			const auto* npc = FindNpc(a_subject);
@@ -209,16 +205,16 @@ namespace cnp::test
 				return npc && npc->guard ? 1.0 : 0.0;
 			}
 			if (function == "isindialoguewithplayer") {
-				return npc && npc->talking ? 1.0 : 0.0;
+				return npc && npc->inDialogueWithPlayer ? 1.0 : 0.0;
 			}
-			if (function == "getdetected") {  // whether the subject detects the player
+			if (function == "getdetected") {
 				return !npc || npc->seesPlayer ? 1.0 : 0.0;
 			}
-			if (function == "getdistance") {  // from the player
+			if (function == "getdistance") {
 				return npc ? npc->distance : 0.0;
 			}
 			if (function == "istrespassing") {
-				return a_subject == kPlayer && trespassing ? 1.0 : 0.0;
+				return a_subject == kPlayer && playerTrespassing ? 1.0 : 0.0;
 			}
 			if (function == "getinfaction") {
 				return (npc && npc->factions.contains(form)) || has.contains({ a_subject, "faction", form }) ? 1.0 : 0.0;
@@ -243,22 +239,27 @@ namespace cnp::test
 					words.emplace_back(word.begin(), word.end());
 				}
 			}
-			if (words.size() != 3 && words.size() != 4) {
+			if (!words.empty() && (words.back() == "AND" || words.back() == "OR")) {
+				words.pop_back();
+			}
+			if (words.size() != 5 || words[0] != "Self") {
 				return true;
 			}
-			const auto& op = words[words.size() - 2];
-			const auto value = FunctionValue(words[0], words.size() == 4 ? words[1] : std::string{}, a_subject);
+			const auto& op = words[3];
+			const auto value = ConditionFunctionValue(words[1], words[2] == "NONE" ? std::string{} : words[2], a_subject);
 			if (!value) {
 				return true;
 			}
 			const auto number = std::stod(words.back());
-			return op == "==" ? *value == number : op == "!=" ? *value != number : op == "<" ? *value < number : op == "<=" ? *value <= number :
-				op == ">" ? *value > number : op == ">=" ? *value >= number : true;
+			static const std::map<std::string, std::function<bool(double, double)>, std::less<>> kCompare{ { "==", std::equal_to<>() },
+				{ "!=", std::not_equal_to<>() }, { "<", std::less<>() }, { "<=", std::less_equal<>() }, { ">", std::greater<>() },
+				{ ">=", std::greater_equal<>() } };
+			const auto compare = kCompare.find(op);
+			return compare == kCompare.end() || compare->second(*value, number);
 		}
 
 		bool HasHandler(const Handler& a_handler) const override { return !missingHandlers.contains(Lower(a_handler.handler)); }
 
-		// ---- Enforcement ----
 		bool Matches(const Npc& a_npc, const Who& a_who, bool a_withConditions) const
 		{
 			if (a_who.faction && !a_npc.factions.contains(a_who.faction)) {
@@ -291,7 +292,6 @@ namespace cnp::test
 			return false;
 		}
 
-		// ---- Handlers ----
 		static std::string Key(const Handler& a_handler) { return Lower(a_handler.handler) + "/" + Lower(a_handler.alias); }
 
 		bool IsAliasFree(const Handler& a_handler) const override { return !aliases.contains(Key(a_handler)) && !blockedAliases.contains(Key(a_handler)); }
@@ -359,7 +359,6 @@ namespace cnp::test
 
 		void Send(const Event& a_event) override { events.push_back(a_event); }
 
-		// ---- CnP's log: validation reports, and the engine's crime functions that scripts called ----
 		void Log(std::string_view a_text) override { logs.emplace_back(a_text); }
 
 		bool Logged(std::string_view a_part) const
@@ -367,8 +366,6 @@ namespace cnp::test
 			return std::ranges::any_of(logs, [&](const std::string& a_line) { return a_line.find(a_part) != std::string::npos; });
 		}
 
-		// ---- Helpers for tests ----
-		// A guard of a hold: in its crime faction, and a guard.
 		Npc& AddGuard(FormID a_id, FormID a_faction, double a_distance = 1000.0)
 		{
 			return npcs.emplace_back(Npc{ .id = a_id, .crimeFaction = a_faction, .guard = true, .factions = { a_faction }, .distance = a_distance });
@@ -392,9 +389,9 @@ namespace cnp::test
 
 		const Event* LastEvent(EventType a_type) const
 		{
-			for (auto it = events.rbegin(); it != events.rend(); ++it) {
-				if (it->type == a_type) {
-					return &*it;
+			for (const auto& event : std::views::reverse(events)) {
+				if (event.type == a_type) {
+					return &event;
 				}
 			}
 			return nullptr;
@@ -406,7 +403,7 @@ namespace cnp::test
 		std::map<std::pair<FormID, std::string>, double> actorValues;
 		std::set<std::tuple<FormID, std::string, FormID>> has;
 		std::map<std::pair<FormID, FormID>, double> items;  // actor and item: how many it carries
-		bool trespassing = false;  // the player, now
+		bool playerTrespassing = false;
 		std::map<FormID, FormID> victimFactions;
 		std::set<FormID> present;
 		std::set<std::pair<std::string, FormID>> failing;
@@ -417,9 +414,8 @@ namespace cnp::test
 		std::vector<Call> calls;
 		std::vector<Event> events;
 		std::vector<std::string> logs;
-		// What the core asked: the territory passed for each faction, and each condition checked with its subject and target.
-		mutable std::map<FormID, std::vector<FormID>> territories;
-		mutable std::vector<std::tuple<std::vector<std::string>, FormID, FormID>> checked;
+		mutable std::map<FormID, std::vector<FormID>> territoriesAsked;
+		mutable std::vector<std::tuple<std::vector<std::string>, FormID, FormID>> checked;  // conditions, subject, target
 	};
 
 	inline Params Theft(double a_count, double a_value)
@@ -435,39 +431,36 @@ namespace cnp::test
 		return std::string(CNP_SOURCE_DIR) + "/" + std::string(a_relative);
 	}
 
-	// The CnP Starter Pack's folders (docs/design/06 §2), each a mod of its own.
-	inline constexpr std::string_view kVanillaReports = "mods/VanillaReports/SKSE/Plugins/CrimeAndPunishment";
-	inline constexpr std::string_view kVanillaGuardScenes = "mods/VanillaGuardScenes/SKSE/Plugins/CrimeAndPunishment";
-	inline constexpr std::string_view kVanillaLaw = "mods/VanillaLaw/SKSE/Plugins/CrimeAndPunishment";
+	inline constexpr std::string_view kVanillaReportsFolder = "mods/VanillaReports/SKSE/Plugins/CrimeAndPunishment";
+	inline constexpr std::string_view kVanillaGuardScenesFolder = "mods/VanillaGuardScenes/SKSE/Plugins/CrimeAndPunishment";
+	inline constexpr std::string_view kVanillaLawFolder = "mods/VanillaLaw/SKSE/Plugins/CrimeAndPunishment";
 
 	enum class LawFile
 	{
 		kNone,
-		kVanilla,  // Vanilla Law's Laws/Vanilla.json
-		kRealism   // tests/data/realism.json: the examples of docs/design/04 §4
+		kVanilla,
+		kRealism  // the examples of 04 §4
 	};
 
-	// Which definition files are installed besides CnP's built-ins.
 	struct Installed
 	{
-		bool vanillaReports = true;      // the six crimes the engine reports
-		bool vanillaGuardScenes = true;  // guards:arrest, guards:attack and guards:conversation
-		bool examples = true;            // tests/data/Definitions: the 04 §3 examples and the tests' own
-		std::vector<std::string> folders;  // more Definitions folders, relative to the repository
+		bool vanillaReports = true;
+		bool vanillaGuardScenes = true;
+		bool examples = true;  // the examples of 04 §3, and the tests' own definitions
+		std::vector<std::string> folders;
 	};
 
-	// A core with definitions installed and a law imported: by default the Starter Pack's and the example definitions of docs/design/04 §3.
 	struct World
 	{
-		explicit World(LawFile a_law = LawFile::kVanilla, Installed a_installed = {}) :
+		explicit World(LawFile a_law = LawFile::kVanilla, const Installed& a_installed = {}) :
 			core(game)
 		{
 			Problems problems;
 			if (a_installed.vanillaReports) {
-				core.GetDefinitions().LoadDirectory(Data(std::string(kVanillaReports) + "/Definitions"), problems);
+				core.GetDefinitions().LoadDirectory(Data(std::string(kVanillaReportsFolder) + "/Definitions"), problems);
 			}
 			if (a_installed.vanillaGuardScenes) {
-				core.GetDefinitions().LoadDirectory(Data(std::string(kVanillaGuardScenes) + "/Definitions"), problems);
+				core.GetDefinitions().LoadDirectory(Data(std::string(kVanillaGuardScenesFolder) + "/Definitions"), problems);
 			}
 			if (a_installed.examples) {
 				core.GetDefinitions().LoadDirectory(Data("tests/data/Definitions"), problems);
@@ -478,12 +471,12 @@ namespace cnp::test
 			if (!problems.empty()) {
 				throw std::runtime_error(Describe(problems));
 			}
-			core.NewGame();  // checks the definitions
+			core.NewGame();
 			if (core.Stopped()) {
 				throw std::runtime_error(Describe(core.Errors()));
 			}
 			if (a_law != LawFile::kNone) {
-				const auto path = a_law == LawFile::kVanilla ? Data(std::string(kVanillaLaw) + "/Laws/Vanilla.json") : Data("tests/data/realism.json");
+				const auto path = a_law == LawFile::kVanilla ? Data(std::string(kVanillaLawFolder) + "/Laws/Vanilla.json") : Data("tests/data/realism.json");
 				const auto error = core.ImportLawFile(path, false);
 				if (!error.empty()) {
 					throw std::runtime_error(error);
@@ -491,7 +484,6 @@ namespace cnp::test
 			}
 		}
 
-		// Imports a law given as text (a JSON Merge Patch when a_merge); fails the test if it is refused.
 		void Law(std::string_view a_text, bool a_merge = false)
 		{
 			std::string error;
@@ -510,13 +502,10 @@ namespace cnp::test
 			return core.ReportNow({ .crime = Id(a_crime), .victim = a_victim, .jurisdiction = a_jurisdiction, .fields = std::move(a_fields) });
 		}
 
-		// The Necklace: a theft of count 1 and unitValue 300 in Whiterun.
 		std::uint32_t Necklace() { return ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300)); }
 
-		// The gold of skyrim:fine that the jurisdiction's charges and punishments due add up to, as fines merge, by sum.
 		double Fine(FormID a_jurisdiction) const { return Total(a_jurisdiction, "skyrim:fine", "gold"); }
 
-		// A param summed over the jurisdiction's charges and punishments due of a punishment.
 		double Total(FormID a_jurisdiction, std::string_view a_punishment, std::string_view a_param) const
 		{
 			double total = 0.0;
@@ -537,7 +526,6 @@ namespace cnp::test
 			return total;
 		}
 
-		// The open incidents the jurisdiction knows, and those it charges, as GetIncidents and GetCharges give them.
 		std::size_t Known(FormID a_jurisdiction, std::string_view a_name = {}) const { return core.GetIncidents(a_jurisdiction, a_name).size(); }
 		std::size_t Charged(FormID a_jurisdiction, std::string_view a_name = {}) const { return core.GetCharges(a_jurisdiction, a_name).size(); }
 		bool Knows(FormID a_jurisdiction, std::uint32_t a_incident) const
@@ -546,14 +534,12 @@ namespace cnp::test
 			return std::ranges::find(ids, a_incident) != ids.end();
 		}
 
-		// Lets game time pass, and updates.
 		void Advance(double a_days)
 		{
 			game.now += a_days;
 			core.Update();
 		}
 
-		// The enforcement rules that apply, in the order CnP takes them.
 		std::vector<Id> Rules() const
 		{
 			std::vector<Id> ids;
@@ -571,14 +557,12 @@ namespace cnp::test
 
 		const Encounter* Running() const { return core.FindEncounter(core.GetRunningEncounter()); }
 		FormID Enforcer() const { return core.GetEnforcer(core.GetRunningEncounter()); }
-		// Whether the player is in custody of this jurisdiction, through the API: the custody's presenter, and its jurisdiction.
 		bool InCustody(FormID a_jurisdiction) const
 		{
 			const auto presenter = core.GetCustody();
 			return !presenter.empty() && core.GetJurisdiction(presenter) == a_jurisdiction;
 		}
-		// Puts the player in custody of the jurisdiction, if not already: the player submits to a new guard of it, ending any other custody.
-		// False if it has nothing to sentence.
+
 		bool Custody(FormID a_jurisdiction)
 		{
 			if (InCustody(a_jurisdiction)) {
@@ -591,17 +575,16 @@ namespace cnp::test
 			guard.available = false;
 			return core.SubmitTo(guard.id) && InCustody(a_jurisdiction);
 		}
-		// The modifiers available to the jurisdiction's sentencing, in its custody (see Custody). Empty if it has nothing to sentence.
+
 		std::vector<Id> Modifiers(FormID a_jurisdiction) { return Custody(a_jurisdiction) ? core.GetModifiers() : std::vector<Id>{}; }
-		// The jurisdiction's sentence with these modifiers, in its custody (see Custody); 0 if it has nothing to sentence.
+
 		std::uint32_t Sentence(FormID a_jurisdiction, const std::vector<Id>& a_modifiers = {})
 		{
 			return Custody(a_jurisdiction) ? core.GetSentence(a_modifiers) : 0;
 		}
-		// The punishment being carried out says it is done.
+
 		void Done(bool a_success = true) { core.PunishmentDone(core.CurrentPunishment(), a_success); }
 
-		// Submits to the NPC, accepts the sentence with these modifiers, and carries out every punishment.
 		void Serve(FormID a_npc, const std::vector<Id>& a_modifiers = {})
 		{
 			if (!core.SubmitTo(a_npc)) {
@@ -615,7 +598,6 @@ namespace cnp::test
 			}
 		}
 
-		// Sentences the jurisdiction's charges in its custody (see Custody), and carries out every punishment.
 		void Settle(FormID a_jurisdiction, const std::vector<Id>& a_modifiers = {})
 		{
 			if (!core.AcceptSentence(Sentence(a_jurisdiction, a_modifiers))) {
@@ -630,7 +612,6 @@ namespace cnp::test
 		Core core;
 	};
 
-	// Whether a response can be used now: among the encounter's GetResponses.
 	inline bool CanRespond(const Core& a_core, std::string_view a_encounter, std::string_view a_response)
 	{
 		const auto responses = a_core.GetResponses(a_encounter);

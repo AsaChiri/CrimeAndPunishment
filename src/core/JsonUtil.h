@@ -5,10 +5,10 @@
 
 namespace cnp::json
 {
-	// JSON with comments. Throws nothing: returns nullopt and an error.
+	// JSON with comments. Throws nothing: nullopt and a_error if it doesn't parse.
 	std::optional<Json> Parse(std::string_view a_text, std::string& a_error);
 
-	// A JSON Pointer (RFC 6901), split into its unescaped tokens. nullopt if it is malformed.
+	// A JSON Pointer (RFC 6901), unescaped. nullopt if it is malformed.
 	std::optional<std::vector<std::string>> SplitPointer(std::string_view a_pointer);
 	std::string JoinPointer(const std::vector<std::string>& a_tokens);
 
@@ -16,11 +16,9 @@ namespace cnp::json
 	Json* FindKey(Json& a_object, std::string_view a_key);
 	const Json* FindKey(const Json& a_object, std::string_view a_key);
 
-	// The value at a pointer, or nullptr.
 	const Json* Get(const Json& a_root, std::string_view a_pointer);
 
-	// Replaces the value at a pointer; null removes it. Missing objects on the way are created.
-	// False and an error if the way passes through something that isn't an object.
+	// Null removes the value. Missing objects on the way are created; false and a_error if the way passes through something else.
 	bool Set(Json& a_root, std::string_view a_pointer, const Json& a_value, std::string& a_error);
 
 	// JSON Merge Patch (RFC 7396) into the value at a pointer, matching keys without regard to case.
