@@ -401,7 +401,7 @@ TEST_CASE("SAVE-04: each saved record has its own version number, and a record s
 
 	SECTION("saves written before a record's version changed load")
 	{
-		const std::filesystem::path folder = Data("tests/data/StateTests/Saves");
+		const std::filesystem::path folder = Data("tests/unit/data/StateTests/Saves");
 		if (!std::filesystem::exists(folder) || std::filesystem::is_empty(folder)) {
 			SKIP("no saves of an older version yet: one is added to this folder when a record's version changes");
 		}
@@ -951,13 +951,13 @@ TEST_CASE("API-04: C++ main-thread calls behave as their Papyrus versions; the l
 
 	SECTION("ImportLaw")
 	{
-		const auto title = Data("tests/data/StateTests/Laws/Title.json");
+		const auto title = Data("tests/unit/data/StateTests/Laws/Title.json");
 		CHECK(t.papyrus.core.ImportLawFile(title, true).empty());
 		CHECK(t.api.ImportLaw(title.c_str(), true, &errors));
 		CHECK(errors.texts.empty());
 		CHECK(t.cpp.core.LawSource() == t.papyrus.core.LawSource());
 
-		const auto broken = Data("tests/data/StateTests/Laws/Broken.json");
+		const auto broken = Data("tests/unit/data/StateTests/Laws/Broken.json");
 		const auto error = t.papyrus.core.ImportLawFile(broken, true);
 		REQUIRE_FALSE(error.empty());
 		CHECK_FALSE(t.api.ImportLaw(broken.c_str(), true, &errors));

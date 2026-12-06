@@ -9,7 +9,7 @@ using namespace cnp_game_tests;
 
 namespace
 {
-	// Built from tests/game/plugin and tests/game/scripts.
+	// Built from tests/game/plugin and tests/game/papyrus.
 	constexpr auto kTestPlugin = "CnPGameTests.esp";
 	constexpr RE::FormID kModEventCount = 0x800;
 	constexpr RE::FormID kModEventIncident = 0x801;

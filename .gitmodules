@@ -10,3 +10,6 @@
 [submodule "extern/MergeMapper"]
 	path = extern/MergeMapper
 	url = https://github.com/alandtse/MergeMapper.git
+[submodule "extern/GameTest"]
+	path = extern/GameTest
+	url = ../GameTest

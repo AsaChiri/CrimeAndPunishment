@@ -110,13 +110,13 @@ namespace
 				definitions.LoadDirectory(Data(std::string(kVanillaReportsFolder) + "/Definitions"), problems);
 			}
 			if (a_testReporter) {
-				definitions.LoadDirectory(Data("tests/data/VanillaTests/Definitions"), problems);
+				definitions.LoadDirectory(Data("tests/unit/data/VanillaTests/Definitions"), problems);
 			}
 			if (a_installed.vanillaGuardScenes) {
 				definitions.LoadDirectory(Data(std::string(kVanillaGuardScenesFolder) + "/Definitions"), problems);
 			}
 			if (a_installed.examples) {
-				definitions.LoadDirectory(Data("tests/data/Definitions"), problems);
+				definitions.LoadDirectory(Data("tests/unit/data/Definitions"), problems);
 			}
 			CAPTURE(Describe(problems));
 			REQUIRE(problems.empty());

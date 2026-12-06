@@ -1,7 +1,7 @@
 // CnP Starter Pack - Vanilla Guard Scenes: the guards' arrest conversation and their attack as encounters, and the conversation that goes on in
 // custody as a presenter (docs/design/03 §5.2).
 {
-  "$schema": "../../../../../../../schemas/definitions.schema.json",
+  "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "encounters": {
     // The enforcer walks up to the player and greets. Coming quietly is submitting, which is always offered besides these responses.
     "guards:arrest": {

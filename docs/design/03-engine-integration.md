@@ -288,5 +288,5 @@ game.
 | T8 | the alias works for an NPC held by another quest's alias with packages, and for one a mod requests while it is in a scene or in combat; `guards:attack` brings the guards of the enforcer's crime faction in sight into the fight while others in the area stay calm, another attacker takes the alias when the enforcer dies, and yielding ends the fight with all of them; yielding to a guard who fights the player outside an encounter is noticed, and the fight stops | M4 |
 
 The plugin CnP Game Tests ([`tests/game`](../../tests/game)), which isn't shipped, holds these tests as Catch2 test cases tagged with their IDs.
-Its framework ([`tests/game/framework`](../../tests/game/framework)) runs them in the game when the SKSE log folder holds a request for them, and
+Its framework, [GameTest](../../extern/GameTest), runs them in the game when the SKSE log folder holds a request for them, and
 writes the results there.

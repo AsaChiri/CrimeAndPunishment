@@ -1,5 +1,5 @@
 // A definition file that names its schema.
 {
-  "$schema": "../../../../../schemas/definitions.schema.json",
+  "$schema": "../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "crimes": { "def:schema": { "title": "$Schema" } }
 }

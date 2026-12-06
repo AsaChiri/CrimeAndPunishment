@@ -1,6 +1,6 @@
 # 01 — Concepts
 
-Examples are illustrative. The formats are in [04](04-definitions-and-the-law.md) and the [schemas](../../schemas).
+Examples are illustrative. The formats are in [04](04-definitions-and-the-law.md) and the [schemas](../../CrimeAndPunishment/schemas).
 
 ## 1. What CnP is
 

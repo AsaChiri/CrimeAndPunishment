@@ -5,10 +5,10 @@ find_program(CNP_NODE_EXE node)
 find_program(CNP_NPM_EXE NAMES npm.cmd npm)
 
 file(GLOB CNP_CXX_FILES CONFIGURE_DEPENDS
-	"${PROJECT_SOURCE_DIR}/src/*/*.cpp" "${PROJECT_SOURCE_DIR}/src/*/*.h"
-	"${PROJECT_SOURCE_DIR}/include/CnP/*.h"
+	"${PROJECT_SOURCE_DIR}/CrimeAndPunishment/src/*/*.cpp" "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/src/*/*.h"
+	"${PROJECT_SOURCE_DIR}/CrimeAndPunishment/include/CnP/*.h"
 	"${PROJECT_SOURCE_DIR}/mods/*/src/*.cpp" "${PROJECT_SOURCE_DIR}/mods/*/src/*.h"
-	"${PROJECT_SOURCE_DIR}/tests/*.cpp" "${PROJECT_SOURCE_DIR}/tests/*.h")
+	"${PROJECT_SOURCE_DIR}/tests/unit/*.cpp" "${PROJECT_SOURCE_DIR}/tests/unit/*.h")
 file(GLOB_RECURSE CNP_GAME_TEST_CXX_FILES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/tests/game/*.cpp" "${PROJECT_SOURCE_DIR}/tests/game/*.h")
 list(APPEND CNP_CXX_FILES ${CNP_GAME_TEST_CXX_FILES})
 if(CNP_CLANG_FORMAT_EXE)

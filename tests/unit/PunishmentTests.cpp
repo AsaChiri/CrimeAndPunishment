@@ -44,7 +44,7 @@ namespace
 	struct PunishmentWorld : World
 	{
 		PunishmentWorld() :
-			World(LawFile::kRealism, Installed{ .folders = { "tests/data/PunishmentTests/Definitions" } })
+			World(LawFile::kRealism, Installed{ .folders = { "tests/unit/data/PunishmentTests/Definitions" } })
 		{}
 	};
 

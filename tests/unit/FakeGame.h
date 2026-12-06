@@ -463,7 +463,7 @@ namespace cnp::test
 				core.GetDefinitions().LoadDirectory(Data(std::string(kVanillaGuardScenesFolder) + "/Definitions"), problems);
 			}
 			if (a_installed.examples) {
-				core.GetDefinitions().LoadDirectory(Data("tests/data/Definitions"), problems);
+				core.GetDefinitions().LoadDirectory(Data("tests/unit/data/Definitions"), problems);
 			}
 			for (const auto& folder : a_installed.folders) {
 				core.GetDefinitions().LoadDirectory(Data(folder), problems);
@@ -476,7 +476,7 @@ namespace cnp::test
 				throw std::runtime_error(Describe(core.Errors()));
 			}
 			if (a_law != LawFile::kNone) {
-				const auto path = a_law == LawFile::kVanilla ? Data(std::string(kVanillaLawFolder) + "/Laws/Vanilla.json") : Data("tests/data/realism.json");
+				const auto path = a_law == LawFile::kVanilla ? Data(std::string(kVanillaLawFolder) + "/Laws/Vanilla.json") : Data("tests/unit/data/realism.json");
 				const auto error = core.ImportLawFile(path, false);
 				if (!error.empty()) {
 					throw std::runtime_error(error);

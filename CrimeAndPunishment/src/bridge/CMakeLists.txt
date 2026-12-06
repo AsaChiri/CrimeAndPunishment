@@ -28,7 +28,7 @@ add_library(cnp_bridge STATIC
 )
 
 target_precompile_headers(cnp_bridge PRIVATE PCH.h)
-target_include_directories(cnp_bridge PUBLIC "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/include")
+target_include_directories(cnp_bridge PUBLIC "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/src" "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/include")
 target_include_directories(cnp_bridge SYSTEM PRIVATE ${DETOURS_INCLUDE_DIRS})
 target_link_libraries(cnp_bridge PUBLIC cnp_core CommonLibSSE::CommonLibSSE PRIVATE cnp_conditions magic_enum::magic_enum ${DETOURS_LIBRARY})
 target_compile_options(cnp_bridge PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)

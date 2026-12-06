@@ -21,7 +21,7 @@ namespace
 
 	std::string File(std::string_view a_name)
 	{
-		return Data("tests/data/FormatTests/" + std::string(a_name));
+		return Data("tests/unit/data/FormatTests/" + std::string(a_name));
 	}
 
 	void Install(World& a_world, std::string_view a_folder)

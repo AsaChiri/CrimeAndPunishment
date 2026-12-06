@@ -25,6 +25,7 @@
 | Boost.Regex, Boost.Algorithm | vcpkg ports, BSL-1.0 |
 | Catch2 | catchorg/Catch2, BSL-1.0, 3.11.0; maintained, 3.16.1 on 2026-10-08. On Windows it sets the process's unhandled-exception filter while a test case runs and calls the one before it; built with `CATCH_CONFIG_NO_WINDOWS_SEH`, which is compiled into the library, it sets none. Test specs given as separate arguments must all match, a comma separates alternatives within one, `~` excludes; a tag that begins with a dot hides a test unless a spec names it. The JUnit, XML and JSON reporters redirect `std::cout` and `std::cerr` while a test runs, and the JSON reporter writes no expressions or messages; `CATCH_REGISTER_REPORTER` adds a reporter |
 | magic-enum, unordered-dense, SimpleIni, spdlog | vcpkg ports |
+| GameTest | MIT, a repository of its own, maintained with CnP; used as a submodule. Runs Catch2 test cases in the game from an SKSE plugin; needs the `CommonLibSSE::CommonLibSSE` target, and Catch2 built with `CATCH_CONFIG_NO_WINDOWS_SEH` |
 
 **SKSE Menu Framework 3** (NM:120352, [source](https://github.com/QTR-Modding/SKSE-Menu-Framework-3) GPL-3.0, [API header](https://github.com/QTR-Modding/SKSE-Menu-Framework-3-API)
 LGPL-2.1): pages are drawn with ImGui in a C++ render function. The header finds the framework's DLL at run time, and `IsInstalled()` tells if it is there. There is no Papyrus or

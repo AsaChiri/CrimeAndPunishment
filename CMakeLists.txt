@@ -21,7 +21,7 @@ include(cmake/Embed.cmake)
 find_package(magic_enum CONFIG REQUIRED)
 
 # The core has no game dependency.
-add_subdirectory(src/core)
+add_subdirectory(CrimeAndPunishment/src/core)
 
 # CommonLibSSE-NG, built from source for the AE runtimes only.
 set(ENABLE_SKYRIM_SE OFF CACHE BOOL "" FORCE)
@@ -40,8 +40,8 @@ find_library(DETOURS_LIBRARY detours REQUIRED)
 # Boost.Regex, for the condition parser built from extern/DynamicStringDistributor (06 §2).
 find_package(boost_regex CONFIG REQUIRED)
 
-add_subdirectory(src/bridge)
-add_subdirectory(src/plugin)
+add_subdirectory(CrimeAndPunishment/src/bridge)
+add_subdirectory(CrimeAndPunishment/src/plugin)
 add_subdirectory(mods/VanillaReports)
 
 if(CNP_BUILD_TESTS)

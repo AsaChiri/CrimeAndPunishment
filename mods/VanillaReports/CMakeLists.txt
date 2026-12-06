@@ -9,6 +9,6 @@ add_commonlibsse_plugin(VanillaReports
 )
 
 target_precompile_headers(VanillaReports PRIVATE src/PCH.h)
-target_include_directories(VanillaReports PRIVATE src "${CMAKE_SOURCE_DIR}/include" ${DETOURS_INCLUDE_DIRS})
+target_include_directories(VanillaReports PRIVATE src "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/include" ${DETOURS_INCLUDE_DIRS})
 target_link_libraries(VanillaReports PRIVATE ${DETOURS_LIBRARY})
 target_compile_options(VanillaReports PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)

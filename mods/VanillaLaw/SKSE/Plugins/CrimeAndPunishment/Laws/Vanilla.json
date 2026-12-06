@@ -1,7 +1,7 @@
 // Vanilla: the original game's crime rules, with its default values (docs/design/03 §5.1). It names the crimes of Vanilla Reports, or of a mod
 // installed in its place, and the encounters, responses and presenter of Vanilla Guard Scenes. Import it in CnP's menu.
 {
-  "$schema": "../../../../../../schemas/law.schema.json",
+  "$schema": "../../../../../../CrimeAndPunishment/schemas/law.schema.json",
 
   // Forms are named by plugin and ID, so the file needs no editor IDs: each faction is the hold's crime faction, CrimeFaction<Hold>, Raven
   // Rock's DLC2CrimeRavenRockFaction, and the Orc strongholds' CrimeFactionOrcs.

@@ -29,6 +29,17 @@ arrest options. CnP's Nexus page lists the three as requirements, each of which 
 
 Research: [vanilla crime system](docs/research/vanilla-crime-system.md) · [mod ecosystem](docs/research/ecosystem.md) · [toolchain](docs/research/toolchain.md)
 
+## Repository
+
+| Folder | |
+| --- | --- |
+| `CrimeAndPunishment` | CnP: its DLL's sources in `src`, a folder per layer of [02 §3](docs/design/02-architecture.md#3-layers); the C++ and Papyrus APIs in `include` and `papyrus`; its ESM as Spriggit text in `plugin`; the JSON Schemas in `schemas` |
+| `mods` | the CnP Starter Pack, a folder per mod: `src` and `plugin` as in CnP's folder, and `SKSE` for the data files installed as they are |
+| `tests` | `unit`: the core's tests and their data; `game`: CnP Game Tests, the plugin that runs tests in the game; `lint`: the checks |
+| `cmake` | CMake helpers and the vcpkg triplet |
+| `docs` | the design and the research |
+| `extern` | third-party code and GameTest, the framework CnP Game Tests run with, as Git submodules |
+
 ## Building
 
 Needs Visual Studio 2022 with the C++ workload, CMake 3.25 and a current, complete clone of vcpkg. In an x64 Native Tools prompt, which sets a `VCPKG_ROOT` of its own:
@@ -40,8 +51,9 @@ cmake --preset release
 cmake --build --preset release
 ```
 
-CnP's DLL is in `build/release/src/plugin`, Vanilla Reports' DLL, built from `mods/VanillaReports`, in `build/release/mods/VanillaReports`, the core's
-tests are `build/release/tests/cnp_tests.exe`, and the plugin that runs tests in game is in `build/release/tests/game`. The first build compiles CommonLibSSE-NG and takes a while.
+The build folder follows the source tree: CnP's DLL is in `build/release/CrimeAndPunishment/src/plugin`, Vanilla Reports' DLL in
+`build/release/mods/VanillaReports`, the core's tests are `build/release/tests/unit/cnp_tests.exe`, and the plugin that runs tests in game is in
+`build/release/tests/game`. The first build compiles CommonLibSSE-NG and takes a while.
 
 `ctest --test-dir build/release` runs the core's tests and the checks, `-L lint` the checks alone; `cmake --build --preset release --target format`
 formats the C++ sources.
@@ -49,16 +61,17 @@ formats the C++ sources.
 The plugins are kept as text and built with the [Spriggit](https://github.com/Mutagen-Modding/Spriggit) CLI, which needs the .NET SDK:
 
 ```text
-Spriggit.CLI deserialize -i plugin -o build/plugin/CrimeAndPunishment.esm
+Spriggit.CLI deserialize -i CrimeAndPunishment/plugin -o build/plugin/CrimeAndPunishment.esm
 Spriggit.CLI deserialize -i mods/VanillaGuardScenes/plugin -o build/plugin/VanillaGuardScenes.esp
 ```
 
-`papyrus/CnP.psc` is compiled with the Creation Kit's Papyrus compiler, against the game's script sources from `Data/Scripts.zip`:
+`CnP.psc` is compiled with the Creation Kit's Papyrus compiler, against the game's script sources from `Data/Scripts.zip`:
 
 ```text
-PapyrusCompiler.exe papyrus/CnP.psc -f=<sources>/TESV_Papyrus_Flags.flg -i=papyrus;<sources> -o=build/papyrus
+PapyrusCompiler.exe CrimeAndPunishment/papyrus/CnP.psc -f=<sources>/TESV_Papyrus_Flags.flg -i=CrimeAndPunishment/papyrus;<sources> -o=build/papyrus
 ```
 
 ## License
 
-GPL-3.0-or-later ([LICENSE](LICENSE)). The API's sources, [`include/CnP/API.h`](include/CnP/API.h) and [`papyrus/CnP.psc`](papyrus/CnP.psc), are MIT.
+GPL-3.0-or-later ([LICENSE](LICENSE)). The API's sources, [`CnP/API.h`](CrimeAndPunishment/include/CnP/API.h) and
+[`CnP.psc`](CrimeAndPunishment/papyrus/CnP.psc), are MIT.

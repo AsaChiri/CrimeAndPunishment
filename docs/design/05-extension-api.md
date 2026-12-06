@@ -32,7 +32,7 @@ Each mod says what happened in its own stage, and CnP runs what follows: the pla
 
 While CnP is stopped by a failed check at load ([02 §6](02-architecture.md#6-lifecycle)), every call does nothing and returns 0, false, None or "".
 
-The functions, with what each takes and returns, are in [`papyrus/CnP.psc`](../../papyrus/CnP.psc).
+The functions, with what each takes and returns, are in [`CnP.psc`](../../CrimeAndPunishment/papyrus/CnP.psc).
 
 A call that names an encounter, presenter or punishment that isn't running does nothing. A sentence ID is valid until a game is loaded. Which jurisdiction an NPC stands for is defined in
 [01 §6.1](01-concepts.md#61-submitting-to-an-npc). Changes to the law are checked as in
@@ -237,8 +237,8 @@ EndEvent
 
 A value of the law or of a definition that starts with `=` ([04 §2](04-definitions-and-the-law.md#2-format)) is an ExprTk expression, with loops, assignment and local variables switched off, so it always ends and changes nothing. `if(condition, a, b)` is available, and text is written in single quotes: `charges('skyrim:murder')`.
 
-Each place reads what it has, as `Place` in [`src/core/Expression.h`](../../src/core/Expression.h) lists. Statutes, `forget` and `share` make the
-charges, so they can't read them.
+Each place reads what it has, as `Place` in [`Expression.h`](../../CrimeAndPunishment/src/core/Expression.h) lists. Statutes, `forget` and
+`share` make the charges, so they can't read them.
 
 | Name | Gives |
 | --- | --- |
@@ -265,7 +265,7 @@ charges, so they can't read them.
 ## 5. C++
 
 C++ covers what needs no quest ([02 §4](02-architecture.md#4-extension-points)); the calls of encounters, punishments and presenters are Papyrus. The
-header is [`include/CnP/API.h`](../../include/CnP/API.h).
+header is [`CnP/API.h`](../../CrimeAndPunishment/include/CnP/API.h).
 
 ## 6. Example mods
 

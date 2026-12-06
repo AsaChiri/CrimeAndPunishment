@@ -1,8 +1,8 @@
 # 04 — Definitions & the Law
 
 What each part of the two data formats is for, and how CnP reads it. Their shapes, required keys and defaults are in the JSON Schemas for
-[definitions](../../schemas/definitions.schema.json) and [the law](../../schemas/law.schema.json). Examples are illustrative. Terms are defined in
-[01 §2](01-concepts.md#2-terms).
+[definitions](../../CrimeAndPunishment/schemas/definitions.schema.json) and [the law](../../CrimeAndPunishment/schemas/law.schema.json). Examples
+are illustrative. Terms are defined in [01 §2](01-concepts.md#2-terms).
 
 ## 1. Two kinds of data
 
@@ -91,8 +91,8 @@ What a response tests and leads to is in its mod's code ([01 §5](01-concepts.md
 
 ### 3.4 The engine's definitions
 
-CnP's built-in definitions ([builtin-definitions.json](../../src/core/data/builtin-definitions.json)) are the engine's fine, confiscation and jail, as
-punishments that its built-in handlers carry out as the original game does
+CnP's built-in definitions ([builtin-definitions.json](../../CrimeAndPunishment/src/core/data/builtin-definitions.json)) are the engine's fine,
+confiscation and jail, as punishments that its built-in handlers carry out as the original game does
 ([03 §3.5](03-engine-integration.md#35-built-in-handlers-for-punishments)), and the crime `skyrim:jail_escape`, which its jail reports. The engine's other
 crimes are defined and reported by CnP Starter Pack - Vanilla Reports
 ([crimes.json](../../mods/VanillaReports/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaReports/crimes.json)), or by a mod installed in its place

@@ -1,7 +1,7 @@
 // CnP Starter Pack - Vanilla Reports: the crimes the engine reports, which Vanilla Reports reports when the engine does (docs/design/03 §5.3,
 // 04 §3.4). Escaping from jail, skyrim:jail_escape, is CnP's own.
 {
-  "$schema": "../../../../../../../schemas/definitions.schema.json",
+  "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "crimes": {
     // Stealing: the item taken, how many, what one of them is worth (a horse is worth 100) and its owner, an actor or a faction.
     "skyrim:theft":      { "title": "$VanillaReports_Theft", "tags": ["property"],

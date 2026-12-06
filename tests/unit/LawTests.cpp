@@ -25,7 +25,7 @@ namespace
 
 	std::string File(std::string_view a_name)
 	{
-		return Data("tests/data/LawTests/" + std::string(a_name));
+		return Data("tests/unit/data/LawTests/" + std::string(a_name));
 	}
 
 	Json Parsed(std::string_view a_text)

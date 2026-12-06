@@ -26,7 +26,7 @@ The packages are in [vcpkg.json](../../vcpkg.json) and the submodules in [.gitmo
 | Creation Kit conditions in data | the condition parser of Dynamic String Distributor (GPL-3.0), built unchanged |
 | Forms in data | CLibUtil's reading of `0x123~Plugin.esp`, as the condition parser does, and MergeMapper's API |
 | Menu | API header of SKSE Menu Framework 3 (LGPL-2.1) |
-| Tests | Catch2, for the core and in the game |
+| Tests | Catch2, for the core and in the game with GameTest (MIT), a repository of its own |
 | Lint | clang-format and clang-tidy, which Visual Studio 2022 ships; remark-cli with remark-validate-links |
 | Papyrus and plugins | CK compiler, Pyro, papyrus-lang, Spriggit, xEdit |
 
@@ -39,9 +39,10 @@ The packages are in [vcpkg.json](../../vcpkg.json) and the submodules in [.gitmo
 
 ## 3. Repository
 
-Building is described in the [README](../../README.md#building). The layers of [02 §3](02-architecture.md#3-layers) are `src/core`, `src/bridge` and
-`src/plugin`; the CnP Starter Pack, the example mods and the example law files are in `mods`, each a separate mod. The plugins are kept as text: Spriggit
-builds CnP's ESM and Vanilla Guard Scenes' ESP from it, and they are changed in the Creation Kit or xEdit and written back to text with Spriggit.
+The README describes the repository's [folders](../../README.md#repository) and [building](../../README.md#building). The layers of
+[02 §3](02-architecture.md#3-layers) are `core`, `bridge` and `plugin` in `CrimeAndPunishment/src`; the CnP Starter Pack, the example mods and the example law files are in `mods`, each a
+separate mod. The plugins are kept as text: Spriggit builds CnP's ESM and Vanilla Guard Scenes' ESP from it, and they are changed in the Creation Kit or
+xEdit and written back to text with Spriggit.
 
 ## 4. Roadmap
 

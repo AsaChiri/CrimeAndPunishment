@@ -38,7 +38,7 @@ const sections = new Map(
 
 const isDoc = (file) => (file.startsWith("docs/") && file.endsWith(".md")) || file === "README.md";
 const isSource = (file) => /\.(cpp|h|psc)$/.test(file);
-const isCoreTest = (file) => /^tests\/[^/]+\.cpp$/.test(file);
+const isCoreTest = (file) => /^tests\/unit\/[^/]+\.cpp$/.test(file);
 const firstMatch = (pattern) => (line) => (line.match(pattern) ?? []).slice(0, 1);
 
 const lineRules = [
@@ -64,16 +64,16 @@ const lineRules = [
 
 const fileRules = [
 	{
-		rule: "a source file begins with its license: MIT for the SDK (include/, papyrus/), GPL-3.0-or-later for the rest",
+		rule: "a source file begins with its license: MIT for the SDK (CrimeAndPunishment/include/, CrimeAndPunishment/papyrus/), GPL-3.0-or-later for the rest",
 		applies: isSource,
 		check: (file, text) => {
-			const license = /^(include|papyrus)\//.test(file) ? "MIT" : "GPL-3.0-or-later";
+			const license = /^CrimeAndPunishment\/(include|papyrus)\//.test(file) ? "MIT" : "GPL-3.0-or-later";
 			return text.split("\n", 1)[0].endsWith(`SPDX-License-Identifier: ${license}`) ? [] : [`not ${license}`];
 		},
 	},
 	{
 		rule: "no STL type crosses the C++ API: its header uses only <cstddef> and <cstdint>",
-		applies: (file) => file === "include/CnP/API.h",
+		applies: (file) => file === "CrimeAndPunishment/include/CnP/API.h",
 		check: (file, text) => [
 			...text.matchAll(/#include\s*[<"](?!cstddef>|cstdint>)[^>"]*[>"]/g),
 			...text.matchAll(/\bstd::(?!u?int\d+_t\b|size_t\b)\w+/g),

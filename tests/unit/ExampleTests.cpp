@@ -21,7 +21,7 @@ namespace
 	constexpr FormID kVigilantOfStendarr = 0xC1;
 	constexpr FormID kShrine = 0x000D9F00;
 
-	constexpr std::string_view kTalosLaw = "tests/data/ExampleTests/Laws/Talos.json";
+	constexpr std::string_view kTalosLaw = "tests/unit/data/ExampleTests/Laws/Talos.json";
 
 	constexpr std::string_view kSiegeFine = "/codes/realism:whiterun/statutes/realism:theft/punishments/fine/params/gold";
 	constexpr std::string_view kTripled = R"x("=floor(incident.count * incident.unitValue * 1.5)")x";
