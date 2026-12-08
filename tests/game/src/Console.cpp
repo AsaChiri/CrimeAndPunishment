@@ -6,11 +6,11 @@
 
 #include "ui/Client.h"
 
-#include <GameTest/GameTest.h>
+#include <SkyrimTestFramework/SkyrimTestFramework.h>
 
 #include <regex>
 
-using namespace GameTest;
+using namespace SkyrimTestFramework;
 using namespace cnp_game_tests;
 
 namespace

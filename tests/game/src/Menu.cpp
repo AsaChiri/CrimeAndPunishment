@@ -6,11 +6,11 @@
 #include "bridge/Menu.h"
 #include "ui/Menu.h"
 
-#include <GameTest/GameTest.h>
+#include <SkyrimTestFramework/SkyrimTestFramework.h>
 
 #include <deque>
 
-using namespace GameTest;
+using namespace SkyrimTestFramework;
 using namespace cnp_game_tests;
 
 namespace

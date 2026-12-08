@@ -3,12 +3,12 @@
 #include "CnP.h"
 #include "CrimeHelpers.h"
 
-#include <GameTest/GameTest.h>
+#include <SkyrimTestFramework/SkyrimTestFramework.h>
 
 #include <map>
 #include <regex>
 
-using namespace GameTest;
+using namespace SkyrimTestFramework;
 using namespace cnp_game_tests;
 
 namespace

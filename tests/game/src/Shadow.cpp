@@ -3,9 +3,9 @@
 #include "CnP.h"
 #include "CrimeHelpers.h"
 
-#include <GameTest/GameTest.h>
+#include <SkyrimTestFramework/SkyrimTestFramework.h>
 
-using namespace GameTest;
+using namespace SkyrimTestFramework;
 using namespace cnp_game_tests;
 
 TEST_CASE("in shadow mode, the engine's crime functions run as in the original game; CnP records incidents and works out charges, answers none of "

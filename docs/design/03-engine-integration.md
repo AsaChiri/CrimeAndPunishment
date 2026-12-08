@@ -303,8 +303,9 @@ game.
 
 The plugin CnP Game Tests ([`tests/game`](../../tests/game)), which isn't shipped, holds these tests as Catch2 test cases, a file per feature. Each is
 tagged with its feature, `[reports]`, `[guards]`, `[crime-gold]`, `[punishments]`, `[events]`, `[definitions]`, `[saves]`, `[console]`, `[menu]` or
-`[shadow]`, and named for what the player or a mod does and what follows. Its framework, [GameTest](../../extern/GameTest), runs them in the game
-when the SKSE log folder holds a request for them, and writes the results there. † marks a test still to be written.
+`[shadow]`, and named for what the player or a mod does and what follows. Its framework, the
+[Skyrim Test Framework](../../extern/SkyrimTestFramework), runs them in the game when the SKSE log folder holds a request for them, and writes the
+results there. † marks a test still to be written.
 
 ### 7.1 Reports
 

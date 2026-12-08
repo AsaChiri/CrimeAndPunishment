@@ -3,7 +3,7 @@
 
 #include "CnP/API.h"
 
-#include <GameTest/GameTest.h>
+#include <SkyrimTestFramework/SkyrimTestFramework.h>
 
 // CnP's API and what it sends, which the tests count from the run's start on.
 namespace cnp_game_tests
@@ -53,8 +53,8 @@ namespace cnp_game_tests
 	// On the test thread: runs a line in the console as ConsoleUtil Extended does.
 	inline void RunInConsole(const std::string& a_line)
 	{
-		GameTest::OnMain([a_line] {
-			GameTest::CallPapyrusGlobal("ConsoleUtil", "ExecuteCommand", RE::BSFixedString(a_line));
+		SkyrimTestFramework::OnMain([a_line] {
+			SkyrimTestFramework::CallPapyrusGlobal("ConsoleUtil", "ExecuteCommand", RE::BSFixedString(a_line));
 			return true;
 		});
 	}
@@ -70,7 +70,7 @@ namespace cnp_game_tests
 	{
 		auto* form = RE::TESDataHandler::GetSingleton()->LookupForm<T>(a_localId, kTestPlugin);
 		if (!form) {
-			throw GameTest::Failure(std::format("{} has no form {:X}", kTestPlugin, a_localId));
+			throw SkyrimTestFramework::Failure(std::format("{} has no form {:X}", kTestPlugin, a_localId));
 		}
 		return form;
 	}
@@ -93,16 +93,16 @@ namespace cnp_game_tests
 		};
 		auto callback = RE::make_smart<Result>();
 		auto result = callback->value.get_future();
-		GameTest::OnMain([=] {
+		SkyrimTestFramework::OnMain([=] {
 			auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
 			RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> functor{ callback };
 			if (!vm || !vm->DispatchStaticCall(a_class, a_function, RE::MakeFunctionArguments(Args(a_args)...), functor)) {
-				throw GameTest::Failure(std::format("can't call {}.{}", a_class, a_function));
+				throw SkyrimTestFramework::Failure(std::format("can't call {}.{}", a_class, a_function));
 			}
 			return true;
 		});
 		if (result.wait_for(kScriptsCatchUp) != std::future_status::ready) {
-			throw GameTest::Failure(std::format("{}.{} returned nothing", a_class, a_function));
+			throw SkyrimTestFramework::Failure(std::format("{}.{} returned nothing", a_class, a_function));
 		}
 		return result.get();
 	}

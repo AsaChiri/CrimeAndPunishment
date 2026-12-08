@@ -5,9 +5,9 @@
 
 #include "bridge/Game.h"
 
-#include <GameTest/GameTest.h>
+#include <SkyrimTestFramework/SkyrimTestFramework.h>
 
-using namespace GameTest;
+using namespace SkyrimTestFramework;
 using namespace cnp_game_tests;
 
 TEST_CASE("a form created in play is saved by its ID; once the game has deleted it, it is read as none, and the incident that names it stays", "[saves]")

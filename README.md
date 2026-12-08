@@ -40,7 +40,7 @@ Research: [vanilla crime system](docs/research/vanilla-crime-system.md) · [mod 
 | `cmake` | CMake helpers, which also compile the mods' scripts, build their plugins and deploy them, and the vcpkg triplet |
 | `.config` | the .NET tools the build uses: the Spriggit CLI |
 | `docs` | the design and the research |
-| `extern` | third-party code and GameTest, the framework CnP Game Tests run with, as Git submodules |
+| `extern` | third-party code and the Skyrim Test Framework, which CnP Game Tests run with, as Git submodules |
 
 ## Building
 
@@ -106,7 +106,7 @@ The paths of your machine go in a `CMakeUserPresets.json`, which git ignores, as
 and while a file it deployed has changed in that folder, such as a plugin saved by the Creation Kit, until the file is written back to text or deleted.
 Other files there, such as MO2's `meta.ini`, stay.
 
-`pwsh build/release/tests/game/game-tests.ps1` builds and deploys, then runs the tests in game through MO2 with GameTest's launcher, in the profile
+`pwsh build/release/tests/game/game-tests.ps1` builds and deploys, then runs the tests in game through MO2 with the Skyrim Test Framework's launcher, in the profile
 `CNP_GAME_TEST_PROFILE` with CnP Game Tests enabled. `-Tests` selects tests with Catch2's test specs, such as a feature's tag, `-Tests "[reports]"`; the script lists its
 other options. MO2 and the game must be closed.
 

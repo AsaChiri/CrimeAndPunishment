@@ -4,9 +4,9 @@
 
 #include "bridge/Game.h"
 
-#include <GameTest/GameTest.h>
+#include <SkyrimTestFramework/SkyrimTestFramework.h>
 
-using namespace GameTest;
+using namespace SkyrimTestFramework;
 using namespace cnp_game_tests;
 
 TEST_CASE("a handler's alias is found on its quest by its name, whatever its case; a name its quest has no alias by isn't", "[definitions]")

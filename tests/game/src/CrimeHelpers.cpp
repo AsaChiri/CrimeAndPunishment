@@ -9,7 +9,7 @@
 
 #undef GetObject  // <Windows.h>'s, which renames BGSDefaultObjectManager::GetObject
 
-using namespace GameTest;
+using namespace SkyrimTestFramework;
 
 namespace cnp_game_tests
 {

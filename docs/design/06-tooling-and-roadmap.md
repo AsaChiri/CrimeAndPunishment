@@ -28,7 +28,7 @@ The packages are in [vcpkg.json](../../vcpkg.json) and the submodules in [.gitmo
 | CnP's settings file | the SimpleIni that CLibUtil bundles |
 | Menu | API header of SKSE Menu Framework 3 (LGPL-2.1) |
 | Console command | ConsoleUtil Extended (GPL-3.0), which runs a command that a file declares as functions of a Papyrus script; yaml-cpp (MIT), with which the menu's Debug page reads the same file |
-| Tests | Catch2, for the core and in the game with GameTest (MIT), a repository of its own; CnP's menu pages drawn off the game with Dear ImGui and cimgui (MIT) at SKSE Menu Framework's version, in place of the framework's DLL, and used with Dear ImGui Test Engine, whose license is free for open-source projects |
+| Tests | Catch2, for the core and in the game with the Skyrim Test Framework (MIT), a repository of its own; CnP's menu pages drawn off the game with Dear ImGui and cimgui (MIT) at SKSE Menu Framework's version, in place of the framework's DLL, and used with Dear ImGui Test Engine, whose license is free for open-source projects |
 | Lint | clang-format and clang-tidy, which Visual Studio 2022 ships; remark-cli with remark-validate-links; yaml, which reads the console command's file |
 | Papyrus and plugins | the Creation Kit's Papyrus compiler, papyrus-lang, the Spriggit CLI as a .NET tool, xEdit |
 | Building, deploying | CMake: custom commands for the scripts and plugins, an install component per mod, and a target that deploys each into Mod Organizer 2 |

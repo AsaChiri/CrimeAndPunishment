@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CnP.h"
 
-#include <GameTest/GameTest.h>
+#include <SkyrimTestFramework/SkyrimTestFramework.h>
 
 #include <catch2/reporters/catch_reporter_event_listener.hpp>
 #include <catch2/reporters/catch_reporter_registrars.hpp>
@@ -10,7 +10,7 @@
 #include <cctype>
 #include <map>
 
-using namespace GameTest;
+using namespace SkyrimTestFramework;
 
 namespace cnp_game_tests
 {
