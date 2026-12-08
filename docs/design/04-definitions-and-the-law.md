@@ -9,14 +9,14 @@ are illustrative. Terms are defined in [01 §2](01-concepts.md#2-terms).
 | | Definitions | The law |
 | --- | --- | --- |
 | Is | content: what exists, and what carries it out | config: when content is used, and what follows |
-| Comes from | CnP, for the engine's fine, confiscation and jail and the escape from its jail ([§3.4](#34-the-engines-definitions)); definition files that mods ship | the player: CnP's menu, law files, and mods through the API |
+| Comes from | CnP, for the engine's fine, confiscation and jail and the escape from the engine's jail ([§3.4](#34-the-engines-definitions)); definition files that mods ship | the player: CnP's menu, law files, and mods through the API |
 | Kept | in the definition files ([02 §9](02-architecture.md#9-files)) | in the save, one per save |
 | Changes | when the game starts | at any time ([§5](#5-changing-the-law)) |
 
 The law names definitions by ID, so one mod's crime can be charged with another's punishment, and a third's NPCs can start a fourth's encounter.
 
-The law's sections `encounters` and `punishments` configure the definitions of the same kind, by ID: `/encounters/guards:arrest` in the law configures the
-encounter `guards:arrest`, and `/punishments/skyrim:fine` the punishment `skyrim:fine`.
+The law's sections `crimes`, `encounters` and `punishments` configure the definitions of the same kind, by ID: `/encounters/guards:arrest` in the law
+configures the encounter `guards:arrest`, and `/punishments/skyrim:fine` the punishment `skyrim:fine`.
 
 ## 2. Format
 
@@ -43,8 +43,8 @@ A handler is a running quest whose scripts receive CnP's events ([05 §2](05-ext
 handlers ([§3.4](#34-the-engines-definitions)).
 
 Definition files are checked when the game starts. Each must match its schema, every handler, alias and form it names must exist, and each ID is defined
-only once, across crimes, encounters, responses, punishments and presenters, so two mods that define the same crime, such as two reporters of the engine's
-crimes, are an error. An error stops CnP ([02 §6](02-architecture.md#6-lifecycle)).
+only once, across crimes, encounters, responses, punishments and presenters, so two mods that define the same crime are an error. Each mod defines its
+own, in its own namespace. An error stops CnP ([02 §6](02-architecture.md#6-lifecycle)).
 
 ### 3.1 Crimes
 
@@ -93,10 +93,11 @@ What a response tests and leads to is in its mod's code ([01 §5](01-concepts.md
 
 CnP's built-in definitions ([builtin-definitions.json](../../CrimeAndPunishment/src/core/data/builtin-definitions.json)) are the engine's fine,
 confiscation and jail, as punishments that its built-in handlers carry out as the original game does
-([03 §3.5](03-engine-integration.md#35-built-in-handlers-for-punishments)), and the crime `skyrim:jail_escape`, which its jail reports. The engine's other
-crimes are defined and reported by CnP Starter Pack - Vanilla Reports
-([crimes.json](../../mods/VanillaReports/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaReports/crimes.json)), or by a mod installed in its place
-([03 §5.3](03-engine-integration.md#53-vanilla-reports)); any mod can report them.
+([03 §3.5](03-engine-integration.md#35-built-in-handlers-for-punishments)), and the crime `skyrim:jail_escape`, which CnP reports for an escape from the engine's jail. The engine's other
+crimes, and those the original game's scripts add a bounty for, are defined and reported by CnP Starter Pack - Vanilla Reports
+([crimes.json](../../mods/VanillaReports/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaReports/crimes.json),
+[03 §5.3](03-engine-integration.md#53-vanilla-reports)); any mod can report them. A mod that reports them its own way defines crimes of its own, and the law
+turns off Vanilla Reports' ([§4.1](#41-crimes-and-statutes)).
 
 ## 4. The law
 
@@ -115,7 +116,16 @@ condition `GetGlobalValue`.
 | Guards attack after the player resisted | `days_since('guards:resist')` in an enforcement rule |
 | Chance | `roll(key, min, max)` in a statute, always the same for the same incident |
 
-### 4.1 Statutes
+### 4.1 Crimes and statutes
+
+A crime is registered while a mod defines it and the law doesn't turn it off; only a registered crime's reports are taken, and a report of another is refused.
+The law's `crimes` section turns a crime off, so that a mod's own theft replaces Vanilla Reports':
+
+```jsonc
+{ "crimes": { "skyrim:theft": { "off": true } } }
+```
+
+What was recorded before stays, and turning the crime on again takes its reports from then on. A statute matches incidents by their crime:
 
 ```jsonc
 { "statutes": { "realism:theft": {
@@ -195,7 +205,7 @@ loaded, alive, matched by the rule's `who`, not in combat, not in a scene and no
 
 - **Seeing and distance are conditions in `who`.** A condition that the NPC detects the player makes enforcement "on sight".
 - **Retries are conditions** on the response log, `days_since(id)` ([05 §4](05-extension-api.md#4-expressions)), and on when a charge was reported, `charge.days`: the rule
-  `arrest` above sends a guard once a day, and at once after a new report.
+  `arrest` above begins an arrest once a day, and at once after a new report.
 - **Order in the example:** a murderer is attacked, because `kill` comes before `arrest`.
 
 ### 4.4 Encounters
@@ -280,8 +290,8 @@ When a save is loaded, the saved law is checked the same way, and what the save 
 custody, the punishments due or being carried out, and the crimes of open incidents. If a check fails, here or in a definition file, CnP stops for that
 session ([02 §6](02-architecture.md#6-lifecycle)).
 
-To uninstall a mod, the player takes its content out of the law, pardons the open incidents of its crimes and clears its punishments due (in CnP's menu or the console), lets what it has
-running end, saves, and then uninstalls it.
+To uninstall a mod, the player takes its content out of the law in CnP's menu, pardons the open incidents of its crimes and clears its punishments due on the
+menu's Debug page, lets what it has running end, saves, and then uninstalls it.
 
 ### 5.3 Law files
 

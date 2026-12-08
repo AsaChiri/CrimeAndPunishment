@@ -38,7 +38,8 @@ const sections = new Map(
 
 const isDoc = (file) => (file.startsWith("docs/") && file.endsWith(".md")) || file === "README.md";
 const isSource = (file) => /\.(cpp|h|psc)$/.test(file);
-const isCoreTest = (file) => /^tests\/unit\/[^/]+\.cpp$/.test(file);
+const isVersion = (file) => /^mods\/[^/]+\/Source\/Scripts\/[^/]+\.psc$/.test(file);
+const isTest = (file) => /^tests\/(?:unit|menu\/src|game\/src)\/[^/]+\.cpp$/.test(file);
 const firstMatch = (pattern) => (line) => (line.match(pattern) ?? []).slice(0, 1);
 
 const lineRules = [
@@ -65,11 +66,16 @@ const lineRules = [
 const fileRules = [
 	{
 		rule: "a source file begins with its license: MIT for the SDK (CrimeAndPunishment/include/, CrimeAndPunishment/papyrus/), GPL-3.0-or-later for the rest",
-		applies: isSource,
+		applies: (file) => isSource(file) && !isVersion(file),
 		check: (file, text) => {
 			const license = /^CrimeAndPunishment\/(include|papyrus)\//.test(file) ? "MIT" : "GPL-3.0-or-later";
 			return text.split("\n", 1)[0].endsWith(`SPDX-License-Identifier: ${license}`) ? [] : [`not ${license}`];
 		},
+	},
+	{
+		rule: "a version of an original game's script (mods/*/Source/Scripts/) begins by saying so, and what it changes",
+		applies: isVersion,
+		check: (file, text) => (text.startsWith("; A version of the original game's script, which ") ? [] : ["no such first line"]),
 	},
 	{
 		rule: "no STL type crosses the C++ API: its header uses only <cstddef> and <cstdint>",
@@ -81,18 +87,31 @@ const fileRules = [
 	},
 ];
 
-function testIdFailures() {
-	const names = [...textOf]
-		.filter(([file]) => isCoreTest(file))
-		.flatMap(([, text]) => [...text.matchAll(/^TEST_CASE\("([^"]*)/gm)].map((match) => match[1]));
-	const ids = names.map((name) => name.match(/^([A-Z]+-\d+[a-z]?): /)?.[1]);
-	return [
-		...names.filter((name, index) => !ids[index]).map((name) => `tests: no ID in "${name}"`),
-		...ids.filter((id, index) => id && ids.indexOf(id) !== index).map((id) => `tests: ${id} names two tests`),
-	];
+// Tests are organized by feature: each file's test cases have one feature tag, the same for all of them (a hidden tag such as [.shadow] counts as
+// shadow; tags beginning with ! are Catch2's), and a name says what the test shows.
+function testFailures() {
+	const failures = [];
+	for (const [file, text] of [...textOf].filter(([name]) => isTest(name))) {
+		const features = new Set();
+		for (const [, literals, tags = ""] of text.matchAll(/^TEST_CASE\(((?:\s*"(?:[^"\\]|\\.)*")+)\s*(?:,\s*"([^"]*)")?\s*\)/gm)) {
+			const name = [...literals.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((match) => match[1]).join("");
+			const feature = [...tags.matchAll(/\[([^\]]*)\]/g)].map((match) => match[1].replace(/^\./, "")).filter((tag) => tag && !tag.startsWith("!"));
+			if (/^[A-Z]+-\d+/.test(name)) {
+				failures.push(`${file}: "${name}" begins with an ID; a test's name says what it shows`);
+			}
+			if (feature.length !== 1) {
+				failures.push(`${file}: "${name}" has ${feature.length} feature tags; a test has its file's one`);
+			}
+			feature.forEach((tag) => features.add(tag));
+		}
+		if (features.size > 1) {
+			failures.push(`${file}: its tests have the feature tags ${[...features].join(", ")}; a file holds the tests of one feature`);
+		}
+	}
+	return failures;
 }
 
-const failures = testIdFailures();
+const failures = testFailures();
 for (const [file, text] of textOf) {
 	for (const { rule, check } of lineRules.filter((rule) => rule.applies(file))) {
 		for (const [number, line] of proseLines(file)) {

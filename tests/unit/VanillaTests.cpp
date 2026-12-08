@@ -20,11 +20,6 @@ namespace
 	constexpr std::string_view kAttack = "guards:attack";
 	constexpr std::string_view kGuild = "vanilla:guild_influence";
 
-	bool Has(const std::vector<Id>& a_ids, std::string_view a_id)
-	{
-		return std::ranges::find(a_ids, Lower(a_id)) != a_ids.end();
-	}
-
 	bool NamesIgnoringCase(std::string_view a_text, std::string_view a_name)
 	{
 		return Lower(a_text).find(Lower(a_name)) != std::string::npos;
@@ -101,16 +96,13 @@ namespace
 
 	struct Installation
 	{
-		explicit Installation(const Installed& a_installed, bool a_testReporter = false) :
+		explicit Installation(const Installed& a_installed) :
 			core(game)
 		{
 			Problems problems;
 			auto& definitions = core.GetDefinitions();
 			if (a_installed.vanillaReports) {
 				definitions.LoadDirectory(Data(std::string(kVanillaReportsFolder) + "/Definitions"), problems);
-			}
-			if (a_testReporter) {
-				definitions.LoadDirectory(Data("tests/unit/data/VanillaTests/Definitions"), problems);
 			}
 			if (a_installed.vanillaGuardScenes) {
 				definitions.LoadDirectory(Data(std::string(kVanillaGuardScenesFolder) + "/Definitions"), problems);
@@ -140,7 +132,7 @@ namespace
 	}
 }
 
-TEST_CASE("VAN-01: a theft's fine is half of count times unitValue, rounded down, and at least 1", "[vanilla]")
+TEST_CASE("a theft's fine is half of count times unitValue, rounded down, and at least 1", "[vanilla]")
 {
 	World w;
 	SECTION("the Necklace: 150")
@@ -160,7 +152,14 @@ TEST_CASE("VAN-01: a theft's fine is half of count times unitValue, rounded down
 	}
 }
 
-TEST_CASE("VAN-03: flat fines, violent or not; no escape statute in the Reach", "[vanilla]")
+TEST_CASE("a stolen horse is fined 50, whatever it is worth", "[vanilla]")
+{
+	World w;
+	w.ReportCrime("skyrim:horse_theft", kWhiterun);
+	CHECK(w.Fine(kWhiterun) == 50);
+}
+
+TEST_CASE("flat fines, violent or not; no escape statute in the Reach", "[vanilla]")
 {
 	World w;
 	SECTION("pickpocketing: 25")
@@ -205,7 +204,7 @@ TEST_CASE("VAN-03: flat fines, violent or not; no escape statute in the Reach", 
 	}
 }
 
-TEST_CASE("VAN-05: the holds, Raven Rock and the Orc strongholds each send their own guards; every other crime faction has no enforcement; "
+TEST_CASE("the holds, Raven Rock and the Orc strongholds each send their own guards; every other crime faction has no enforcement; "
 		  "nothing is forgotten or shared; the presenter is guards:conversation",
 	"[vanilla]")
 {
@@ -269,7 +268,7 @@ TEST_CASE("VAN-05: the holds, Raven Rock and the Orc strongholds each send their
 	}
 }
 
-TEST_CASE("VAN-06: rule 1 comes first by order, then rules 2, 3 and 4: the hold's guards who see the player attack for three murders, "
+TEST_CASE("rule 1 comes first by order, then rules 2, 3 and 4: the hold's guards who see the player attack for three murders, "
 		  "and for about two hours after the player resisted",
 	"[vanilla]")
 {
@@ -325,7 +324,7 @@ TEST_CASE("VAN-06: rule 1 comes first by order, then rules 2, 3 and 4: the hold'
 	}
 }
 
-TEST_CASE("VAN-07: rule 2: the hold's guards who see the player arrest for a murder or a werewolf sighting, and for a day after an assault", "[vanilla]")
+TEST_CASE("rule 2: the hold's guards who see the player arrest for a murder or a werewolf sighting, and for a day after an assault", "[vanilla]")
 {
 	// Each arrest is cancelled, so that rule 3 doesn't apply; no guard talks to the player (rule 4).
 	World w;
@@ -360,7 +359,7 @@ TEST_CASE("VAN-07: rule 2: the hold's guards who see the player arrest for a mur
 	}
 }
 
-TEST_CASE("VAN-08: rule 3: the hold's guards within 4000 units arrest when a crime was reported after the last arrest ended", "[vanilla]")
+TEST_CASE("rule 3: the hold's guards within 4000 units arrest when a crime was reported after the last arrest ended", "[vanilla]")
 {
 	World w;
 	w.game.AddGuard(0xA1, kWhiterun);
@@ -405,7 +404,7 @@ TEST_CASE("VAN-08: rule 3: the hold's guards within 4000 units arrest when a cri
 	}
 }
 
-TEST_CASE("VAN-26: rule 4: a hold guard the player talks to arrests while anything is charged or due, with no new report, "
+TEST_CASE("rule 4: a hold guard the player talks to arrests while anything is charged or due, with no new report, "
 		  "but not within a day after never mind",
 	"[vanilla]")
 {
@@ -463,7 +462,7 @@ TEST_CASE("VAN-26: rule 4: a hold guard the player talks to arrests while anythi
 	}
 }
 
-TEST_CASE("VAN-28: the Orc strongholds' guards follow the holds' rules: one who sees the player charged with a murder arrests", "[vanilla]")
+TEST_CASE("the Orc strongholds' guards follow the holds' rules: one who sees the player charged with a murder arrests", "[vanilla]")
 {
 	World w;
 	w.game.AddGuard(0xD1, kOrcs);
@@ -472,7 +471,7 @@ TEST_CASE("VAN-28: the Orc strongholds' guards follow the holds' rules: one who 
 	CHECK(w.Enforcer() == 0xD1);
 }
 
-TEST_CASE("VAN-10: the Thieves Guild's payoff is available in the five holds by their globals; it halves the fine and removes confiscation", "[vanilla]")
+TEST_CASE("the Thieves Guild's payoff is available in the five holds by their globals; it halves the fine and removes confiscation", "[vanilla]")
 {
 	World w;
 	SECTION("Whiterun, with TGCrimeWhiterunTaken 1: available")
@@ -522,7 +521,7 @@ TEST_CASE("VAN-10: the Thieves Guild's payoff is available in the five holds by 
 	}
 }
 
-TEST_CASE("VAN-11: punishments are carried out in order: confiscation, then the fine, then jail", "[vanilla]")
+TEST_CASE("punishments are carried out in order: confiscation, then the fine, then jail", "[vanilla]")
 {
 	World w;
 	w.Necklace();
@@ -542,7 +541,7 @@ TEST_CASE("VAN-11: punishments are carried out in order: confiscation, then the 
 	CHECK(order == std::vector<Id>{ "skyrim:confiscation", "skyrim:fine", "skyrim:jail" });
 }
 
-TEST_CASE("VAN-29: every Vanilla statute imposes confiscation besides its fine", "[vanilla]")
+TEST_CASE("every Vanilla statute imposes confiscation besides its fine", "[vanilla]")
 {
 	World w;
 	const auto imposes = [&](std::string_view a_crime, Params a_fields = {}) {
@@ -560,7 +559,7 @@ TEST_CASE("VAN-29: every Vanilla statute imposes confiscation besides its fine",
 	SECTION("a jail escape") { imposes("skyrim:jail_escape"); }
 }
 
-TEST_CASE("VAN-12: the fine converts as a whole to jail where there is a jail; confiscation can't be converted", "[vanilla]")
+TEST_CASE("the fine converts as a whole to jail where there is a jail; confiscation can't be converted", "[vanilla]")
 {
 	World w;
 	const auto serves = [&](double a_gold, double a_days, double a_skillLoss) {
@@ -617,7 +616,7 @@ TEST_CASE("VAN-12: the fine converts as a whole to jail where there is a jail; c
 	}
 }
 
-TEST_CASE("VAN-14: serving in Winterhold keeps the player's belongings; elsewhere not", "[vanilla]")
+TEST_CASE("serving in Winterhold keeps the player's belongings; elsewhere not", "[vanilla]")
 {
 	World w;
 	const auto keeps = [&](FormID a_hold) {
@@ -639,7 +638,7 @@ TEST_CASE("VAN-14: serving in Winterhold keeps the player's belongings; elsewher
 	}
 }
 
-TEST_CASE("VAN-15: guards:resist and guards:influence can always be used", "[vanilla]")
+TEST_CASE("guards:resist and guards:influence can always be used", "[vanilla]")
 {
 	World w;
 	SECTION("for a theft")
@@ -656,7 +655,7 @@ TEST_CASE("VAN-15: guards:resist and guards:influence can always be used", "[van
 	}
 }
 
-TEST_CASE("VAN-16: guards:bribe needs a Thieves Guild member or the Bribery perk, no murder and no trespassing now; its price is 100 per open incident", "[vanilla]")
+TEST_CASE("guards:bribe needs a Thieves Guild member or the Bribery perk, no murder and no trespassing now; its price is 100 per open incident", "[vanilla]")
 {
 	World w;
 	const auto guildMember = [&] { w.game.has.insert({ kPlayer, "faction", kThievesGuild }); };
@@ -705,7 +704,7 @@ TEST_CASE("VAN-16: guards:bribe needs a Thieves Guild member or the Bribery perk
 	}
 }
 
-TEST_CASE("VAN-17: guards:persuade needs Speech 75 or an Amulet of Articulation worn", "[vanilla]")
+TEST_CASE("guards:persuade needs Speech 75 or an Amulet of Articulation worn", "[vanilla]")
 {
 	World w;
 	WhiterunGuardArrestsFor(w, { "skyrim:theft" });
@@ -726,12 +725,17 @@ TEST_CASE("VAN-17: guards:persuade needs Speech 75 or an Amulet of Articulation 
 	}
 }
 
-TEST_CASE("VAN-19: guards:never_mind only for thefts, pickpocketing and trespassing", "[vanilla]")
+TEST_CASE("guards:never_mind only for thefts, pickpocketing and trespassing", "[vanilla]")
 {
 	World w;
 	SECTION("a theft and a trespass: yes")
 	{
 		WhiterunGuardArrestsFor(w, { "skyrim:theft", "skyrim:trespass" });
+		CHECK(CanRespond(w.core, kArrest, "guards:never_mind"));
+	}
+	SECTION("a stolen horse and pickpocketing: yes")
+	{
+		WhiterunGuardArrestsFor(w, { "skyrim:horse_theft", "skyrim:pickpocket" });
 		CHECK(CanRespond(w.core, kArrest, "guards:never_mind"));
 	}
 	SECTION("with an assault as well: no")
@@ -746,7 +750,7 @@ TEST_CASE("VAN-19: guards:never_mind only for thefts, pickpocketing and trespass
 	}
 }
 
-TEST_CASE("VAN-27: in the Orc strongholds only guards:resist can be used", "[vanilla]")
+TEST_CASE("in the Orc strongholds only guards:resist can be used", "[vanilla]")
 {
 	World w;
 	w.game.has.insert({ kPlayer, "faction", kThievesGuild });
@@ -758,10 +762,10 @@ TEST_CASE("VAN-27: in the Orc strongholds only guards:resist can be used", "[van
 	CHECK(w.core.GetResponses(kArrest) == std::vector<Id>{ "guards:resist" });
 }
 
-TEST_CASE("VAN-31: the Vanilla law file needs the six crimes' definitions, from any reporter, and Vanilla Guard Scenes'", "[vanilla]")
+TEST_CASE("the Vanilla law file needs Vanilla Reports' and Vanilla Guard Scenes' definitions", "[vanilla]")
 {
-	constexpr std::array<std::string_view, 6> kSixCrimes{ "skyrim:theft", "skyrim:pickpocket", "skyrim:trespass", "skyrim:assault", "skyrim:murder",
-		"skyrim:werewolf" };
+	constexpr std::array<std::string_view, 8> kCrimes{ "skyrim:theft", "skyrim:pickpocket", "skyrim:trespass", "skyrim:assault", "skyrim:murder",
+		"skyrim:werewolf", "skyrim:disturbing_the_peace", "skyrim:obstruction" };
 	constexpr std::array<std::string_view, 9> kGuardScenes{ "guards:arrest", "guards:attack", "guards:conversation", "guards:resist", "guards:bribe",
 		"guards:persuade", "guards:influence", "guards:never_mind", "moveAfterPaying" };
 
@@ -774,17 +778,7 @@ TEST_CASE("VAN-31: the Vanilla law file needs the six crimes' definitions, from 
 		CHECK(loading.core.Load(game.core.Save(), problems));
 		CHECK(!loading.core.Stopped());
 	}
-	SECTION("with a test reporter's definitions of the six crimes: it imports, and a save with it loads")
-	{
-		const Installed reporter{ .vanillaReports = false, .examples = false };
-		Installation game(reporter, true);
-		CHECK(game.ImportVanillaLaw().empty());
-		Installation loading(reporter, true);
-		Problems problems;
-		CHECK(loading.core.Load(game.core.Save(), problems));
-		CHECK(!loading.core.Stopped());
-	}
-	SECTION("without the six crimes' definitions: refused, and a save with it stops CnP; the errors name the six, not skyrim:jail_escape")
+	SECTION("without Vanilla Reports' definitions: refused, and a save with it stops CnP; the errors name its crimes, not skyrim:jail_escape")
 	{
 		Installation game(Installed{ .vanillaReports = false, .examples = false });
 		const auto error = game.ImportVanillaLaw();
@@ -794,7 +788,7 @@ TEST_CASE("VAN-31: the Vanilla law file needs the six crimes' definitions, from 
 		CHECK(game.core.Stopped());
 		for (const auto& text : { error, Describe(game.core.Errors()) }) {
 			CAPTURE(text);
-			for (const auto crime : kSixCrimes) {
+			for (const auto crime : kCrimes) {
 				CHECK(NamesIgnoringCase(text, crime));
 			}
 			CHECK(!NamesIgnoringCase(text, "skyrim:jail_escape"));

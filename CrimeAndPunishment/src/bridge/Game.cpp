@@ -257,7 +257,9 @@ namespace cnp::bridge
 		const auto record = RecordOf(a_text);
 		const auto* pair = record ? std::get_if<dist::formid_pair>(&*record) : nullptr;
 		const FormID form = pair && pair->first && !pair->second ? *pair->first : ResolveForm(a_text);
-		return Lookup(form) ? form : 0;
+		// The engine keeps a deleted reference until its cell unloads.
+		const auto* found = Lookup(form);
+		return found && !found->IsDeleted() ? form : 0;
 	}
 
 	double Game::GlobalValue(FormID a_global) const

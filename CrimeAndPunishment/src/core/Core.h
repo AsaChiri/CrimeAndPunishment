@@ -64,11 +64,14 @@ namespace cnp
 		std::string ExportLawFile(const std::filesystem::path& a_file) const;
 
 		std::string GetDefinition(std::string_view a_path) const;  // "" if there is nothing
+
 		std::vector<std::string> ListDefinitions(std::string_view a_path) const;
 
 		// Any thread. The ID is reserved now; the incident is recorded at the next Update or Flush.
 		std::uint32_t QueueReport(Report a_report);
-		// Any thread: an ID for a report built in steps, 0 if the crime isn't installed; QueueReport(id, report) sends it.
+		// Any thread: whether the crime is registered, so that its reports are taken: a mod defines it, and the law doesn't turn it off (04 §4.1).
+		bool Registered(std::string_view a_crime) const;
+		// Any thread: an ID for a report built in steps, 0 if the crime isn't registered; QueueReport(id, report) sends it.
 		std::uint32_t ReserveReport(std::string_view a_crime);
 		void QueueReport(std::uint32_t a_id, Report a_report);
 		std::uint32_t ReportNow(const Report& a_report);
@@ -142,14 +145,13 @@ namespace cnp
 		std::size_t Observe(std::function<void(const Event&)> a_observer);
 		void Unobserve(std::size_t a_observer);
 
-		// Any thread.
+		// Any thread. A report counts at once: until the main thread has recorded it, its jurisdiction reads as wanted, as the engine's bounty does
+		// as soon as the engine reports a crime.
 		CrimeGoldAnswer GetCrimeGold(FormID a_faction) const;
 
 		// After a successful SetEscaping while cnp:jail carries out a punishment: it fails and stays due, and skyrim:jail_escape is
 		// recorded (03 §3.4).
 		void Escaped();
-		// The engine asks whether a guard may arrest on sight: never (03 §3.2).
-		bool MayArrestOnSight(FormID a_guard);
 
 		bool JurisdictionIs(FormID a_jurisdiction, std::string_view a_id) const override;
 		bool NameIs(FormID a_jurisdiction, const IncidentView& a_view, bool a_charge, std::string_view a_name) const override;
@@ -187,6 +189,8 @@ namespace cnp
 		std::string LogRefused(std::string_view a_path, std::string a_report);  // returns a_report
 		void Record(const Report& a_report, std::uint32_t a_id);
 		void ProcessQueue();
+		// Any thread: counts a report in its jurisdiction's crime gold until it is recorded, where the law has the jurisdiction; whether it did.
+		bool CountReport(FormID a_jurisdiction);
 		void PardonNow(std::uint32_t a_incident);
 		Params ParamsOf(std::string_view a_of) const;
 		void Invalidate() const;
@@ -242,12 +246,16 @@ namespace cnp
 		Due* DueById(std::uint32_t a_id);
 		bool HasHandler(const Id& a_punishment, std::string_view a_handler) const;
 		const Due* RunningJail() const;  // the punishment being carried out, if cnp:jail handles it
+		// Puts the law in force, and registers the installed crimes it doesn't turn off.
+		void InForce(std::shared_ptr<const CompiledLaw> a_law);
 
 		IGame& _game;
 		Definitions _definitions;
 
 		Json _lawSource = Json::object();
 		std::shared_ptr<const CompiledLaw> _law;
+		std::atomic<std::shared_ptr<const std::set<Id>>> _registered;    // the registered crimes, which reports read on any thread
+		std::atomic<std::shared_ptr<const CompiledLaw>> _lawForReports;  // the law in force, which reports read on any thread
 		std::uint64_t _lawVersion = 0;
 
 		bool _stopped = false;
@@ -273,6 +281,7 @@ namespace cnp
 		{
 			std::uint32_t id = 0;
 			std::optional<Report> report;
+			bool counted = false;  // in _reported
 		};
 		mutable std::mutex _queueLock;
 		std::vector<Queued> _queue;
@@ -286,8 +295,10 @@ namespace cnp
 		std::vector<std::pair<std::size_t, std::function<void(const Event&)>>> _observers;
 		std::size_t _nextObserver = 1;
 
-		// Read by GetCrimeGold from any thread.
+		// Read by GetCrimeGold from any thread: the answers, and the reports queued for a jurisdiction that the answers don't include yet.
 		mutable std::mutex _goldLock;
 		std::map<FormID, CrimeGoldAnswer> _gold;
+		std::map<FormID, std::size_t> _reported;
+		std::vector<FormID> _recorded;  // on the main thread: the counted reports recorded since the answers were last worked out
 	};
 }

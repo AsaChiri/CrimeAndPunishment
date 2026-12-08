@@ -75,6 +75,7 @@ namespace cnp
 
 			void Run()
 			{
+				CompileCrimes();
 				CompileCodes();
 				CompileJurisdictions();
 				CompileEnforcement();
@@ -572,6 +573,19 @@ namespace cnp
 					std::ranges::sort(rules, [](const Rule& a_left, const Rule& a_right) {
 						return a_left.order != a_right.order ? a_left.order < a_right.order : a_left.id < a_right.id;
 					});
+				}
+			}
+
+			void CompileCrimes()
+			{
+				for (const auto& [key, entry] : Section("crimes").items()) {
+					const auto id = Lower(key);
+					if (!_definitions.Crime(id)) {
+						Error("/crimes/" + key, "crime '" + id + "' isn't installed");
+						continue;
+					}
+					const auto* off = json::FindKey(entry, "off");
+					_result.crimes[id] = { .off = off && off->is_boolean() && off->get<bool>() };
 				}
 			}
 

@@ -12,13 +12,14 @@ It has three parts:
 
 | Part | Role |
 | --- | --- |
-| **CnP, the center** | From the report on: takes over what the engine does by itself with a crime and holds all crime state. It works out charges, which encounters begin, which responses can be used, and sentences and conversions; it tells handlers when to act and answers the engine's questions. It defines the engine's fine, confiscation and jail, and escaping its jail as a crime. |
+| **CnP, the center** | From the report on: takes over what the engine does by itself with a crime and holds all crime state. It works out charges, which encounters begin, which responses can be used, and sentences and conversions; it tells handlers when to act and answers the engine's questions. It defines the engine's fine, confiscation and jail, and escaping the engine's jail as a crime. |
 | **The law, the config** | Everything that decides what follows a crime. It is the player's: one per save, starting empty, set in CnP's menu, imported and exported as JSON, and changed by mods through the API the menu uses. |
 | **Mods, the content** | Crimes and their reports, NPCs, encounters with their responses, punishments, and presenters. A mod's own options are in its own menu; to change when its content is used, a mod changes the law. |
 
-The original game comes as three separate mods, the *CnP Starter Pack* ([03 §5](03-engine-integration.md#5-the-original-game)): *Vanilla Reports* defines
-the engine's crimes and reports them as the original game does, *Vanilla Guard Scenes* is the guards' arrest conversation and attack, and *Vanilla Law* is the
-law file *Vanilla*, which plays like the original game: its fines, guards and arrest options. A player who doesn't replace one installs it.
+The original game comes with CnP, as the *CnP Starter Pack* ([03 §5](03-engine-integration.md#5-the-original-game)): *Vanilla Reports* defines the
+engine's crimes, and those the original game's scripts add a bounty for, and reports them as the original game does; *Vanilla Guard Scenes* is the guards'
+arrest conversation and attack; and *Vanilla Law* is the law file *Vanilla*, which plays like the original game: its fines, guards and arrest options. Each
+is developed as a separate mod that uses only CnP's public API, and the law decides which of their content is used.
 
 ```mermaid
 flowchart LR
@@ -54,8 +55,8 @@ flowchart LR
 
 | Term | Meaning |
 | --- | --- |
-| **Crime** | A kind of offense that can be reported, defined by a mod, such as Vanilla Reports for the engine's crimes (`skyrim:theft`). Any mod can report a crime that is installed. CnP defines `skyrim:jail_escape`, which its jail reports. |
-| **Report** | Telling CnP that a jurisdiction has learned of a crime. The reporter makes it: Vanilla Reports when the engine reports a crime, CnP's jail for an escape from it, a mod for what it notices. |
+| **Crime** | A kind of offense that can be reported, defined by a mod, such as Vanilla Reports for the engine's crimes (`skyrim:theft`). Any mod can report a crime that is registered: a mod defines it, and the law doesn't turn it off. CnP defines `skyrim:jail_escape`, which it reports for an escape from the engine's jail. |
+| **Report** | Telling CnP that a jurisdiction has learned of a crime. The reporter makes it: Vanilla Reports when the engine reports a crime, CnP for an escape from the engine's jail, a mod for what it notices. |
 | **Incident** | One reported occurrence of a crime: the victim, the jurisdiction it was reported to, when, and the crime's fields. It is open until it is sentenced or pardoned, or until no jurisdiction knows of it. |
 | **Jurisdiction** | A legal authority, backed by a crime faction: a hold, the Thalmor, a guild. |
 | **The law** | The player's config, kept in the save. Its sections are jurisdictions, codes, statutes, enforcement, encounters, modifiers and punishments. |
@@ -80,13 +81,15 @@ flowchart LR
 | **Punishment due** | A punishment of an accepted sentence that hasn't been carried out, or that failed. It stays due until it is carried out or a mod clears it, and joins the jurisdiction's next sentence. |
 | **Modifier** | An entry of the law that changes a sentence: a jarl's mercy, guild influence. |
 | **Conversion** | Turning a punishment, or part of it, into another, if the law allows: serve days to avoid paying, pay to reduce the days. |
-| **Definition** | Content the law can name by ID: a crime, an encounter with its responses, a punishment, a presenter. CnP has those of its fine, confiscation and jail, and the crime of escaping its jail; mods add theirs. |
+| **Definition** | Content the law can name by ID: a crime, an encounter with its responses, a punishment, a presenter. CnP has those of its fine, confiscation and jail, and the crime of escaping the engine's jail; mods add theirs. |
 | **Handler** | What CnP tells when to act: the quest of an encounter, a punishment or a presenter, or one built into CnP for the engine's fine, confiscation and jail. |
 | **Crime gold** | The engine's number for what the player owes a faction. With CnP, it tells whether the player is wanted: above 0 while the faction's jurisdiction has charges or punishments due ([03 §3.3](03-engine-integration.md#33-crime-gold-is-an-answer)). A script's change to it does nothing ([03 §3.4](03-engine-integration.md#34-calls-from-scripts)). |
 
 ## 3. Crimes, statutes and charges
 
 - **A crime definition** says what can be reported: its fields and tags.
+- **A crime is registered** while a mod defines it and the law doesn't turn it off, and only its reports are taken. A mod that reports theft its own way
+  defines a theft of its own, and the law turns off Vanilla Reports' ([04 §4.1](04-definitions-and-the-law.md#41-crimes-and-statutes)).
 - **A report** tells CnP that a jurisdiction knows of a crime, so it is made when the jurisdiction learns of it, which may be later than the crime. Whether and
   when a crime is reported is the reporter's: noticing it, and witnesses who may be stopped on their way to a guard. Vanilla Reports reports the engine's
   crimes when the engine does, as the original game adds a bounty then, and pardons the incident when the engine withdraws the crime because its
@@ -138,13 +141,14 @@ While an enforcement rule applies and enforcement isn't waiting, CnP looks for a
 the rule names, for the jurisdiction that applies the rule, with the nearest such NPC as enforcer ([04 §4.3](04-definitions-and-the-law.md#43-enforcement)).
 
 - **Any NPC can be an enforcer,** and any NPCs can be paired with any encounter: above, Vigilants arrest like guards; guards can spring a mod's ambush.
-- **The engine's guards act on a crime only as enforcers.** A fight that starts otherwise, such as a guard defending himself, is the engine's combat
-  ([03 §3.2](03-engine-integration.md#32-guards-ask-cnp)).
+- **The engine's guards arrest only as enforcers.** Where one would arrest the player, CnP begins the encounter that the rules give it; alarms and fights,
+  such as a guard defending himself, are the engine's ([03 §3.2](03-engine-integration.md#32-guards-arrest-through-cnp)).
 - **A condition can count incidents:** `"when": "=incidents('burglary:lockpick') >= 50"`.
 - **Time is a condition.** `charge.days` delays enforcement, and how soon NPCs come again is a `when` on the time since an encounter or a response.
 - **CnP chooses among loaded NPCs.** A mod with NPCs of its own makes them available, for example by spawning hunters near the player while an enforcement rule
   asks for them (`IsEnforcerWanted`).
-- **Enforcement waits,** for every jurisdiction, while an encounter runs, during custody, and until the punishments are over. An escape ends the wait
+- **Enforcement waits,** for every jurisdiction, while an encounter runs, during custody, until the punishments are over, and while the player is in the
+  engine's jail, also one that a quest's story starts ([03 §3.4](03-engine-integration.md#34-calls-from-scripts)). An escape ends the wait
   ([§6.1](#61-submitting-to-an-npc), [§7](#7-punishments)).
 - A mod that reacts to the player's crimes without coming for the player, such as a shop that turns the player away, asks CnP for the
   player's charges or open incidents.

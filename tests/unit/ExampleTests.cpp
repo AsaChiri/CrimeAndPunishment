@@ -17,14 +17,10 @@ namespace
 {
 	constexpr FormID kWhiterunGuard = 0xA1;
 	constexpr FormID kFartherWhiterunGuard = 0xA2;
-	constexpr FormID kHunter = 0xB1;
 	constexpr FormID kVigilantOfStendarr = 0xC1;
 	constexpr FormID kShrine = 0x000D9F00;
 
-	constexpr std::string_view kTalosLaw = "tests/unit/data/ExampleTests/Laws/Talos.json";
-
-	constexpr std::string_view kSiegeFine = "/codes/realism:whiterun/statutes/realism:theft/punishments/fine/params/gold";
-	constexpr std::string_view kTripled = R"x("=floor(incident.count * incident.unitValue * 1.5)")x";
+	constexpr std::string_view kTalosLaw = "tests/unit/data/Laws/Talos.json";
 
 	bool Imposes(const Core& a_core, FormID a_jurisdiction, std::string_view a_punishment)
 	{
@@ -88,7 +84,7 @@ namespace
 	}
 }
 
-TEST_CASE("EX-01: the vigilants rule: a Vigilant of Stendarr begins guards:arrest for a charge tagged heresy in Whiterun", "[examples]")
+TEST_CASE("the vigilants rule: a Vigilant of Stendarr begins guards:arrest for a charge tagged heresy in Whiterun", "[examples]")
 {
 	World w(LawFile::kRealism);
 	w.game.npcs.push_back(Npc{ .id = kVigilantOfStendarr, .factions = { kVigilants } });
@@ -99,7 +95,7 @@ TEST_CASE("EX-01: the vigilants rule: a Vigilant of Stendarr begins guards:arres
 	CHECK(w.Enforcer() == kVigilantOfStendarr);
 }
 
-TEST_CASE("EX-02: a rule with incidents('burglary:lockpick') >= 50 applies with 50 open incidents, not with 49", "[examples]")
+TEST_CASE("a rule with incidents('burglary:lockpick') >= 50 applies with 50 open incidents, not with 49", "[examples]")
 {
 	World w(LawFile::kRealism);
 	w.Law(R"x({ "statutes": { "realism:lockpick": { "match": { "crimes": ["burglary:lockpick"] },
@@ -117,7 +113,7 @@ TEST_CASE("EX-02: a rule with incidents('burglary:lockpick') >= 50 applies with 
 	CHECK(w.Applies("lockpicks"));
 }
 
-TEST_CASE("EX-06: the original game with the Vanilla law: the Necklace, the nearest guard's arrest, coming quietly and paying", "[examples]")
+TEST_CASE("the original game with the Vanilla law: the Necklace, the nearest guard's arrest, coming quietly and paying", "[examples]")
 {
 	World w;
 	w.game.AddGuard(kFartherWhiterunGuard, kWhiterun, 3000);
@@ -162,7 +158,7 @@ TEST_CASE("EX-06: the original game with the Vanilla law: the Necklace, the near
 	CHECK(w.core.GetParamFloat("skyrim:fine", "gold") == 150);
 }
 
-TEST_CASE("EX-23: the Talos report records talos:worship with its shrine in the Thalmor's jurisdiction, and sends CnP_IncidentRecorded", "[examples]")
+TEST_CASE("the Talos report records talos:worship with its shrine in the Thalmor's jurisdiction, and sends CnP_IncidentRecorded", "[examples]")
 {
 	World w(LawFile::kRealism);
 	REQUIRE(w.core.ImportLawFile(Data(kTalosLaw), true).empty());
@@ -183,7 +179,7 @@ TEST_CASE("EX-23: the Talos report records talos:worship with its shrine in the 
 	CHECK(recorded->number == incident);
 }
 
-TEST_CASE("EX-24: the Talos mod merges its law file while the law has no talos:thalmor, and imports nothing the second time", "[examples]")
+TEST_CASE("the Talos mod merges its law file while the law has no talos:thalmor, and imports nothing the second time", "[examples]")
 {
 	World w(LawFile::kRealism);
 	int imports = 0;
@@ -209,7 +205,7 @@ TEST_CASE("EX-24: the Talos mod merges its law file while the law has no talos:t
 	CHECK(w.game.CountEvents(EventType::kLawChanged) == changes);
 }
 
-TEST_CASE("EX-25: the siege triples the theft fine in Whiterun's code only, and puts back the player's value unless the player changed it", "[examples]")
+TEST_CASE("the siege triples the theft fine in Whiterun's code only, and puts back the player's value unless the player changed it", "[examples]")
 {
 	World w(LawFile::kRealism);
 	w.Necklace();
@@ -246,7 +242,7 @@ TEST_CASE("EX-25: the siege triples the theft fine in Whiterun's code only, and 
 	}
 }
 
-TEST_CASE("EX-26: hunt applies 7 days after a murder, on the tick; then CnP_EnforcementChanged is sent and the hunter is wanted", "[examples]")
+TEST_CASE("hunt applies 7 days after a murder, on the tick; then CnP_EnforcementChanged is sent and the hunter is wanted", "[examples]")
 {
 	World w(LawFile::kRealism);
 	w.game.npcs.push_back(Npc{ .id = kHunter, .factions = { kHunters }, .available = false });  // a placed hunter, kept disabled
@@ -265,7 +261,7 @@ TEST_CASE("EX-26: hunt applies 7 days after a murder, on the tick; then CnP_Enfo
 	CHECK(w.core.IsEnforcerWanted(kHunter));
 }
 
-TEST_CASE("EX-27: the ambush: its responses; surrendering; fighting, won or lost; running, logged without getting away", "[examples]")
+TEST_CASE("the ambush: its responses; surrendering; fighting, won or lost; running, logged without getting away", "[examples]")
 {
 	World w(LawFile::kRealism);
 	auto& hunter = w.game.npcs.emplace_back(Npc{ .id = kHunter, .factions = { kHunters } });
@@ -308,7 +304,7 @@ TEST_CASE("EX-27: the ambush: its responses; surrendering; fighting, won or lost
 	}
 }
 
-TEST_CASE("EX-31: the courtroom: a flight ends custody and enforcement goes on; otherwise the sentence is converted and accepted, asked again after a law change", "[examples]")
+TEST_CASE("the courtroom: a flight ends custody and enforcement goes on; otherwise the sentence is converted and accepted, asked again after a law change", "[examples]")
 {
 	World w(LawFile::kRealism);
 	w.game.AddGuard(kWhiterunGuard, kWhiterun).available = false;
@@ -340,7 +336,7 @@ TEST_CASE("EX-31: the courtroom: a flight ends custody and enforcement goes on; 
 	}
 }
 
-TEST_CASE("EX-32: every JSON example of docs/design is a definitions or law file that its schema accepts", "[examples]")
+TEST_CASE("every JSON example of docs/design is a definitions or law file that its schema accepts", "[examples]")
 {
 	for (const auto& example : DesignJsonExamples()) {
 		INFO(example.where);

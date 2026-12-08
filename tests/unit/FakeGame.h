@@ -4,6 +4,8 @@
 #include "core/Core.h"
 #include "core/JsonUtil.h"
 
+#include <algorithm>
+#include <filesystem>
 #include <format>
 #include <functional>
 #include <map>
@@ -41,6 +43,17 @@ namespace cnp::test
 	inline constexpr FormID kFavorDone = 0x07000801;
 	inline constexpr FormID kCourtroom = 0x08000812;
 	inline constexpr FormID kCreatedInPlay = 0xFF000801;
+	inline constexpr FormID kEnforcersKeyword = 0x09000801;
+
+	// NPCs the tests add.
+	inline constexpr FormID kGuard = 0xA1;
+	inline constexpr FormID kFarWhiterunGuard = 0xA2;
+	inline constexpr FormID kRiftGuard = 0xB2;
+	inline constexpr FormID kHunter = 0xD1;
+	inline constexpr FormID kVictim = 0x500;
+
+	inline constexpr double kHour = 1.0 / 24.0;
+	inline constexpr double kSecond = kHour / 3600.0;
 
 	struct FakeCondition final : ICondition
 	{
@@ -258,7 +271,10 @@ namespace cnp::test
 			return compare == kCompare.end() || compare->second(*value, number);
 		}
 
-		bool HasHandler(const Handler& a_handler) const override { return !missingHandlers.contains(Lower(a_handler.handler)); }
+		bool HasHandler(const Handler& a_handler) const override
+		{
+			return !missingHandlers.contains(Lower(a_handler.handler)) && !missingAliases.contains(Lower(a_handler.alias));
+		}
 
 		bool Matches(const Npc& a_npc, const Who& a_who, bool a_withConditions) const
 		{
@@ -408,6 +424,7 @@ namespace cnp::test
 		std::set<FormID> present;
 		std::set<std::pair<std::string, FormID>> failing;
 		std::set<std::string> missingHandlers;
+		std::set<std::string> missingAliases;  // by name: no quest has them
 		std::vector<Npc> npcs;
 		std::map<std::string, FormID> aliases;
 		std::set<std::string> blockedAliases;
@@ -429,6 +446,17 @@ namespace cnp::test
 	inline std::string Data(std::string_view a_relative)
 	{
 		return std::string(CNP_SOURCE_DIR) + "/" + std::string(a_relative);
+	}
+
+	// The tests' own law files, and their own folders of definitions to install.
+	inline std::string LawPath(std::string_view a_name)
+	{
+		return Data("tests/unit/data/Laws/" + std::string(a_name));
+	}
+
+	inline std::string DefinitionsPath(std::string_view a_folder)
+	{
+		return Data("tests/unit/data/Installing/" + std::string(a_folder));
 	}
 
 	inline constexpr std::string_view kVanillaReportsFolder = "mods/VanillaReports/SKSE/Plugins/CrimeAndPunishment";
@@ -618,4 +646,143 @@ namespace cnp::test
 		return std::ranges::find(responses, Lower(a_response)) != responses.end();
 	}
 
+	// Changes to the realism law.
+	inline constexpr std::string_view kSiegeFine = "/codes/realism:whiterun/statutes/realism:theft/punishments/fine/params/gold";
+	inline constexpr std::string_view kTripled = R"x("=floor(incident.count * incident.unitValue * 1.5)")x";
+	inline constexpr std::string_view kAssaultJail5 = R"({ "statutes": { "realism:assault": { "punishments": {
+	    "fine": null, "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } } } } })";
+
+	// The realism law, with the tests' own punishments installed.
+	struct PunishmentWorld : World
+	{
+		PunishmentWorld() :
+			World(LawFile::kRealism, Installed{ .folders = { "tests/unit/data/Installing/Punishments" } })
+		{}
+	};
+
+	// Installs a folder of definitions, and starts a new game.
+	inline void Install(World& a_world, std::string_view a_folder)
+	{
+		Problems problems;
+		a_world.core.GetDefinitions().LoadDirectory(DefinitionsPath(a_folder), problems);
+		a_world.core.NewGame();
+	}
+
+	struct Installing : World
+	{
+		explicit Installing(std::string_view a_folder, const Installed& a_installed = {}) :
+			World(LawFile::kNone, a_installed)
+		{
+			Install(*this, a_folder);
+		}
+	};
+
+	inline bool StoppedWithErrors(const World& a_world)
+	{
+		return a_world.core.Stopped() && !a_world.core.Errors().empty();
+	}
+
+	using Cases = std::vector<std::pair<std::string, std::string>>;
+
+	inline std::vector<std::string> Sorted(std::vector<std::string> a_names)
+	{
+		std::ranges::sort(a_names);
+		return a_names;
+	}
+
+	inline std::vector<std::uint32_t> Sorted(std::vector<std::uint32_t> a_ids)
+	{
+		std::ranges::sort(a_ids);
+		return a_ids;
+	}
+
+	inline bool Has(const std::vector<std::string>& a_names, std::string_view a_name)
+	{
+		return std::ranges::find(a_names, a_name) != a_names.end();
+	}
+
+	inline std::string ReplaceAtSigns(std::string a_text, std::string_view a_value)
+	{
+		for (auto at = a_text.find('@'); at != std::string::npos; at = a_text.find('@', at + a_value.size())) {
+			a_text.replace(at, 1, a_value);
+		}
+		return a_text;
+	}
+
+	inline bool SameIgnoringKeyOrder(const Json& a_left, const Json& a_right)
+	{
+		return nlohmann::json::parse(a_left.dump()) == nlohmann::json::parse(a_right.dump());
+	}
+
+	// A folder of its own, removed at the end.
+	struct TempFolder
+	{
+		explicit TempFolder(std::string_view a_name) :
+			path(std::filesystem::temp_directory_path() / ("cnp-unit-tests-" + std::string(a_name)))
+		{
+			std::error_code error;
+			std::filesystem::remove_all(path, error);
+			std::filesystem::create_directories(path);
+		}
+		~TempFolder()
+		{
+			std::error_code error;
+			std::filesystem::remove_all(path, error);
+		}
+		TempFolder(const TempFolder&) = delete;
+		TempFolder& operator=(const TempFolder&) = delete;
+
+		std::filesystem::path path;
+	};
+
+	inline std::uint32_t Vandalism(World& a_world, FormID a_jurisdiction, double a_damage = 0, FormID a_victim = 0)
+	{
+		Params fields;
+		fields.Set("damage", a_damage);
+		return a_world.ReportCrime("test:vandalism", a_jurisdiction, fields, a_victim);
+	}
+
+	inline double FirstChargeParam(const World& a_world, FormID a_jurisdiction, std::string_view a_crime, std::string_view a_punishment, std::string_view a_param)
+	{
+		for (const auto& charge : a_world.core.Charges(a_jurisdiction)) {
+			if (charge.crime != a_crime) {
+				continue;
+			}
+			for (const auto& item : charge.items) {
+				if (item.punishment == a_punishment) {
+					return item.params.Number(a_param);
+				}
+			}
+		}
+		return -1.0;
+	}
+
+	inline double ValueOf(const World& a_world, std::uint32_t a_sentence, std::string_view a_punishment, std::string_view a_param)
+	{
+		return a_world.core.GetSentenceValue(a_sentence, a_punishment, a_param);
+	}
+
+	inline std::vector<Id> PunishmentsDue(const World& a_world, FormID a_jurisdiction)
+	{
+		std::vector<Id> ids;
+		if (const auto* state = a_world.core.StateOf(a_jurisdiction)) {
+			for (const auto& due : state->due) {
+				ids.push_back(due.part.punishment);
+			}
+		}
+		std::ranges::sort(ids);
+		return ids;
+	}
+
+	inline Event Last(const FakeGame& a_game, EventType a_type)
+	{
+		const auto* event = a_game.LastEvent(a_type);
+		return event ? *event : Event{ .type = a_type, .text = "(none)" };
+	}
+
+	inline Call LastCall(const FakeGame& a_game, std::string_view a_what)
+	{
+		const auto calls = a_game.CallsOf(a_what);
+		return calls.empty() ? Call{} : calls.back();
+	}
 }

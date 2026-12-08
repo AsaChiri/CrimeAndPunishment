@@ -8,7 +8,8 @@ file(GLOB CNP_CXX_FILES CONFIGURE_DEPENDS
 	"${PROJECT_SOURCE_DIR}/CrimeAndPunishment/src/*/*.cpp" "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/src/*/*.h"
 	"${PROJECT_SOURCE_DIR}/CrimeAndPunishment/include/CnP/*.h"
 	"${PROJECT_SOURCE_DIR}/mods/*/src/*.cpp" "${PROJECT_SOURCE_DIR}/mods/*/src/*.h"
-	"${PROJECT_SOURCE_DIR}/tests/unit/*.cpp" "${PROJECT_SOURCE_DIR}/tests/unit/*.h")
+	"${PROJECT_SOURCE_DIR}/tests/unit/*.cpp" "${PROJECT_SOURCE_DIR}/tests/unit/*.h"
+	"${PROJECT_SOURCE_DIR}/tests/menu/*/*.cpp" "${PROJECT_SOURCE_DIR}/tests/menu/*/*.h")
 file(GLOB_RECURSE CNP_GAME_TEST_CXX_FILES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/tests/game/*.cpp" "${PROJECT_SOURCE_DIR}/tests/game/*.h")
 list(APPEND CNP_CXX_FILES ${CNP_GAME_TEST_CXX_FILES})
 if(CNP_CLANG_FORMAT_EXE)
@@ -21,13 +22,14 @@ endif()
 
 if(CNP_NODE_EXE)
 	add_test(NAME lint.text COMMAND "${CNP_NODE_EXE}" "${CMAKE_CURRENT_SOURCE_DIR}/check-text.mjs" "${PROJECT_SOURCE_DIR}")
-	set_tests_properties(lint.text PROPERTIES LABELS lint)
+	add_test(NAME lint.papyrus COMMAND "${CNP_NODE_EXE}" "${CMAKE_CURRENT_SOURCE_DIR}/check-papyrus.mjs" "${PROJECT_SOURCE_DIR}")
+	set_tests_properties(lint.text lint.papyrus PROPERTIES LABELS lint)
 else()
 	message(WARNING "Node.js not found: the lint tests other than lint.format don't run")
 endif()
 
 if(CNP_NODE_EXE AND CNP_CLANG_TIDY_EXE)
-	set_target_properties(cnp_core cnp_tests PROPERTIES EXPORT_COMPILE_COMMANDS ON)
+	set_target_properties(cnp_core cnp_ui cnp_tests PROPERTIES EXPORT_COMPILE_COMMANDS ON)
 	add_test(NAME lint.tidy
 		COMMAND "${CNP_NODE_EXE}" "${CMAKE_CURRENT_SOURCE_DIR}/check-tidy.mjs" "${CNP_CLANG_TIDY_EXE}" "${CMAKE_BINARY_DIR}" "${PROJECT_SOURCE_DIR}")
 	set_tests_properties(lint.tidy PROPERTIES LABELS lint)
@@ -46,8 +48,13 @@ if(CNP_NODE_EXE AND CNP_NPM_EXE)
 			--use "remark-validate-links=repository:false,root:'${PROJECT_SOURCE_DIR}'"
 			"${PROJECT_SOURCE_DIR}/docs" "${PROJECT_SOURCE_DIR}/README.md"
 		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+	# Next to the packages, so that it finds them.
+	configure_file(check-console.mjs check-console.mjs COPYONLY)
+	add_test(NAME lint.console
+		COMMAND "${CNP_NODE_EXE}" check-console.mjs "${PROJECT_SOURCE_DIR}"
+		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 	set_tests_properties(lint.packages PROPERTIES LABELS lint FIXTURES_SETUP lint_packages)
-	set_tests_properties(lint.links PROPERTIES LABELS lint FIXTURES_REQUIRED lint_packages)
+	set_tests_properties(lint.links lint.console PROPERTIES LABELS lint FIXTURES_REQUIRED lint_packages)
 elseif(CNP_NODE_EXE)
 	message(WARNING "npm not found: lint.links doesn't run")
 endif()

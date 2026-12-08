@@ -1,0 +1,23 @@
+FormKey: 00080D:CnPGameTests.esp
+EditorID: CnPGT_CrimeGold
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPGT_CrimeGoldScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_CrimeGoldEventCount
+      Object: 000809:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_CrimeGoldEventAmount
+      Object: 00080A:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_CrimeGoldEventCrime
+      Object: 00080B:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPGT_CrimeGoldEventFaction
+      Object: 00080C:CnPGameTests.esp
+  FileName: ''
+Priority: 0
+QuestFormVersion: 0
+Event: ADCR
+NextAliasID: 0

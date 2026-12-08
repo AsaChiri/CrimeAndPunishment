@@ -1,0 +1,9 @@
+FormKey: 00080E:CnPGameTests.esp
+EditorID: CnPGT_CrimeGoldNode
+Parent: 05B5DA:Skyrim.esm
+PreviousSibling: Null
+QuestFlags:
+- SharesEvent
+MaxConcurrentQuests: 0
+Quests:
+- Quest: 00080D:CnPGameTests.esp

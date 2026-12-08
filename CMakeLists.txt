@@ -16,12 +16,13 @@ if(MSVC)
 endif()
 
 include(cmake/Embed.cmake)
+# Each mod, with its scripts and plugin, and the deploy target.
+include(cmake/Mods.cmake)
+include(cmake/Papyrus.cmake)
+include(cmake/Spriggit.cmake)
 
 # Enum names, in the core and on the game side.
 find_package(magic_enum CONFIG REQUIRED)
-
-# The core has no game dependency.
-add_subdirectory(CrimeAndPunishment/src/core)
 
 # CommonLibSSE-NG, built from source for the AE runtimes only.
 set(ENABLE_SKYRIM_SE OFF CACHE BOOL "" FORCE)
@@ -40,11 +41,15 @@ find_library(DETOURS_LIBRARY detours REQUIRED)
 # Boost.Regex, for the condition parser built from extern/DynamicStringDistributor (06 §2).
 find_package(boost_regex CONFIG REQUIRED)
 
-add_subdirectory(CrimeAndPunishment/src/bridge)
-add_subdirectory(CrimeAndPunishment/src/plugin)
+# CnP and the CnP Starter Pack, each a mod of its own (02 §2).
+add_subdirectory(CrimeAndPunishment)
 add_subdirectory(mods/VanillaReports)
+add_subdirectory(mods/VanillaGuardScenes)
+add_subdirectory(mods/VanillaLaw)
 
 if(CNP_BUILD_TESTS)
 	enable_testing()
 	add_subdirectory(tests)
 endif()
+
+cnp_add_deploy()

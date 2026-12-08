@@ -179,9 +179,16 @@ namespace cnp
 		const Conversion* FindConversion(std::string_view a_id) const;
 	};
 
+	// What the law sets for a crime (04 §4.1).
+	struct CrimeRules
+	{
+		bool off = false;  // the crime isn't registered: its reports are refused
+	};
+
 	struct CompiledLaw
 	{
 		std::uint64_t version = 0;
+		std::map<Id, CrimeRules> crimes;
 		std::vector<Jurisdiction> jurisdictions;
 		std::map<Id, std::shared_ptr<const Code>> codes;
 		std::map<Id, std::vector<Rule>> enforcement;  // by set, in order

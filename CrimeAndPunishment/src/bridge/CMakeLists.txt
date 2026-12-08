@@ -1,4 +1,4 @@
-# The game side: the core's game over CommonLibSSE-NG, hooks, Papyrus, the co-save (docs/design/02 §3).
+# The game side: the core's game over CommonLibSSE-NG, hooks, Papyrus, the co-save, and CnP's menu in the game (docs/design/02 §3).
 
 # Built unchanged from their repositories (06 §2): Dynamic String Distributor's Creation Kit condition parser, with the helper it
 # defines elsewhere, and MergeMapper's API, which the parser uses.
@@ -21,6 +21,8 @@ add_library(cnp_bridge STATIC
 	Game.h
 	Hooks.cpp
 	Hooks.h
+	Menu.cpp
+	Menu.h
 	Papyrus.cpp
 	Papyrus.h
 	Runtime.cpp
@@ -30,6 +32,6 @@ add_library(cnp_bridge STATIC
 target_precompile_headers(cnp_bridge PRIVATE PCH.h)
 target_include_directories(cnp_bridge PUBLIC "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/src" "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/include")
 target_include_directories(cnp_bridge SYSTEM PRIVATE ${DETOURS_INCLUDE_DIRS})
-target_link_libraries(cnp_bridge PUBLIC cnp_core CommonLibSSE::CommonLibSSE PRIVATE cnp_conditions magic_enum::magic_enum ${DETOURS_LIBRARY})
+target_link_libraries(cnp_bridge PUBLIC cnp_core CommonLibSSE::CommonLibSSE PRIVATE cnp_pages cnp_conditions magic_enum::magic_enum ${DETOURS_LIBRARY})
 target_compile_options(cnp_bridge PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
 target_compile_definitions(cnp_bridge PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)

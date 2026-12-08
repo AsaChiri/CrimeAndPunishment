@@ -11,10 +11,7 @@ using namespace cnp::test;
 
 namespace
 {
-	constexpr FormID kVictim = 0x500;
-	constexpr FormID kGuard = 0xA1;
 	constexpr FormID kBurnedHouse = 0x0001A2B3;
-	constexpr FormID kEnforcersKeyword = 0x09000801;
 	constexpr FormID kLockpick = 0xA;
 
 	constexpr std::string_view kStatuteWhen = R"({ "statutes": { "s:theft": { "when": "@" } } })";
@@ -131,44 +128,14 @@ namespace
 		}
 		return { 0, 0 };
 	}
-
-	bool Has(const std::vector<Id>& a_ids, std::string_view a_id)
-	{
-		return std::ranges::find(a_ids, a_id) != a_ids.end();
-	}
 }
 
-TEST_CASE("EXP-01: an expression that doesn't compile is refused, and so are loops, assignment and local variables", "[expressions]")
-{
-	SpecWorld world;
-	SECTION("a syntax error")
-	{
-		CHECK_FALSE(world.Try(With(kStatuteWhen, "=1 +")).empty());
-	}
-	SECTION("a for loop")
-	{
-		CHECK_FALSE(world.Try(With(kStatuteWhen, "=for (var i := 0; i < 2; i += 1) { 1 }")).empty());
-	}
-	SECTION("a while loop")
-	{
-		CHECK_FALSE(world.Try(With(kStatuteWhen, "=while (true) { 1 }")).empty());
-	}
-	SECTION("an assignment")
-	{
-		CHECK_FALSE(world.Try(With(kStatuteWhen, "=x := 1")).empty());
-	}
-	SECTION("a local variable")
-	{
-		CHECK_FALSE(world.Try(With(kStatuteWhen, "=var x := 1; x")).empty());
-	}
-}
-
-TEST_CASE("EXP-02: if(condition, a, b) is available", "[expressions]")
+TEST_CASE("if(condition, a, b) is available", "[expressions]")
 {
 	CHECK(InStatute("=if(1 > 0, 5, 7)") == 5);
 }
 
-TEST_CASE("EXP-04: statutes, forget and share read incident, offender, victim, jurisdiction and record; other variables and charges are refused", "[expressions]")
+TEST_CASE("statutes, forget and share read incident, offender, victim, jurisdiction and record; other variables and charges are refused", "[expressions]")
 {
 	SpecWorld world;
 	constexpr std::string_view kReadable = "=incident.days + offender.level + victim.level + jurisdiction.is('s:whiterun') + record.charges('s:theft') >= 0";
@@ -195,7 +162,7 @@ TEST_CASE("EXP-04: statutes, forget and share read incident, offender, victim, j
 	}
 }
 
-TEST_CASE("EXP-05: enforcement rules read charge, jurisdiction, record, the log and the charges; incident and sentence are refused", "[expressions]")
+TEST_CASE("enforcement rules read charge, jurisdiction, record, the log and the charges; incident and sentence are refused", "[expressions]")
 {
 	SECTION("charge, jurisdiction, record, days_since and charges")
 	{
@@ -218,7 +185,7 @@ TEST_CASE("EXP-05: enforcement rules read charge, jurisdiction, record, the log 
 	}
 }
 
-TEST_CASE("EXP-07: modifiers read offender, jurisdiction, record, the charges, and charge in the effects of one with match; incident, sentence and charge in when are refused", "[expressions]")
+TEST_CASE("modifiers read offender, jurisdiction, record, the charges, and charge in the effects of one with match; incident, sentence and charge in when are refused", "[expressions]")
 {
 	SpecWorld world;
 	SECTION("offender, jurisdiction, record and the charges")
@@ -246,7 +213,7 @@ TEST_CASE("EXP-07: modifiers read offender, jurisdiction, record, the charges, a
 	}
 }
 
-TEST_CASE("EXP-08: requirements and conversions read offender, jurisdiction, sentence, record, params and the charges; conversions also from", "[expressions]")
+TEST_CASE("requirements and conversions read offender, jurisdiction, sentence, record, params and the charges; conversions also from", "[expressions]")
 {
 	constexpr std::string_view kReadable =
 		"=offender.gold + jurisdiction.is('s:whiterun') + sentence.value('skyrim:fine', 'gold') + record.charges('s:theft') + params.gold + charges('') >= 0";
@@ -271,7 +238,25 @@ TEST_CASE("EXP-08: requirements and conversions read offender, jurisdiction, sen
 	}
 }
 
-TEST_CASE("EXP-10: global and functions can be read everywhere", "[expressions]")
+TEST_CASE("merge reads only total, next, global, today() and registered functions", "[expressions]")
+{
+	RegisterTen();
+	SpecWorld world;
+	SECTION("total, next, global, today() and a registered function")
+	{
+		CHECK(world.Try(With(kMerge, "=total + next + global('0x801~Favor.esp') + today() + exptest.ten()")).empty());
+	}
+	SECTION("charges is refused")
+	{
+		CHECK_FALSE(world.Try(With(kMerge, "=total + charges('skyrim:theft')")).empty());
+	}
+	SECTION("incident is refused")
+	{
+		CHECK_FALSE(world.Try(With(kMerge, "=total + incident.count")).empty());
+	}
+}
+
+TEST_CASE("global and functions can be read everywhere", "[expressions]")
 {
 	RegisterTen();
 	constexpr std::string_view kNumber = "=global('0x801~Favor.esp') + floor(today()) + exptest.ten()";
@@ -318,49 +303,25 @@ TEST_CASE("EXP-10: global and functions can be read everywhere", "[expressions]"
 	}
 }
 
-TEST_CASE("EXP-12: the law calls a registered function: arson.damage of 500 gives 400", "[expressions]")
+TEST_CASE("global(form) is the value of that global variable; a form that doesn't resolve is refused", "[expressions]")
 {
-	RegisterArsonDamage();
-	SpecWorld world(R"x({ "statutes": { "s:arson": { "match": { "crimes": ["arson:fire"] },
-	    "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=arson.damage(incident.building) * 0.8" } } } } },
-	  "codes": { "s:code": { "statutes": { "s:arson": {} } } } })x");
-	Params fields;
-	fields.Set("building", static_cast<double>(kBurnedHouse));
-	world.ReportCrime("arson:fire", kWhiterun, fields);
-	CHECK(world.Fine(kWhiterun) == 400);
-}
-
-TEST_CASE("EXP-13: a function is registered once, as namespace.name in a namespace that isn't reserved", "[expressions]")
-{
-	const auto f = [](const std::vector<double>&, const ExprContext&) { return 1.0; };
-	SECTION("arson.damage is accepted")
+	SECTION("its value")
 	{
-		CHECK(RegisterArsonDamage());
+		SpecWorld world(MixedStatute("=global('0x801~CivilWar.esp')"));
+		world.game.globals[kCivilWarOver] = 1;
+		Params fields;
+		fields.Set("damage", 0.0);
+		world.ReportCrime("test:vandalism", kWhiterun, fields);
+		CHECK(world.ChargeValue(kWhiterun, "test:vandalism", "test:mixed", "x") == 1);
 	}
-	SECTION("a second registration of a name is refused")
+	SECTION("a form that doesn't resolve")
 	{
-		RegisterArsonDamage();
-		CHECK_FALSE(RegisterExprFunction("arson.damage", f));
-	}
-	SECTION("a name without a namespace is refused")
-	{
-		CHECK_FALSE(RegisterExprFunction("damage", f));
-	}
-	SECTION("skyrim is reserved")
-	{
-		CHECK_FALSE(RegisterExprFunction("skyrim.x", f));
-	}
-	SECTION("cnp is reserved")
-	{
-		CHECK_FALSE(RegisterExprFunction("cnp.x", f));
-	}
-	SECTION("the namespace of a built-in name is reserved")
-	{
-		CHECK_FALSE(RegisterExprFunction("charge.x", f));
+		SpecWorld world;
+		CHECK_FALSE(world.Try(MixedStatute("=global('0x801~Missing.esp')")).empty());
 	}
 }
 
-TEST_CASE("EXP-14: roll gives a whole number in its range, the same for an incident and key; only statutes, forget and share use it", "[expressions]")
+TEST_CASE("roll gives a whole number in its range, the same for an incident and key; only statutes, forget and share use it", "[expressions]")
 {
 	SECTION("a whole number from min to max, both included")
 	{
@@ -423,77 +384,7 @@ TEST_CASE("EXP-14: roll gives a whole number in its range, the same for an incid
 	}
 }
 
-TEST_CASE("EXP-15: days_since is the game days since an encounter last ended or a response was last chosen, very large without an entry", "[expressions]")
-{
-	const auto bribePriceTwelveHoursAfterResist = [](std::string_view a_expression) {
-		SpecWorld world(With(kResponseParam, a_expression));
-		auto& guard = world.game.AddGuard(kGuard, kWhiterun);
-		world.Steal(kWhiterun, 10);
-		REQUIRE(world.core.ChooseResponse("guards:arrest", "guards:resist"));
-		guard.available = false;
-		world.core.CancelEncounter("guards:arrest");
-		world.Advance(0.5);
-		guard.available = true;
-		world.core.Update();
-		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
-		return world.core.GetParamFloat("guards:bribe", "price");
-	};
-	SECTION("a response, 12 hours after it was chosen: 0.5")
-	{
-		CHECK(bribePriceTwelveHoursAfterResist("=days_since('guards:resist') * 1000") == 500);
-	}
-	SECTION("an encounter, 12 hours after it ended: 0.5")
-	{
-		CHECK(bribePriceTwelveHoursAfterResist("=days_since('guards:arrest') * 1000") == 500);
-	}
-	SECTION("very large when the log has no entry")
-	{
-		CHECK(bribePriceTwelveHoursAfterResist("=days_since('guards:persuade') > 1000000") == 1);
-	}
-}
-
-TEST_CASE("EXP-17: charges(name) counts the jurisdiction's charges of a crime, tag or statute, or all of them", "[expressions]")
-{
-	World world(LawFile::kRealism);
-	world.Law(R"x({ "enforcement": { "realism:whiterun": {
-	    "by_crime":   { "order": 50, "when": "=charges('skyrim:murder') == 1",  "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
-	    "by_tag":     { "order": 50, "when": "=charges('violent') == 1",        "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
-	    "by_statute": { "order": 50, "when": "=charges('realism:murder') == 1", "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
-	    "all":        { "order": 50, "when": "=charges('') == 2",               "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" } } } })x",
-		true);
-	world.ReportCrime("skyrim:murder", kWhiterun);
-	SECTION("a murder charged under realism:murder: 1 by its crime, its tag and its statute")
-	{
-		CHECK(world.Applies("by_crime"));
-		CHECK(world.Applies("by_tag"));
-		CHECK(world.Applies("by_statute"));
-	}
-	SECTION("with a theft too, '' counts 2")
-	{
-		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
-		CHECK(world.Applies("all"));
-	}
-}
-
-TEST_CASE("EXP-20: merge reads only total, next, global, today() and registered functions", "[expressions]")
-{
-	RegisterTen();
-	SpecWorld world;
-	SECTION("total, next, global, today() and a registered function")
-	{
-		CHECK(world.Try(With(kMerge, "=total + next + global('0x801~Favor.esp') + today() + exptest.ten()")).empty());
-	}
-	SECTION("charges is refused")
-	{
-		CHECK_FALSE(world.Try(With(kMerge, "=total + charges('skyrim:theft')")).empty());
-	}
-	SECTION("incident is refused")
-	{
-		CHECK_FALSE(world.Try(With(kMerge, "=total + incident.count")).empty());
-	}
-}
-
-TEST_CASE("EXP-21: actors, the jurisdiction and the sentence answer the questions of the table", "[expressions]")
+TEST_CASE("actors, the jurisdiction and the sentence answer the questions of the table", "[expressions]")
 {
 	const auto value = [](std::string_view a_name, double a_value) {
 		return [=](FakeGame& a_game, FormID a_actor) { a_game.actorValues[{ a_actor, std::string(a_name) }] = a_value; };
@@ -574,51 +465,7 @@ TEST_CASE("EXP-21: actors, the jurisdiction and the sentence answer the question
 	}
 }
 
-TEST_CASE("EXP-22: conditions are checked on the player with the enforcer, if any, as target; a rule's who on the NPC", "[expressions]")
-{
-	SECTION("a response's conditions: on the player, with the enforcer as target")
-	{
-		SpecWorld world(R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "conditions": ["Self IsTrespassing NONE == 0"] } } } } })");
-		world.game.AddGuard(kGuard, kWhiterun);
-		world.Steal(kWhiterun, 10);
-		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
-		CanRespond(world.core, "guards:arrest", "guards:bribe");
-		CHECK(LastConditionCheck(world.game, "Self IsTrespassing NONE == 0") == std::pair<FormID, FormID>{ kPlayer, kGuard });
-	}
-	SECTION("a statute's conditions, without an enforcer: on the player, with no target")
-	{
-		SpecWorld world(R"({ "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 0"] } } })");
-		world.Steal(kWhiterun, 10);
-		REQUIRE(world.Charged(kWhiterun) == 1);
-		CHECK(LastConditionCheck(world.game, "Self IsSneaking NONE == 0") == std::pair<FormID, FormID>{ kPlayer, 0 });
-	}
-	SECTION("a rule's who: on the NPC")
-	{
-		SpecWorld world;
-		world.game.AddGuard(kGuard, kWhiterun);
-		world.Steal(kWhiterun, 10);
-		REQUIRE(world.Enforcer() == kGuard);
-		CHECK(LastConditionCheck(world.game, "Self IsGuard NONE == 1").first == kGuard);
-	}
-}
-
-TEST_CASE("EXP-24: a number used as a condition holds when it isn't 0", "[expressions]")
-{
-	SECTION("\"=2\" holds")
-	{
-		SpecWorld world(With(kStatuteWhen, "=2"));
-		world.Steal(kWhiterun, 10);
-		CHECK(world.Charged(kWhiterun) == 1);
-	}
-	SECTION("\"=0\" doesn't")
-	{
-		SpecWorld world(With(kStatuteWhen, "=0"));
-		world.Steal(kWhiterun, 10);
-		CHECK(world.Charged(kWhiterun) == 0);
-	}
-}
-
-TEST_CASE("EXP-25: fields and params give their number, 1 or 0, form ID or text", "[expressions]")
+TEST_CASE("fields and params give their number, 1 or 0, form ID or text", "[expressions]")
 {
 	SECTION("an int field gives its number")
 	{
@@ -679,5 +526,168 @@ TEST_CASE("EXP-25: fields and params give their number, 1 or 0, form ID or text"
 		static_assert(kThievesGuild == 171433);
 		CHECK(Has(conversions, "of_form"));
 		CHECK(Has(conversions, "of_string"));
+	}
+}
+
+TEST_CASE("days_since is the game days since an encounter last ended or a response was last chosen, very large without an entry", "[expressions]")
+{
+	const auto bribePriceTwelveHoursAfterResist = [](std::string_view a_expression) {
+		SpecWorld world(With(kResponseParam, a_expression));
+		auto& guard = world.game.AddGuard(kGuard, kWhiterun);
+		world.Steal(kWhiterun, 10);
+		REQUIRE(world.core.ChooseResponse("guards:arrest", "guards:resist"));
+		guard.available = false;
+		world.core.CancelEncounter("guards:arrest");
+		world.Advance(0.5);
+		guard.available = true;
+		world.core.Update();
+		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
+		return world.core.GetParamFloat("guards:bribe", "price");
+	};
+	SECTION("a response, 12 hours after it was chosen: 0.5")
+	{
+		CHECK(bribePriceTwelveHoursAfterResist("=days_since('guards:resist') * 1000") == 500);
+	}
+	SECTION("an encounter, 12 hours after it ended: 0.5")
+	{
+		CHECK(bribePriceTwelveHoursAfterResist("=days_since('guards:arrest') * 1000") == 500);
+	}
+	SECTION("very large when the log has no entry")
+	{
+		CHECK(bribePriceTwelveHoursAfterResist("=days_since('guards:persuade') > 1000000") == 1);
+	}
+}
+
+TEST_CASE("charges(name) counts the jurisdiction's charges of a crime, tag or statute, or all of them", "[expressions]")
+{
+	World world(LawFile::kRealism);
+	world.Law(R"x({ "enforcement": { "realism:whiterun": {
+	    "by_crime":   { "order": 50, "when": "=charges('skyrim:murder') == 1",  "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
+	    "by_tag":     { "order": 50, "when": "=charges('violent') == 1",        "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
+	    "by_statute": { "order": 50, "when": "=charges('realism:murder') == 1", "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
+	    "all":        { "order": 50, "when": "=charges('') == 2",               "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" } } } })x",
+		true);
+	world.ReportCrime("skyrim:murder", kWhiterun);
+	SECTION("a murder charged under realism:murder: 1 by its crime, its tag and its statute")
+	{
+		CHECK(world.Applies("by_crime"));
+		CHECK(world.Applies("by_tag"));
+		CHECK(world.Applies("by_statute"));
+	}
+	SECTION("with a theft too, '' counts 2")
+	{
+		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
+		CHECK(world.Applies("all"));
+	}
+}
+
+TEST_CASE("a number used as a condition holds when it isn't 0", "[expressions]")
+{
+	SECTION("\"=2\" holds")
+	{
+		SpecWorld world(With(kStatuteWhen, "=2"));
+		world.Steal(kWhiterun, 10);
+		CHECK(world.Charged(kWhiterun) == 1);
+	}
+	SECTION("\"=0\" doesn't")
+	{
+		SpecWorld world(With(kStatuteWhen, "=0"));
+		world.Steal(kWhiterun, 10);
+		CHECK(world.Charged(kWhiterun) == 0);
+	}
+}
+
+TEST_CASE("conditions are checked on the player with the enforcer, if any, as target; a rule's who on the NPC", "[expressions]")
+{
+	SECTION("a response's conditions: on the player, with the enforcer as target")
+	{
+		SpecWorld world(R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "conditions": ["Self IsTrespassing NONE == 0"] } } } } })");
+		world.game.AddGuard(kGuard, kWhiterun);
+		world.Steal(kWhiterun, 10);
+		REQUIRE(world.core.GetRunningEncounter() == "guards:arrest");
+		CanRespond(world.core, "guards:arrest", "guards:bribe");
+		CHECK(LastConditionCheck(world.game, "Self IsTrespassing NONE == 0") == std::pair<FormID, FormID>{ kPlayer, kGuard });
+	}
+	SECTION("a statute's conditions, without an enforcer: on the player, with no target")
+	{
+		SpecWorld world(R"({ "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 0"] } } })");
+		world.Steal(kWhiterun, 10);
+		REQUIRE(world.Charged(kWhiterun) == 1);
+		CHECK(LastConditionCheck(world.game, "Self IsSneaking NONE == 0") == std::pair<FormID, FormID>{ kPlayer, 0 });
+	}
+	SECTION("a rule's who: on the NPC")
+	{
+		SpecWorld world;
+		world.game.AddGuard(kGuard, kWhiterun);
+		world.Steal(kWhiterun, 10);
+		REQUIRE(world.Enforcer() == kGuard);
+		CHECK(LastConditionCheck(world.game, "Self IsGuard NONE == 1").first == kGuard);
+	}
+}
+
+TEST_CASE("the law calls a registered function: arson.damage of 500 gives 400", "[expressions]")
+{
+	RegisterArsonDamage();
+	SpecWorld world(R"x({ "statutes": { "s:arson": { "match": { "crimes": ["arson:fire"] },
+	    "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=arson.damage(incident.building) * 0.8" } } } } },
+	  "codes": { "s:code": { "statutes": { "s:arson": {} } } } })x");
+	Params fields;
+	fields.Set("building", static_cast<double>(kBurnedHouse));
+	world.ReportCrime("arson:fire", kWhiterun, fields);
+	CHECK(world.Fine(kWhiterun) == 400);
+}
+
+TEST_CASE("a function is registered once, as namespace.name in a namespace that isn't reserved", "[expressions]")
+{
+	const auto f = [](const std::vector<double>&, const ExprContext&) { return 1.0; };
+	SECTION("arson.damage is accepted")
+	{
+		CHECK(RegisterArsonDamage());
+	}
+	SECTION("a second registration of a name is refused")
+	{
+		RegisterArsonDamage();
+		CHECK_FALSE(RegisterExprFunction("arson.damage", f));
+	}
+	SECTION("a name without a namespace is refused")
+	{
+		CHECK_FALSE(RegisterExprFunction("damage", f));
+	}
+	SECTION("skyrim is reserved")
+	{
+		CHECK_FALSE(RegisterExprFunction("skyrim.x", f));
+	}
+	SECTION("cnp is reserved")
+	{
+		CHECK_FALSE(RegisterExprFunction("cnp.x", f));
+	}
+	SECTION("the namespace of a built-in name is reserved")
+	{
+		CHECK_FALSE(RegisterExprFunction("charge.x", f));
+	}
+}
+
+TEST_CASE("an expression that doesn't compile is refused, and so are loops, assignment and local variables", "[expressions]")
+{
+	SpecWorld world;
+	SECTION("a syntax error")
+	{
+		CHECK_FALSE(world.Try(With(kStatuteWhen, "=1 +")).empty());
+	}
+	SECTION("a for loop")
+	{
+		CHECK_FALSE(world.Try(With(kStatuteWhen, "=for (var i := 0; i < 2; i += 1) { 1 }")).empty());
+	}
+	SECTION("a while loop")
+	{
+		CHECK_FALSE(world.Try(With(kStatuteWhen, "=while (true) { 1 }")).empty());
+	}
+	SECTION("an assignment")
+	{
+		CHECK_FALSE(world.Try(With(kStatuteWhen, "=x := 1")).empty());
+	}
+	SECTION("a local variable")
+	{
+		CHECK_FALSE(world.Try(With(kStatuteWhen, "=var x := 1; x")).empty());
 	}
 }

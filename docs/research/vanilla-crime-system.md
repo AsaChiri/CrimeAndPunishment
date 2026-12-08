@@ -1,6 +1,6 @@
 # Research — Vanilla crime system
 
-> As of 2026-12-03. **[D]** read in the decompiled code of 1.7.104, matched by Address Library ID. **[P]** name and address agree between the 1.6.1170 PDB (Nexus 59818) and
+> As of 2026-12-07. **[D]** read in the decompiled code of 1.7.104, matched by Address Library ID. **[P]** name and address agree between the 1.6.1170 PDB (Nexus 59818) and
 > Address Library. **[E]** read in Skyrim.esm or Dragonborn.esm. **[C]** read in the source named. **[R]** reported elsewhere, not re-checked. IDs are for AE.
 
 Sources: CommonLibSSE-NG v16.11.1 · [SkyrimCoop notes](https://github.com/blockheads/SkyrimCoop/blob/HEAD/docs/re/systems/crime.md) ·
@@ -79,9 +79,10 @@ The amount is written by 37679 and, for an owner who isn't found, by the trespas
 | faction hostile | 37429 | the enemy flag is fresh and the player resisted within `fResistArrestTimer`, or is fighting a guard |
 | reaching the player | 40076 | any alarmed actor; see below |
 
-5. Reaching the player (40076): follows when further than 500 units, handles trespass, sends the Story Manager arrest event. Then: no bounty, the alarm ends; a sleeping player
-   is woken; hostile, attack; otherwise the greeting, `SetDialogueWithPlayer(true, true)`. If it succeeds, the enemy flag is cleared and combat stopped. If it fails, nothing
-   happens, and the next update tries again. Ending an alarm also ends a conversation with that actor. **[D]**
+5. Reaching the player (40076): follows the alarm's target, the process's `target`, when further than 500 units, handles trespass, sends the Story Manager arrest
+   event. Then, when the target is the player: no bounty, the alarm ends; a sleeping player is woken; hostile, attack; otherwise the greeting,
+   `SetDialogueWithPlayer(true, true)`. If it succeeds, the enemy flag is cleared and combat stopped. If it fails, nothing happens, and the next update tries again.
+   Ending an alarm also ends a conversation with that actor. **[D]**
 6. A guard of another faction takes a crime over, moving the amount in the record (37554). **[D]**
 7. 42509 decides whether a crime is withdrawn: from 1 until `fKillWitnessesTimerSetting` (30, by its name a time) after it, if every witness is dead and none still has the crime
    pending. 41363 then takes the amount off and shows a HUD line. After that time 42509 marks the record final and sends the Story Manager's crime gold event with the amount. **[D]**
@@ -128,10 +129,22 @@ Quest `DialogueCrimeGuards` (267EB, priority 90, starts with the game) **[E]**. 
 - **Influence [E].** Per hold and per side: the guard's `CWImperialFaction` or `CWSonsFaction` and the variable `::<Hold><Imp|Sons>GetOutofJail_var` of
   `FavorJarlsMakeFriends`: 1 when the player becomes Thane, 2 once used.
 - **Solstheim [E]:** the same lines without influence and guild payoff. **Orc strongholds:** pay, or resist; no jail.
+- **MS01's ambush [E][C].** `MS01GuardAmbushQuest` (210CD) has topics of its own. Its guard's forced greeting, in the shrine once MS01 is at stage 90,
+  adds 1000 violent crime gold in the Reach. Coming quietly sets stage 100, which sets MS02's stage 5, the jail of its story; refusing sets stage 10, which
+  calls `SetPlayerResistingArrest()` on the guard and puts two guards in `PlayerEnemyFaction`. While stage 10 is done and 100 isn't, the Reach's arrest
+  lines refuse the fine and the Thane's favor, and its jail line sets stage 100. MS02's two escape endings set the Reach's crime gold to 0.
 - `GetCrimeGold` is a condition on 41 dialogue lines, 9 Story Manager nodes and 1 quest; `GetAlarmed` on 20 lines.
 - **Other callers [C]:** `SendPlayerToJail` in MS02 and WIDeadBody01, `ClearPrison` in MS02, `SetCrimeGold(0)` in quests, `SetPlayerEnemy` in the vampire, werewolf and Dark
   Brotherhood scripts. No vanilla script lowers a bounty partly, except the guild line; mods do. Mods also call `SendPlayerToJail` with `abRealJail` off to release the
   player, and during jail to return them to the cell.
+- **Scripts that raise crime gold [C][E]:** `T01QuestScript.StuffHitsTheFan`, which the fragments of Hamal's three lines (`TIF__0006C9EA`,
+  `TIF__0006C9EB`, `TIF__000B785F`) call when the priestesses of *The Heart of Dibella* find the player in the Inner Sanctum; Commander Maro's ambush
+  scene in *To Kill an Empire* (`SF_DB09MaroAmbushScene_00064269`, Haafingar, 1500); `WIRemoveItem01`'s `TIF__0002C6AA` (10) when the player refuses a
+  guard who wants 50 gold for a dropped weapon ("disturbing the Jarl's peace"), which also shows a bounty message; `WIDeadBody01`'s
+  `QF_WIDeadBody01_0003833C` (100), started when an NPC of a hold's crime faction dies, when the player refuses a guard's questions over the body, and
+  before `SendPlayerToJail` if they come quietly; MS01's ambush (above); and a testing stage of MS02. The Unofficial Skyrim Special Edition Patch changes
+  none of these scripts; it edits the lines 6C9EA and 6C9EB and keeps their fragments.
+  `WEBountyCollectorScript` takes the bounty it reads, times a modifier, in gold and lowers crime gold by the bounty.
 
 **Starting and refreshing [D].** `TESNPC::Activate` (24715) tests sleep and combat, but not the alarm, before it starts a conversation. The list of lines is built
 again after each answer (35287, 35304), and each line's conditions are checked as it is added (35303).
@@ -245,3 +258,36 @@ final and sends the crime gold event (§3).
 counter, and 39673, 40590 and 41288, which weren't read. Loading a save creates new records (41415). A record's running number (48) identifies it across
 these: one counter at `ProcessLists` 0x18 numbers every record, the save keeps the counter and each number (41414, 42511), and the engine finds a record
 by type and number (41359).
+
+## 10. Signatures of the crime functions [D]
+
+Signatures as a hook declares them, as in §9. Each has the same size and unwind data in 1.6.1170.
+
+| Function | AE | Signature |
+| --- | --- | --- |
+| `SetCrimeGoldValue` | 40638 | `void(PlayerCharacter* a_this, TESFaction* a_faction, bool a_violent, std::uint32_t a_amount)` |
+| `ModCrimeGoldValue` | 40639 | `std::int32_t(PlayerCharacter* a_this, TESFaction* a_faction, bool a_violent, std::int32_t a_amount)`, the new value; CommonLibSSE-NG declares it `void` |
+| `RemoveCrimeGoldValue` | 40640 | `void(PlayerCharacter* a_this, TESFaction* a_faction, bool a_violent, std::int32_t a_amount)` |
+| `GetCrimeGoldValue`, violent, non-violent | 40641, 40642, 40643 | `std::uint32_t(const PlayerCharacter* a_this, const TESFaction* a_faction)` |
+| `ClearAllCrimeGold` | 40653 | `void(PlayerCharacter* a_this, TESFaction* a_faction)` |
+| arrest on sight | 39748 | `bool(Actor* a_guard, Actor* a_target)`; false unless `a_target` is the player |
+| attack on sight | 37566 | `bool(Actor* a_this)` |
+| faction hostile now | 37429 | `bool(Actor* a_this)` |
+| set enemy | 24505 | `void(TESFaction* a_this, bool a_enemy)` |
+| `SetPlayerIsResistingArrestFromMyFaction` | 37430 | `void(Actor* a_this, bool a_resisting, TESFaction* a_faction)`; `a_this` isn't used |
+| `StartAlarm` | 37554 | `void(Actor* a_actor, Crime* a_crime, std::int32_t, bool, TESObjectREFR*)`; the one caller that keeps a result (39359) drops it |
+| `ConfrontAlarmTarget` | 40076 | `void(AIProcess* a_this, Actor* a_actor)`, `a_actor` the alarmed actor, whose process `a_this` is; its target is `a_this->target` |
+| `DebugNotification` **[C]** | 52933 | `void(const char* a_text, const char* a_sound, bool a_cancelIfQueued)` |
+| `NativeFunctionBase::Call` **[C]** | 104651 | `CallResult(NativeFunctionBase* a_this, const BSTSmartPointer<Stack>& a_stack, ErrorLogger*, Internal::VirtualMachine*, bool)` |
+
+- **Crime gold:** no code calls 40638 or 40653 directly; they are reached through the player's vtable, as 40639 reaches 40638.
+- **Enemy flags:** the engine's code makes a faction an enemy, or not, only through 24505: the alarms 37425 and 37426, the report 37679, 40076, the
+  yield 37681, the jail's functions, and the destructor of a crime (42503), which clears the flag when no other crime of the faction is left. 24504
+  reads the flag and expires it.
+- **Resisting:** 37430 is called by the Papyrus function, console and condition functions, a `BSTaskPool` task (36991) and the engine's yield to guards
+  (40590), which calls it and 37681 only while 37429 is true.
+- **HUD lines:** 37679 and 41363 each call 52933 once, for their bounty lines; many others call it.
+- **Guards:** 37917 marks an actor as a guard (`Actor::IsGuard`) when it is in the guard faction, a default object, and has a crime faction. 37554 and
+  39695 read the mark.
+- **Papyrus:** 104651 runs every native function the virtual machine calls. The stack's top frame is the native function's, and the frame before it is
+  its caller's, if a script called it.

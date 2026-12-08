@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/JsonUtil.h"
 
+#include <charconv>
+
 namespace cnp::json
 {
 	std::optional<Json> Parse(std::string_view a_text, std::string& a_error)
@@ -83,7 +85,16 @@ namespace cnp::json
 		}
 		const Json* current = &a_root;
 		for (const auto& token : *tokens) {
-			current = FindKey(*current, token);
+			if (current->is_array()) {
+				std::size_t index = 0;
+				const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), index);
+				if (error != std::errc() || end != token.data() + token.size() || index >= current->size()) {
+					return nullptr;
+				}
+				current = &(*current)[index];
+			} else {
+				current = FindKey(*current, token);
+			}
 			if (!current) {
 				return nullptr;
 			}

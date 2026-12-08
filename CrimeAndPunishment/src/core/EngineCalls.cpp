@@ -26,9 +26,4 @@ namespace cnp
 		FinishRunningPunishment(jail->id, false);
 		ReportNow({ .crime = "skyrim:jail_escape", .jurisdiction = jurisdiction });
 	}
-
-	bool Core::MayArrestOnSight(FormID)
-	{
-		return false;
-	}
 }

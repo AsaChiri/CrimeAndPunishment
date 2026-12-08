@@ -6,6 +6,8 @@
 #include <catch2/reporters/catch_reporter_event_listener.hpp>
 #include <catch2/reporters/catch_reporter_registrars.hpp>
 
+#include <algorithm>
+#include <cctype>
 #include <map>
 
 using namespace GameTest;
@@ -117,6 +119,18 @@ namespace cnp_game_tests
 
 	std::size_t ModEventCount(std::string_view a_name) { return modEvents.Count(a_name); }
 
+	std::vector<std::uint32_t> Charges(RE::FormID a_jurisdiction, const char* a_name)
+	{
+		struct Ids final : CnP::API::IIdSink
+		{
+			void Add(CnP::API::ID a_id) noexcept override { ids.push_back(a_id); }
+			std::vector<std::uint32_t> ids;
+		};
+		Ids sink;
+		Api().GetCharges(a_jurisdiction, a_name, sink);
+		return sink.ids;
+	}
+
 	void ImportLaw(const std::string& a_file)
 	{
 		INFO("the law " << a_file);
@@ -128,6 +142,61 @@ namespace cnp_game_tests
 		CHECK(lawImported);
 		const bool lawChangedEventFollows = WaitFor([mark] { return !EventsSince(mark, CnP::API::EventType::kLawChanged).empty(); }, 5s);
 		CHECK(lawChangedEventFollows);
+	}
+
+	void SetLaw(const char* a_path, const char* a_json)
+	{
+		auto* cnp = &Api();
+		const auto errors = std::make_shared<ErrorText>();
+		const bool set = OnMain([cnp, errors, a_path, a_json] { return cnp->SetLaw(a_path, a_json, errors.get()); });
+		INFO(std::format("{} = {}: {}", a_path, a_json, errors->text));
+		REQUIRE(set);
+	}
+
+	std::uint32_t Report(const char* a_crime, RE::FormID a_jurisdiction, RE::FormID a_victim)
+	{
+		INFO(std::format("{} reported to {:X}", a_crime, a_jurisdiction));
+		auto* cnp = &Api();
+		const auto mark = EventMark();
+		const auto incident = OnMain([=] { return cnp->Report({ .crime = a_crime, .victim = a_victim, .jurisdiction = a_jurisdiction }); });
+		REQUIRE(incident != 0);
+		const bool recorded = WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kIncidentRecorded, a_crime).empty(); }, 10s);
+		CHECK(recorded);
+		return incident;
+	}
+
+	void Pardon(RE::FormID a_jurisdiction)
+	{
+		auto* cnp = &Api();
+		OnMain([cnp, a_jurisdiction] {
+			cnp->Pardon(a_jurisdiction, "");
+			cnp->ClearPunishmentsDue(a_jurisdiction, "");
+			return true;
+		});
+	}
+
+	std::size_t CountInLog(std::string_view a_text)
+	{
+		const auto lower = [](std::string a_from) {
+			std::ranges::transform(a_from, a_from.begin(), [](unsigned char a_char) { return static_cast<char>(std::tolower(a_char)); });
+			return a_from;
+		};
+		const auto log = lower(ReadLog(kCnPLog));
+		const auto text = lower(std::string(a_text));
+		std::size_t count = 0;
+		for (auto at = log.find(text); at != std::string::npos; at = log.find(text, at + text.size())) {
+			++count;
+		}
+		return count;
+	}
+
+	void CheckHooksSee(std::initializer_list<const char*> a_hooks)
+	{
+		const auto log = ReadLog(kCnPLog);
+		for (const auto* hook : a_hooks) {
+			INFO(hook);
+			CHECK(log.contains(std::format("hook {} (", hook)));
+		}
 	}
 }
 

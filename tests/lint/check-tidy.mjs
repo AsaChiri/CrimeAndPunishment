@@ -9,7 +9,7 @@ const [clangTidy, buildDir, sourceDir] = process.argv.slice(2);
 
 const files = JSON.parse(readFileSync(path.join(buildDir, "compile_commands.json"), "utf8"))
 	.map((command) => path.resolve(command.directory, command.file))
-	.filter((file) => /^(CrimeAndPunishment\/src\/core|tests\/unit)\/[^/]+\.cpp$/.test(path.relative(sourceDir, file).replaceAll("\\", "/")));
+	.filter((file) => /^(CrimeAndPunishment\/src\/(core|ui)|tests\/unit)\/[^/]+\.cpp$/.test(path.relative(sourceDir, file).replaceAll("\\", "/")));
 
 const run = promisify(execFile);
 let failed = files.length === 0;

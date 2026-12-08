@@ -13,3 +13,12 @@
 [submodule "extern/GameTest"]
 	path = extern/GameTest
 	url = ../GameTest
+[submodule "extern/SKSEMenuFramework"]
+	path = extern/SKSEMenuFramework
+	url = https://github.com/QTR-Modding/SKSE-Menu-Framework-3-API.git
+[submodule "extern/cimgui"]
+	path = extern/cimgui
+	url = https://github.com/cimgui/cimgui.git
+[submodule "extern/imgui_test_engine"]
+	path = extern/imgui_test_engine
+	url = https://github.com/ocornut/imgui_test_engine.git

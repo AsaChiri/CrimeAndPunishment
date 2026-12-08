@@ -45,6 +45,13 @@ namespace cnp
 			return false;
 		}
 
+		void AddAll(const std::vector<std::string>& a_texts, CnP::API::IStringSink& a_sink)
+		{
+			for (const auto& text : a_texts) {
+				a_sink.Add(text.c_str());
+			}
+		}
+
 		const char* Copy(const std::string& a_text, CnP::API::IScratch& a_scratch) noexcept
 		{
 			char* buffer = a_scratch.Allocate(a_text.size() + 1);
@@ -175,11 +182,7 @@ namespace cnp
 
 	void Api::ListLaw(const char* a_path, CnP::API::IStringSink& a_names) const noexcept
 	{
-		Guarded([&] {
-			for (const auto& name : _core.ListLaw(Text(a_path))) {
-				a_names.Add(name.c_str());
-			}
-		});
+		Guarded([&] { AddAll(_core.ListLaw(Text(a_path)), a_names); });
 	}
 
 	bool Api::SetLaw(const char* a_path, const char* a_json, CnP::API::IErrorSink* a_errors) noexcept
@@ -209,9 +212,189 @@ namespace cnp
 
 	void Api::ListDefinitions(const char* a_path, CnP::API::IStringSink& a_names) const noexcept
 	{
+		Guarded([&] { AddAll(_core.ListDefinitions(Text(a_path)), a_names); });
+	}
+
+	void Api::GetIncidents(CnP::API::FormID a_jurisdiction, const char* a_name, CnP::API::IIdSink& a_ids) const noexcept
+	{
 		Guarded([&] {
-			for (const auto& name : _core.ListDefinitions(Text(a_path))) {
-				a_names.Add(name.c_str());
+			if (!_core.Stopped()) {
+				std::ranges::for_each(_core.GetIncidents(a_jurisdiction, Text(a_name)), [&](CnP::API::ID a_id) { a_ids.Add(a_id); });
+			}
+		});
+	}
+
+	void Api::GetCharges(CnP::API::FormID a_jurisdiction, const char* a_name, CnP::API::IIdSink& a_ids) const noexcept
+	{
+		Guarded([&] {
+			if (!_core.Stopped()) {
+				std::ranges::for_each(_core.GetCharges(a_jurisdiction, Text(a_name)), [&](CnP::API::ID a_id) { a_ids.Add(a_id); });
+			}
+		});
+	}
+
+	bool Api::IsEnforcerWanted(CnP::API::FormID a_npc) const noexcept
+	{
+		return Guarded(false, [&] { return _core.IsEnforcerWanted(a_npc); });
+	}
+
+	const char* Api::RequestEncounter(CnP::API::FormID a_npc, CnP::API::IScratch& a_scratch) noexcept
+	{
+		return Guarded("", [&] { return Copy(_core.RequestEncounter(a_npc), a_scratch); });
+	}
+
+	const char* Api::GetRunningEncounter(CnP::API::IScratch& a_scratch) const noexcept
+	{
+		return Guarded("", [&] { return Copy(_core.GetRunningEncounter(), a_scratch); });
+	}
+
+	CnP::API::FormID Api::GetEnforcer(const char* a_encounter) const noexcept
+	{
+		return Guarded(CnP::API::FormID{ 0 }, [&] { return _core.GetEnforcer(Text(a_encounter)); });
+	}
+
+	void Api::GetResponses(const char* a_encounter, CnP::API::IStringSink& a_responses) const noexcept
+	{
+		Guarded([&] { AddAll(_core.GetResponses(Text(a_encounter)), a_responses); });
+	}
+
+	bool Api::ChooseResponse(const char* a_encounter, const char* a_response) noexcept
+	{
+		return Guarded(false, [&] { return _core.ChooseResponse(Text(a_encounter), Text(a_response)); });
+	}
+
+	void Api::CancelEncounter(const char* a_encounter) noexcept
+	{
+		Guarded([&] { _core.CancelEncounter(Text(a_encounter)); });
+	}
+
+	const char* Api::GetCustody(CnP::API::IScratch& a_scratch) const noexcept
+	{
+		return Guarded("", [&] { return Copy(_core.GetCustody(), a_scratch); });
+	}
+
+	void Api::EndCustody(const char* a_presenter) noexcept
+	{
+		Guarded([&] { _core.EndCustody(Text(a_presenter)); });
+	}
+
+	void Api::GetModifiers(CnP::API::IStringSink& a_modifiers) const noexcept
+	{
+		Guarded([&] { AddAll(_core.GetModifiers(), a_modifiers); });
+	}
+
+	CnP::API::ID Api::GetSentence(const char* const* a_modifiers, std::uint32_t a_count) noexcept
+	{
+		return Guarded(CnP::API::ID{ 0 }, [&] {
+			std::vector<Id> modifiers;
+			for (std::uint32_t i = 0; a_modifiers && i < a_count; ++i) {
+				modifiers.emplace_back(Text(a_modifiers[i]));
+			}
+			return _core.GetSentence(modifiers);
+		});
+	}
+
+	void Api::GetPunishments(CnP::API::ID a_sentence, CnP::API::IStringSink& a_punishments) const noexcept
+	{
+		Guarded([&] { AddAll(_core.GetPunishments(a_sentence), a_punishments); });
+	}
+
+	double Api::GetSentenceValue(CnP::API::ID a_sentence, const char* a_punishment, const char* a_param) const noexcept
+	{
+		return Guarded(0.0, [&] { return _core.GetSentenceValue(a_sentence, Text(a_punishment), Text(a_param)); });
+	}
+
+	bool Api::MeetsRequirement(CnP::API::ID a_sentence, const char* a_punishment) const noexcept
+	{
+		return Guarded(false, [&] { return _core.MeetsRequirement(a_sentence, Text(a_punishment)); });
+	}
+
+	void Api::GetConversions(CnP::API::ID a_sentence, const char* a_punishment, CnP::API::IStringSink& a_conversions) const noexcept
+	{
+		Guarded([&] { AddAll(_core.GetConversions(a_sentence, Text(a_punishment)), a_conversions); });
+	}
+
+	CnP::API::ID Api::Convert(CnP::API::ID a_sentence, const char* a_punishment, const char* a_conversion, double a_amount) noexcept
+	{
+		return Guarded(CnP::API::ID{ 0 }, [&] { return _core.Convert(a_sentence, Text(a_punishment), Text(a_conversion), a_amount); });
+	}
+
+	std::uint32_t Api::GetSentenceCharges(CnP::API::ID a_sentence) const noexcept
+	{
+		return Guarded(std::uint32_t{ 0 }, [&] { return static_cast<std::uint32_t>(_core.GetSentenceCharges(a_sentence)); });
+	}
+
+	const char* Api::GetChargeCrime(CnP::API::ID a_sentence, std::uint32_t a_charge, CnP::API::IScratch& a_scratch) const noexcept
+	{
+		return Guarded("", [&] { return Copy(_core.GetChargeCrime(a_sentence, a_charge), a_scratch); });
+	}
+
+	const char* Api::GetChargeStatute(CnP::API::ID a_sentence, std::uint32_t a_charge, CnP::API::IScratch& a_scratch) const noexcept
+	{
+		return Guarded("", [&] { return Copy(_core.GetChargeStatute(a_sentence, a_charge), a_scratch); });
+	}
+
+	double Api::GetChargeValue(CnP::API::ID a_sentence, std::uint32_t a_charge, const char* a_punishment, const char* a_param) const noexcept
+	{
+		return Guarded(0.0, [&] { return _core.GetChargeValue(a_sentence, a_charge, Text(a_punishment), Text(a_param)); });
+	}
+
+	bool Api::AcceptSentence(CnP::API::ID a_sentence) noexcept
+	{
+		return Guarded(false, [&] { return _core.AcceptSentence(a_sentence); });
+	}
+
+	CnP::API::FormID Api::GetJurisdiction(const char* a_of) const noexcept
+	{
+		return Guarded(CnP::API::FormID{ 0 }, [&] { return _core.GetJurisdiction(Text(a_of)); });
+	}
+
+	double Api::GetParamFloat(const char* a_of, const char* a_param) const noexcept
+	{
+		return Guarded(0.0, [&] { return _core.GetParamFloat(Text(a_of), Text(a_param)); });
+	}
+
+	const char* Api::GetParamString(const char* a_of, const char* a_param, CnP::API::IScratch& a_scratch) const noexcept
+	{
+		return Guarded("", [&] { return Copy(_core.GetParamString(Text(a_of), Text(a_param)), a_scratch); });
+	}
+
+	CnP::API::FormID Api::GetParamForm(const char* a_of, const char* a_param) const noexcept
+	{
+		return Guarded(CnP::API::FormID{ 0 }, [&] { return _core.GetParamForm(Text(a_of), Text(a_param)); });
+	}
+
+	void Api::PunishmentDone(const char* a_punishment, bool a_success) noexcept
+	{
+		Guarded([&] { _core.PunishmentDone(Text(a_punishment), a_success); });
+	}
+
+	void Api::ListLawFiles(CnP::API::IStringSink& a_files) const noexcept
+	{
+		Guarded([&] {
+			std::error_code error;
+			if (_laws.empty() || !std::filesystem::is_directory(_laws, error)) {
+				return;
+			}
+			std::vector<std::string> files;
+			for (const auto& entry : std::filesystem::directory_iterator(_laws, error)) {
+				if (entry.is_regular_file(error) && IEquals(entry.path().extension().string(), ".json")) {
+					const auto stem = entry.path().stem().u8string();
+					files.emplace_back(stem.begin(), stem.end());
+				}
+			}
+			std::ranges::sort(files, [](const auto& a_left, const auto& a_right) { return Lower(a_left) < Lower(a_right); });
+			for (const auto& file : files) {
+				a_files.Add(file.c_str());
+			}
+		});
+	}
+
+	void Api::ListErrors(CnP::API::IStringSink& a_errors) const noexcept
+	{
+		Guarded([&] {
+			for (const auto& error : _core.Errors()) {
+				a_errors.Add(Describe({ error }).c_str());
 			}
 		});
 	}

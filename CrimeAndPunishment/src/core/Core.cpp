@@ -68,7 +68,7 @@ namespace cnp
 	void Core::Reset()
 	{
 		_lawSource = Json::object();
-		_law.reset();
+		InForce(nullptr);
 		++_lawVersion;
 		_stopped = false;
 		_errors.clear();
@@ -91,6 +91,8 @@ namespace cnp
 		Invalidate();
 		const std::lock_guard lock(_goldLock);
 		_gold.clear();
+		_reported.clear();
+		_recorded.clear();
 	}
 
 	void Core::Stop(Problems a_errors)
@@ -121,7 +123,7 @@ namespace cnp
 			Stop(std::move(errors));
 			return;
 		}
-		_law = CompileLaw(_lawSource, _definitions, _game, errors);
+		InForce(CompileLaw(_lawSource, _definitions, _game, errors));
 	}
 
 	void Core::Update()
@@ -208,7 +210,7 @@ namespace cnp
 			return LogRefused(a_path, Describe(errors));
 		}
 		_lawSource = std::move(a_candidate);
-		_law = std::move(compiled);
+		InForce(std::move(compiled));
 		++_lawVersion;
 		Invalidate();
 		Send(EventType::kLawChanged, 0, std::string(a_path));
@@ -345,7 +347,26 @@ namespace cnp
 
 	std::uint32_t Core::ReserveReport(std::string_view a_crime)
 	{
-		return _stopped || !_definitions.Crime(Lower(a_crime)) ? 0 : NextId();
+		return _stopped || !Registered(a_crime) ? 0 : NextId();
+	}
+
+	bool Core::Registered(std::string_view a_crime) const
+	{
+		const auto registered = _registered.load();
+		return registered && registered->contains(Lower(a_crime));
+	}
+
+	void Core::InForce(std::shared_ptr<const CompiledLaw> a_law)
+	{
+		_law = std::move(a_law);
+		_lawForReports.store(_law);
+		auto registered = std::make_shared<std::set<Id>>();
+		for (const auto& id : _definitions.Crimes() | std::views::keys) {
+			if (!_law || !_law->crimes.contains(id) || !_law->crimes.at(id).off) {
+				registered->insert(id);
+			}
+		}
+		_registered.store(std::move(registered));
 	}
 
 	void Core::QueueReport(std::uint32_t a_id, Report a_report)
@@ -353,8 +374,21 @@ namespace cnp
 		if (_stopped || a_id == 0) {
 			return;
 		}
+		// Counted before it is queued, so that the main thread records nothing the count hasn't seen.
+		const bool counted = CountReport(a_report.jurisdiction);
 		const std::lock_guard lock(_queueLock);
-		_queue.push_back({ .id = a_id, .report = std::move(a_report) });
+		_queue.push_back({ .id = a_id, .report = std::move(a_report), .counted = counted });
+	}
+
+	bool Core::CountReport(FormID a_jurisdiction)
+	{
+		const auto law = _lawForReports.load();
+		if (!law || !law->ForFaction(a_jurisdiction)) {
+			return false;
+		}
+		const std::lock_guard lock(_goldLock);
+		++_reported[a_jurisdiction];
+		return true;
 	}
 
 	void Core::PardonIncident(std::uint32_t a_incident)
@@ -368,7 +402,7 @@ namespace cnp
 
 	std::uint32_t Core::ReportNow(const Report& a_report)
 	{
-		if (_stopped || !_definitions.Crime(Lower(a_report.crime))) {
+		if (_stopped || !Registered(a_report.crime)) {
 			return 0;
 		}
 		const auto id = NextId();
@@ -387,6 +421,9 @@ namespace cnp
 		for (auto& item : queue) {
 			if (item.report) {
 				Record(*item.report, item.id);
+				if (item.counted) {
+					_recorded.push_back(item.report->jurisdiction);
+				}
 			} else {
 				PardonNow(item.id);
 			}
@@ -931,13 +968,23 @@ namespace cnp
 		}
 		const std::lock_guard lock(_goldLock);
 		_gold.swap(gold);
+		for (const auto faction : _recorded) {
+			if (const auto it = _reported.find(faction); it != _reported.end() && --it->second == 0) {
+				_reported.erase(it);
+			}
+		}
+		_recorded.clear();
 	}
 
 	CrimeGoldAnswer Core::GetCrimeGold(FormID a_faction) const
 	{
 		const std::lock_guard lock(_goldLock);
 		const auto it = _gold.find(a_faction);
-		return it == _gold.end() ? CrimeGoldAnswer{} : it->second;
+		auto answer = it == _gold.end() ? CrimeGoldAnswer{} : it->second;
+		if (answer.Total() == 0.0 && _reported.contains(a_faction)) {
+			answer.nonviolent = 1.0;
+		}
+		return answer;
 	}
 
 	// ---- IExprHost ----

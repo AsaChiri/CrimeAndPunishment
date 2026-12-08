@@ -20,14 +20,17 @@ The parts are described in [01 §1](01-concepts.md#1-what-cnp-is).
 | `CrimeAndPunishment.dll` | core, engine takeover, built-in definitions and handlers ([04 §3.4](04-definitions-and-the-law.md#34-the-engines-definitions)), menu, exported API |
 | `CrimeAndPunishment.esm` (ESL-flagged) | Story Manager keywords |
 | `Scripts/CnP.pex`, with its source `Source/Scripts/CnP.psc` | Papyrus API |
+| `SKSE/CustomConsole/CrimeAndPunishment.yaml` | the console command `cnp`, which ConsoleUtil Extended runs (§11) |
 | SDK | C++ header; JSON Schemas for definitions and the law; a guide for each task in [05 §1](05-extension-api.md#1-which-surface-to-use), a player's guide to setting the law in CnP's menu, and a reference for the API, the data formats and the expression functions |
 
-| Mods on top | |
+| The CnP Starter Pack, in CnP's download | three parts that reproduce the original game ([03 §5](03-engine-integration.md#5-the-original-game)), each developed as a separate mod that uses only CnP's public API. The law decides which of their content is used |
 | --- | --- |
-| The CnP Starter Pack | three separate mods that reproduce the original game ([03 §5](03-engine-integration.md#5-the-original-game)). CnP's Nexus page lists them as requirements, each of which another mod can replace; a player who doesn't replace one installs it |
-| — CnP Starter Pack - Vanilla Reports | an SKSE plugin and definitions: the engine's crimes, reported as the original game does ([03 §5.3](03-engine-integration.md#53-vanilla-reports)) |
-| — CnP Starter Pack - Vanilla Guard Scenes | a plugin, scripts and definitions, without a DLL: the guards' arrest conversation as an encounter and as a presenter, their attack as an encounter, and its versions of the original game's scripts that need CnP ([03 §5.2](03-engine-integration.md#52-vanilla-guard-scenes)) |
-| — CnP Starter Pack - Vanilla Law | the law file *Vanilla*: the original game's values and options ([03 §5.1](03-engine-integration.md#51-the-vanilla-law-file)) |
+| CnP Starter Pack - Vanilla Reports | an SKSE plugin, definitions, and versions of the original game's scripts: the engine's crimes, and those the original game's scripts add a bounty for, reported as the original game does ([03 §5.3](03-engine-integration.md#53-vanilla-reports)) |
+| CnP Starter Pack - Vanilla Guard Scenes | a plugin, scripts and definitions, without a DLL: the guards' arrest conversation as an encounter and as a presenter, their attack as an encounter, a Reach guard for Cidhna Mine's frame, and its version of `WIDeadBody01`'s script ([03 §5.2](03-engine-integration.md#52-vanilla-guard-scenes)) |
+| CnP Starter Pack - Vanilla Law | the law file *Vanilla*: the original game's values and options ([03 §5.1](03-engine-integration.md#51-the-vanilla-law-file)) |
+
+| Separate mods | |
+| --- | --- |
 | Example law files | separate mods, each a law file that reproduces another mod when merged into Vanilla: `example-fines`, `example-forgetting` ([07 §2](07-compatibility.md#2-replaced-by-law-files)) |
 | Example mods | separate mods, one per extension point ([05 §6](05-extension-api.md#6-example-mods)) |
 
@@ -48,7 +51,11 @@ flowchart TB
 - **Bridge** is the only code of CnP that touches the engine. Its hooks take over what the engine does with a crime and answer its questions, and its built-in
   handlers carry out the fine, confiscation and jail ([03 §3](03-engine-integration.md#3-takeover)). The engine's crimes reach the core as reports from a
   reporter, such as Vanilla Reports.
-- **CnP's menu** reads and changes the law through the public API, as mods do.
+- **CnP's menu** reads the law, the definitions, the running encounter, custody and what the jurisdictions know of, and changes the law, through the
+  public API, as mods do. What it shows and what it sends is kept apart from drawing, without the game, so it can be unit tested; its pages are drawn
+  with SKSE Menu Framework's ImGui, also without the game, so the menu tests draw them off the game and use them as a player does. The console command
+  is a file of ConsoleUtil Extended's that names functions of the Papyrus API (§11); the menu's Debug page reads the same file and calls the same
+  functions in C++.
 
 ## 4. Extension points
 
@@ -59,16 +66,17 @@ flowchart TB
 | Encounters | define | the quest with the enforcer alias | |
 | Punishments | define | handler | |
 | Presenters | define | the quest, with an enforcer alias if it uses the enforcer | |
+| The calls of encounters, presenters and punishments: responses, sentencing, params, done | | ✔ | ✔ |
 | Expression functions | | | register |
-| Charges and open incidents | | read | |
+| Charges, open incidents, the running encounter and custody | | read | read |
 | Pardons, clearing punishments due | | ✔ | ✔ |
 | Submitting to an NPC, such as on defeat | | ✔ | ✔ |
 | The law | law files | read, change, import, export | read, change, import, export |
 | Events | | SKSE mod events; Story Manager events for quests | listener |
 
 - **A handler is a running quest** that a definition names, and CnP sends events to its scripts; or one of CnP's built-in handlers, such as `cnp:fine`.
-- **C++ covers what needs no quest:** detecting and reporting, expression functions, listening, pardons, clearing punishments due, submitting, and reading
-  and changing the law. A mod's handlers are quests, so their calls are Papyrus.
+- **The C++ API has each call of the Papyrus API,** whose functions call it, and what only C++ has: expression functions, listeners, the law files
+  and why CnP stopped at load. A mod's handlers are quests; their calls come from the quest's scripts or from the mod's C++.
 - **Papyrus is asynchronous,** so it takes part where waiting is natural. What needs an instant answer is C++ or data.
 - **Enforcement rules pair NPCs and encounters:** one mod can bring NPCs and another an encounter.
 
@@ -76,7 +84,7 @@ flowchart TB
 
 | Part | Role |
 | --- | --- |
-| **Definitions** | Has the engine's fine, confiscation and jail and the escape from its jail built in, and reads the mods' definition files when the game starts. Finds the handler each definition names, and checks every file ([04 §3](04-definitions-and-the-law.md#3-definitions)). |
+| **Definitions** | Has the engine's fine, confiscation and jail and the escape from the engine's jail built in, and reads the mods' definition files when the game starts. Finds the handler each definition names, and checks every file ([04 §3](04-definitions-and-the-law.md#3-definitions)). |
 | **The law** | Keeps the save's law. Checks and compiles each change before it takes effect, and publishes an immutable snapshot of the law in force ([04 §5](04-definitions-and-the-law.md#5-changing-the-law)). |
 | **Expressions** | Compiles expressions and finds the C++ functions they call. |
 | **State** | Incidents, and which jurisdictions know of them since which day, the criminal record, the running encounter, custody, the response log, punishments due. |
@@ -96,7 +104,7 @@ inputs that send no signal, such as conditions, global variables and C++ functio
 | Phase | What happens |
 | --- | --- |
 | Plugin load | hooks, Papyrus natives, co-save callbacks, API export |
-| `kPostLoad` and later | C++ mods fetch the API and register functions and listeners |
+| `kPostLoad` and later | C++ mods fetch the API and register functions and listeners; CnP adds its menu's pages |
 | `kDataLoaded` | definition files read and checked, forms resolved |
 | New game or load | the law restored, or empty in a new game, and compiled; state restored, and what it has running checked ([04 §5.2](04-definitions-and-the-law.md#52-everything-it-names-resolves)); charges calculated; enforcement worked out |
 
@@ -107,7 +115,8 @@ its data as it was loaded. The player fixes the cause, such as a missing or chan
 ## 7. Threading
 
 - The engine and mods call from several threads, including AI and Papyrus threads.
-- **Reports are queued,** with `PardonIncident`, and handled on the main thread. A report's ID is returned at once.
+- **Reports are queued,** with `PardonIncident`, and handled on the main thread. A report's ID is returned at once, and its jurisdiction reads as wanted
+  at once, as the engine's bounty does when the engine reports a crime, until the main thread has worked out its charges.
 - **The engine's questions** are answered at once from a small locked summary that the main thread keeps current.
 - **The law changes on the main thread.**
 - Papyrus calls that need a result are latent: the script waits for the main thread.
@@ -118,8 +127,8 @@ its data as it was loaded. The player fixes the cause, such as a missing or chan
 - **Saved:** the law; incidents and which jurisdictions know of them since which day; the criminal record; custody; the running encounter; the response log;
   punishments due.
 - **Read again or worked out after a load:** definitions, from their files; the compiled law; charges; the enforcement rules that apply.
-- Forms are stored as plugin name plus local ID, and forms created in play (`0xFF`) as their ID. A form the game can't find, such as the victim of an old
-  incident, is read as none.
+- Forms are stored as plugin name plus local ID, and forms created in play (`0xFF`) as their ID. A form the game can't find or has deleted, such as the
+  victim of an old incident, is read as none.
 - Handlers' Papyrus scripts keep their state in the game's save and continue from it after a load.
 
 ## 9. Files
@@ -132,22 +141,48 @@ Data/SKSE/Plugins/CrimeAndPunishment/
 
 ## 10. Menu
 
-CnP's pages in SKSE Menu Framework.
+CnP's pages in SKSE Menu Framework, in the order the player sets things up: what mods installed, then the law, then what CnP knows. They change the law
+on the main thread, and read it again when it changes, also when a mod changes it, and read what the Status page shows again whenever CnP sends an
+event. A change that fails its checks shows the error and changes nothing. When CnP stops at load, the pages show the errors, and the law can't be changed.
 
-- **The law:** every section, each part editable. Choices come from the installed definitions; a response is shown with its label and description. The page also shows definitions the law doesn't use yet, such as a
-  new crime without a statute or a response the law doesn't list. A change that fails its checks shows the error and changes nothing. When CnP stops at
-  load, the menu shows the errors, and the law can't be changed.
-- **Import and export** of law files, replacing the law or merging a file into it. While the law is empty, the menu opens here.
-- **State:** incidents, charges, the enforcement rules that apply, the running encounter, punishments due. Incidents can be pardoned and punishments due cleared here.
-- **CnP's own settings,** such as logging.
-
-Without the framework, the law can be imported, exported and changed in the console.
+- **Installed:** what mods define, a tab each for crimes, encounters, presenters and punishments, in the order a crime goes through them. Each shows its
+  title, the params it takes, and the entries of the law that name it:
+  - a crime: whether it is registered, and the statutes that charge it, with a new statute for one that none charges;
+  - an encounter: the enforcement rules that start it, and its responses, each with whether it can be used;
+  - a presenter: the jurisdictions that use it, which set its params;
+  - a punishment: the statutes, conversions and modifiers that give it.
+- **Law:** a tab for each part of the law other than crimes, each after what it names: statutes, codes, enforcement, encounters (when each response can be
+  used, and its params), jurisdictions, modifiers, punishments (their order, how their params merge, and their conversions). An entry shows its parts that
+  are set, as the law's schema has them, and adds any other. What names a definition or an entry of the law is chosen from those installed or in the law,
+  and a new entry that names one, such as a statute's punishment, starts from choosing it, which also names the entry. Other new entries are named by the
+  player, and start from what the schema requires. A new entry that fails its checks stays in the menu as a draft, which shows why, until the player
+  completes it. Removing an entry asks first. While the law is empty, this page shows import and export.
+- **Import and export** of law files, replacing the law or merging a file into it.
+- **Status,** read only: the running encounter and the presenter of the player's custody, as `GetRunningEncounter` and `GetCustody` give them; and each
+  jurisdiction of the law that knows of open incidents, by its crime faction's name in the game, with each incident's crime and the statutes it is
+  charged by, as `GetIncidents` and `GetCharges` give them for each crime and statute.
+- **Debug:** the console command's commands (§11), read from its file, to test with. A jurisdiction is chosen among the law's; a crime, tag, statute or
+  punishment among those installed and in the law; an incident among the open ones; and a reference is typed as a form, or left empty for the
+  console's selected reference. The page shows what each call returns.
 
 ## 11. Diagnostics
 
-- A log with a validation report per definition file, and per change of the law that fails. It lists each script call to the engine's crime functions
-  that CnP ignored ([03 §3.4](03-engine-integration.md#34-calls-from-scripts)), so that a mod that needs a patch can be found.
-- `cnp law <path>` prints a part of the law. `cnp why <incident>` prints the statute, values and merges behind a charge.
-- Console commands to report crimes, pardon incidents (one, or those of a crime), clear punishments due, request encounters, submit to an NPC, ask for sentences, and change, import and export the law.
+- A log with a validation report per definition file, and per change of the law that fails. It lists each call to the engine's crime functions
+  that CnP ignored, with the script or plugin that made it ([03 §3.4](03-engine-integration.md#34-calls-from-scripts)), so that a mod that needs a patch can be found.
+- **The console command** `cnp` (`CrimeAndPunishment`), with ConsoleUtil Extended installed: its file
+  ([CrimeAndPunishment.yaml](../../CrimeAndPunishment/SKSE/CustomConsole/CrimeAndPunishment.yaml)) names a function of the Papyrus API for each command,
+  and the console prints what the function returns. It shows what a jurisdiction knows of and charges, and reports, pardons, clears
+  punishments due and submits, to test with; the law is changed in the menu, whose Debug page offers the same commands. A `<jurisdiction>` is its
+  crime faction, as a form ID such as `0x267ea` or `0x267ea|skyrim.esm`, and a `<name>` is a crime, tag or statute. `cnp` alone lists the commands.
+
+  | Command | Calls |
+  | --- | --- |
+  | `cnp incidents <jurisdiction> [<name>]`, `cnp charges <jurisdiction> [<name>]` | `GetIncidents`, `GetCharges` |
+  | `cnp report <crime> [-v <victim>] [-j <jurisdiction>]` | `Report`, against the selected reference or the victim given |
+  | `cnp pardon <jurisdiction> [<name>]`, `cnp pardonincident <incident>` | `Pardon`, `PardonIncident` |
+  | `cnp clearpunishments <jurisdiction> [<punishment>]` | `ClearPunishmentsDue` |
+  | `cnp submit` | `SubmitTo` the selected NPC |
+
 - **Shadow mode:** the engine's crime functions run as in the original game, while CnP records incidents and works out their charges. It answers no
-  engine question and begins nothing.
+  engine question and begins nothing. It is on when `bShadowMode` in `[Diagnostics]` of `SKSE/Plugins/CrimeAndPunishment.ini` is `true` as the game
+  starts, and off otherwise.

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bridge/Hooks.h"
 
+#include "core/Core.h"
+
 #include <Windows.h>
+#include <intrin.h>
 
 #include <detours/detours.h>
 
@@ -9,66 +12,405 @@ namespace cnp::bridge
 {
 	namespace
 	{
-		thread_local std::uint32_t crimeCodeDepth = 0;
+		Core* core = nullptr;
 
-		struct CrimeCodeMark
+		// ---- What the calls on a thread come from ----
+
+		enum class Marker : std::size_t
 		{
-			CrimeCodeMark() { ++crimeCodeDepth; }
-			~CrimeCodeMark() { --crimeCodeDepth; }
-			CrimeCodeMark(const CrimeCodeMark&) = delete;
-			CrimeCodeMark& operator=(const CrimeCodeMark&) = delete;
+			kCrimeCode,    // the engine's crime code: the crime gold writes it makes are ignored without a log line
+			kConfronting,  // an alarmed actor reaching the player: crime gold reads 0
+			kBountyLine,   // the report and the withdrawal: their HUD line isn't shown
+			kOwn,          // CnP's own calls
+			kCount
 		};
 
-		// Its first call is logged, to show that the hook sees calls.
-		template <std::uint64_t ID, class R, class... Args>
-		struct CrimeCodeHook
+		thread_local std::array<std::uint32_t, std::to_underlying(Marker::kCount)> marked{};
+
+		bool Marked(Marker a_marker) { return marked[std::to_underlying(a_marker)] > 0; }
+
+		template <Marker... Markers>
+		struct Marking
 		{
+			Marking() { (++marked[std::to_underlying(Markers)], ...); }
+			~Marking() { (--marked[std::to_underlying(Markers)], ...); }
+			Marking(const Marking&) = delete;
+			Marking& operator=(const Marking&) = delete;
+		};
+
+		// Out of shadow mode (02 §11), CnP takes the functions over, except for its own calls.
+		bool TakenOver() { return !core->Shadow() && !Marked(Marker::kOwn); }
+
+		// The native function that the Papyrus virtual machine is calling on this thread.
+		struct NativeCallOnThread
+		{
+			const RE::BSScript::NF_util::NativeFunctionBase* function = nullptr;
+			const RE::BSScript::Stack* stack = nullptr;
+		};
+		thread_local NativeCallOnThread nativeCall;
+
+		// ---- CnP's log of the calls it ignores (02 §11) ----
+
+		std::string FactionText(const RE::TESFaction* a_faction)
+		{
+			if (!a_faction) {
+				return "no faction";
+			}
+			const char* name = a_faction->GetName();
+			return name && *name ? std::format("{} ({:08X})", name, a_faction->GetFormID()) : std::format("{:08X}", a_faction->GetFormID());
+		}
+
+		const char* Violence(bool a_violent) { return a_violent ? "violent" : "non-violent"; }
+
+		std::string ScriptCaller()
+		{
+			const auto* function = nativeCall.function;
+			auto text = std::format("the script function {}.{}", function->GetObjectTypeName().c_str(), function->GetName().c_str());
+			// The stack's top frame is the native function's own.
+			const auto* top = nativeCall.stack ? nativeCall.stack->top : nullptr;
+			const auto* caller = top ? top->previousFrame : nullptr;
+			if (caller && caller->owningFunction) {
+				text += std::format(", called by {}.{}", caller->owningFunction->GetObjectTypeName().c_str(), caller->owningFunction->GetName().c_str());
+			}
+			return text;
+		}
+
+		// A module and the offset in it; for the game, the Address Library ID at or before the address.
+		std::string CodeCaller(const void* a_returnAddress)
+		{
+			HMODULE module = nullptr;
+			if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+					static_cast<LPCWSTR>(a_returnAddress), &module)) {
+				return std::format("code at {}", a_returnAddress);
+			}
+			const auto offset = reinterpret_cast<std::uintptr_t>(a_returnAddress) - reinterpret_cast<std::uintptr_t>(module);
+			if (module == GetModuleHandleW(nullptr)) {
+				static const REL::Offset2ID ids;
+				const auto after = std::ranges::upper_bound(ids, offset, {}, &REL::Offset2ID::value_type::offset);
+				if (after != ids.begin()) {
+					const auto& at = *std::prev(after);
+					return std::format("the game, in or after ID {} (+0x{:X})", at.id, offset - at.offset);
+				}
+			}
+			std::array<wchar_t, MAX_PATH> path{};
+			GetModuleFileNameW(module, path.data(), static_cast<DWORD>(path.size()));
+			return std::format("{}+0x{:X}", std::filesystem::path(path.data()).filename().string(), offset);
+		}
+
+		// The engine's crime code is ignored without a line: the takeover expects it.
+		template <class... Args>
+		void LogIgnored(const void* a_returnAddress, std::format_string<const Args&...> a_call, const Args&... a_args)
+		{
+			if (Marked(Marker::kCrimeCode)) {
+				return;
+			}
+			const auto caller = nativeCall.function ? ScriptCaller() : CodeCaller(a_returnAddress);
+			logger::info("ignored {} from {}", std::vformat(a_call.get(), std::make_format_args(a_args...)), caller);
+		}
+
+		// ---- Hooks ----
+
+		// The function of Address Library ID ID, its original as Detours keeps it, and the hook's name. Its first call is logged, to show that the
+		// hook sees calls.
+		template <std::uint64_t ID, class F>
+		struct Original;
+
+		template <std::uint64_t ID, class R, class... Args>
+		struct Original<ID, R(Args...)>
+		{
+			static constexpr std::uint64_t kID = ID;
 			static inline R (*original)(Args...) = nullptr;
 			static inline std::atomic_bool seen = false;
 			static inline const char* name = "";
 
-			static R Thunk(Args... a_args)
+			static void Seen()
 			{
-				if (!seen.exchange(true)) {
+				if (!seen.load(std::memory_order_relaxed) && !seen.exchange(true)) {
 					logger::info("hook {} ({}) sees its first call", name, ID);
 				}
-				const CrimeCodeMark mark;
-				return original(a_args...);
-			}
-
-			static bool Attach(const char* a_name)
-			{
-				name = a_name;
-				original = reinterpret_cast<R (*)(Args...)>(REL::Relocation<std::uintptr_t>(REL::ID(ID)).address());
-				return DetourAttach(&reinterpret_cast<PVOID&>(original), reinterpret_cast<PVOID>(&Thunk)) == NO_ERROR;
 			}
 		};
 
+		template <class Hook>
+		bool Attach(const char* a_name)
+		{
+			Hook::name = a_name;
+			Hook::original = reinterpret_cast<decltype(Hook::original)>(REL::Relocation<std::uintptr_t>(REL::ID(Hook::kID)).address());
+			return DetourAttach(&reinterpret_cast<PVOID&>(Hook::original), reinterpret_cast<PVOID>(&Hook::Thunk)) == NO_ERROR;
+		}
+
+		// Runs the function with its thread marked.
+		template <std::uint64_t ID, class F, class Scope>
+		struct MarkingHook;
+
+		template <std::uint64_t ID, class R, class... Args, class Scope>
+		struct MarkingHook<ID, R(Args...), Scope> : Original<ID, R(Args...)>
+		{
+			using Base = Original<ID, R(Args...)>;
+
+			static R Thunk(Args... a_args)
+			{
+				Base::Seen();
+				const Scope scope;
+				return Base::original(a_args...);
+			}
+		};
+
+		using CrimeCode = Marking<Marker::kCrimeCode>;
+
 		// H1: the alarm functions (docs/research/vanilla-crime-system.md §9). The assault alarm 37425 also covers 37424, which jumps into it.
-		using StealAlarm = CrimeCodeHook<37422, void, RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t, std::int32_t, RE::TESForm*, bool>;
-		using PickpocketAlarm = CrimeCodeHook<37423, void, RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t>;
-		using AssaultAlarm = CrimeCodeHook<37425, void, RE::Actor*, RE::Actor*, bool, std::int32_t>;
-		using MurderAlarm = CrimeCodeHook<37426, void, RE::Actor*, RE::TESObjectREFR*>;
-		using TrespassAlarm = CrimeCodeHook<37427, void, RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t>;
-		using WerewolfAlarm = CrimeCodeHook<37428, void, RE::Actor*, RE::Actor*>;
+		using StealAlarm = MarkingHook<37422, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t, std::int32_t, RE::TESForm*, bool), CrimeCode>;
+		using PickpocketAlarm = MarkingHook<37423, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t), CrimeCode>;
+		using AssaultAlarm = MarkingHook<37425, void(RE::Actor*, RE::Actor*, bool, std::int32_t), CrimeCode>;
+		using MurderAlarm = MarkingHook<37426, void(RE::Actor*, RE::TESObjectREFR*), CrimeCode>;
+		using TrespassAlarm = MarkingHook<37427, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t), CrimeCode>;
+		using WerewolfAlarm = MarkingHook<37428, void(RE::Actor*, RE::Actor*), CrimeCode>;
+		using StartAlarm = MarkingHook<37554, void(RE::Actor*, RE::Crime*, std::int32_t, bool, RE::TESObjectREFR*), CrimeCode>;
 
-		// H2: ReportCrimeAddBounty, which gets the Crime record an alarm made.
-		using ReportCrime = CrimeCodeHook<37679, void, RE::Actor*, RE::Crime*>;
+		// H2: ReportCrimeAddBounty, which gets the Crime record an alarm made, and H6: the withdrawal. Both show a bounty line (H12).
+		using ReportCrime = MarkingHook<37679, void(RE::Actor*, RE::Crime*), Marking<Marker::kCrimeCode, Marker::kBountyLine>>;
+		using Withdrawal = MarkingHook<41363, void(RE::ProcessLists*), Marking<Marker::kCrimeCode, Marker::kBountyLine>>;
+
+		// A script's Faction.SetCrimeGold(0) or SetCrimeGoldViolent(0), which clears crime gold.
+		bool ScriptClears(std::uint32_t a_amount)
+		{
+			const auto* function = nativeCall.function;
+			if (a_amount != 0 || !function || Marked(Marker::kCrimeCode) || _stricmp(function->GetObjectTypeName().c_str(), "Faction") != 0) {
+				return false;
+			}
+			const char* name = function->GetName().c_str();
+			return _stricmp(name, "SetCrimeGold") == 0 || _stricmp(name, "SetCrimeGoldViolent") == 0;
+		}
+
+		// H3: the player's crime gold writes. Clearing it pardons the jurisdiction (03 §3.4).
+		struct SetCrimeGold : Original<40638, void(RE::PlayerCharacter*, RE::TESFaction*, bool, std::uint32_t)>
+		{
+			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_violent, std::uint32_t a_amount)
+			{
+				Seen();
+				if (!TakenOver()) {
+					original(a_player, a_faction, a_violent, a_amount);
+					return;
+				}
+				if (a_faction && ScriptClears(a_amount)) {
+					SKSE::GetTaskInterface()->AddTask([faction = a_faction->GetFormID(), text = FactionText(a_faction), caller = ScriptCaller()] {
+						core->Pardon(faction, {});
+						core->ClearPunishmentsDue(faction);
+						logger::info("pardoned {} and cleared its punishments due: its crime gold was cleared from {}", text, caller);
+					});
+					return;
+				}
+				LogIgnored(_ReturnAddress(), "SetCrimeGoldValue({}, {}, {})", FactionText(a_faction), Violence(a_violent), a_amount);
+			}
+		};
+
+		struct RemoveCrimeGold : Original<40640, void(RE::PlayerCharacter*, RE::TESFaction*, bool, std::int32_t)>
+		{
+			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_violent, std::int32_t a_amount)
+			{
+				Seen();
+				if (!TakenOver()) {
+					original(a_player, a_faction, a_violent, a_amount);
+					return;
+				}
+				LogIgnored(_ReturnAddress(), "RemoveCrimeGoldValue({}, {}, {})", FactionText(a_faction), Violence(a_violent), a_amount);
+			}
+		};
+
+		struct ClearAllCrimeGold : Original<40653, void(RE::PlayerCharacter*, RE::TESFaction*)>
+		{
+			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction)
+			{
+				Seen();
+				if (!TakenOver()) {
+					original(a_player, a_faction);
+					return;
+				}
+				LogIgnored(_ReturnAddress(), "ClearAllCrimeGold({})", FactionText(a_faction));
+			}
+		};
+
+		// H4: crime gold is CnP's answer (03 §3.3), and 0 for an alarmed actor reaching the player, so that the alarm ends.
+		CrimeGoldAnswer Answer(const RE::TESFaction* a_faction)
+		{
+			return !a_faction || Marked(Marker::kConfronting) ? CrimeGoldAnswer{} : core->GetCrimeGold(a_faction->GetFormID());
+		}
+
+		template <std::uint64_t ID, double CrimeGoldAnswer::*Part>
+		struct ReadCrimeGold : Original<ID, std::uint32_t(const RE::PlayerCharacter*, const RE::TESFaction*)>
+		{
+			using Base = Original<ID, std::uint32_t(const RE::PlayerCharacter*, const RE::TESFaction*)>;
+
+			static std::uint32_t Thunk(const RE::PlayerCharacter* a_player, const RE::TESFaction* a_faction)
+			{
+				Base::Seen();
+				if (!TakenOver()) {
+					return Base::original(a_player, a_faction);
+				}
+				const auto answer = Answer(a_faction);
+				if constexpr (Part == nullptr) {
+					return static_cast<std::uint32_t>(answer.Total());
+				} else {
+					return static_cast<std::uint32_t>(answer.*Part);
+				}
+			}
+		};
+
+		using GetCrimeGold = ReadCrimeGold<40641, nullptr>;
+		using GetViolentCrimeGold = ReadCrimeGold<40642, &CrimeGoldAnswer::violent>;
+		using GetNonViolentCrimeGold = ReadCrimeGold<40643, &CrimeGoldAnswer::nonviolent>;
+
+		// 40639 returns the new value.
+		struct ModCrimeGold : Original<40639, std::int32_t(RE::PlayerCharacter*, RE::TESFaction*, bool, std::int32_t)>
+		{
+			static std::int32_t Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_violent, std::int32_t a_amount)
+			{
+				Seen();
+				if (!TakenOver()) {
+					return original(a_player, a_faction, a_violent, a_amount);
+				}
+				LogIgnored(_ReturnAddress(), "ModCrimeGoldValue({}, {}, {})", FactionText(a_faction), Violence(a_violent), a_amount);
+				const auto answer = Answer(a_faction);
+				return static_cast<std::int32_t>(a_violent ? answer.violent : answer.nonviolent);
+			}
+		};
+
+		// ---- Where the engine would arrest the player, CnP begins the law's encounter (03 §3.2) ----
+
+		// The engine asks again while the answer stays the same: one request a second is enough.
+		bool MayRequest()
+		{
+			using Clock = std::chrono::steady_clock;
+			static std::atomic<Clock::rep> last{ 0 };
+			const auto now = Clock::now().time_since_epoch().count();
+			auto before = last.load();
+			return now - before >= std::chrono::duration_cast<Clock::duration>(1s).count() && last.compare_exchange_strong(before, now);
+		}
+
+		// On the main thread, where the core runs.
+		void RequestEncounter(const RE::Actor* a_npc, const char* a_way)
+		{
+			if (!a_npc || !MayRequest()) {
+				return;
+			}
+			SKSE::GetTaskInterface()->AddTask([npc = a_npc->GetFormID(), name = std::string(a_npc->GetName()), a_way] {
+				const auto encounter = core->RequestEncounter(npc);
+				logger::info("{} {:08X} would arrest the player {}: {}", name, npc, a_way,
+					encounter.empty() ? "no encounter began" : std::format("CnP begins {}", encounter));
+			});
+		}
+
+		bool Wanted(const RE::Actor* a_npc)
+		{
+			const auto* faction = a_npc ? a_npc->GetCrimeFaction() : nullptr;
+			return faction && core->GetCrimeGold(faction->GetFormID()).Total() > 0;
+		}
+
+		// H5: arrest on sight, which reads crime gold.
+		struct ArrestOnSight : Original<39748, bool(RE::Actor*, RE::Actor*)>
+		{
+			static bool Thunk(RE::Actor* a_guard, RE::Actor* a_target)
+			{
+				Seen();
+				const bool arrests = original(a_guard, a_target);
+				if (!arrests || !TakenOver()) {
+					return arrests;
+				}
+				RequestEncounter(a_guard, "on sight");
+				return false;
+			}
+		};
+
+		// H7: an alarmed actor follows the target of its alarm while further than this, and then greets the player, when they are its target, are
+		// wanted and aren't hostile, to arrest them.
+		constexpr float kReachDistance = 500.0f;  // docs/research/vanilla-crime-system.md §3
+
+		struct ConfrontAlarmTarget : Original<40076, void(RE::AIProcess*, RE::Actor*)>
+		{
+			static void Thunk(RE::AIProcess* a_process, RE::Actor* a_actor)
+			{
+				Seen();
+				auto* player = RE::PlayerCharacter::GetSingleton();
+				const bool greets = TakenOver() && a_actor && a_process && a_process->target == player->GetHandle().native_handle() &&
+									a_actor->GetPosition().GetDistance(player->GetPosition()) <= kReachDistance && Wanted(a_actor) && !a_actor->IsInCombat() &&
+									!a_actor->IsHostileToActor(player);
+				if (!greets) {
+					const CrimeCode mark;
+					original(a_process, a_actor);
+					return;
+				}
+				RequestEncounter(a_actor, "on reaching them");
+				const Marking<Marker::kCrimeCode, Marker::kConfronting> mark;
+				original(a_process, a_actor);
+			}
+		};
+
+		// H12: DebugNotification. The bounty lines of the report and the withdrawal aren't shown (03 §3.4).
+		struct ShowNotification : Original<52933, void(const char*, const char*, bool)>
+		{
+			static void Thunk(const char* a_text, const char* a_sound, bool a_cancelIfQueued)
+			{
+				Seen();
+				if (TakenOver() && Marked(Marker::kBountyLine)) {
+					logger::info("hid the engine's bounty line \"{}\"", a_text ? a_text : "");
+					return;
+				}
+				original(a_text, a_sound, a_cancelIfQueued);
+			}
+		};
+
+		// The Papyrus virtual machine calls each native function through this: it names the script behind a call that is ignored.
+		using CallResult = RE::BSScript::IFunction::CallResult;
+		struct NativeCall : Original<104651, CallResult(RE::BSScript::NF_util::NativeFunctionBase*, const RE::BSTSmartPointer<RE::BSScript::Stack>&, RE::BSScript::ErrorLogger*, RE::BSScript::Internal::VirtualMachine*, bool)>
+		{
+			struct Scope
+			{
+				explicit Scope(NativeCallOnThread a_call) :
+					previous(std::exchange(nativeCall, a_call))
+				{}
+				~Scope() { nativeCall = previous; }
+				Scope(const Scope&) = delete;
+				Scope& operator=(const Scope&) = delete;
+
+				NativeCallOnThread previous;
+			};
+
+			static CallResult Thunk(RE::BSScript::NF_util::NativeFunctionBase* a_function, const RE::BSTSmartPointer<RE::BSScript::Stack>& a_stack,
+				RE::BSScript::ErrorLogger* a_logger, RE::BSScript::Internal::VirtualMachine* a_vm, bool a_fromTasklets)
+			{
+				Seen();
+				const Scope scope({ a_function, a_stack.get() });
+				return original(a_function, a_stack, a_logger, a_vm, a_fromTasklets);
+			}
+		};
 	}
 
-	bool InCrimeCode()
+	OwnCalls::OwnCalls()
 	{
-		return crimeCodeDepth > 0;
+		++marked[std::to_underlying(Marker::kOwn)];
 	}
 
-	bool InstallHooks()
+	OwnCalls::~OwnCalls()
 	{
+		--marked[std::to_underlying(Marker::kOwn)];
+	}
+
+	bool InstallHooks(Core& a_core)
+	{
+		core = &a_core;
+		logger::info("shadow mode is {}", core->Shadow() ? "on: the engine's crime functions run as in the original game" : "off");
 		DetourTransactionBegin();
 		DetourUpdateThread(GetCurrentThread());
-		const bool attached = StealAlarm::Attach("H1 steal alarm") && PickpocketAlarm::Attach("H1 pickpocket alarm") &&
-							  AssaultAlarm::Attach("H1 assault alarm") && MurderAlarm::Attach("H1 murder alarm") &&
-							  TrespassAlarm::Attach("H1 trespass alarm") && WerewolfAlarm::Attach("H1 werewolf alarm") &&
-							  ReportCrime::Attach("H2 ReportCrimeAddBounty");
+		const bool attached =
+			Attach<StealAlarm>("H1 steal alarm") && Attach<PickpocketAlarm>("H1 pickpocket alarm") && Attach<AssaultAlarm>("H1 assault alarm") &&
+			Attach<MurderAlarm>("H1 murder alarm") && Attach<TrespassAlarm>("H1 trespass alarm") && Attach<WerewolfAlarm>("H1 werewolf alarm") &&
+			Attach<ReportCrime>("H2 ReportCrimeAddBounty") && Attach<SetCrimeGold>("H3 SetCrimeGoldValue") &&
+			Attach<ModCrimeGold>("H3 ModCrimeGoldValue") && Attach<RemoveCrimeGold>("H3 RemoveCrimeGoldValue") &&
+			Attach<ClearAllCrimeGold>("H3 ClearAllCrimeGold") && Attach<GetCrimeGold>("H4 GetCrimeGoldValue") &&
+			Attach<GetViolentCrimeGold>("H4 violent crime gold") && Attach<GetNonViolentCrimeGold>("H4 non-violent crime gold") &&
+			Attach<StartAlarm>("H1 StartAlarm") && Attach<ArrestOnSight>("H5 arrest on sight") && Attach<Withdrawal>("H6 withdrawal") &&
+			Attach<ConfrontAlarmTarget>("H7 ConfrontAlarmTarget") && Attach<ShowNotification>("H12 DebugNotification") &&
+			Attach<NativeCall>("Papyrus native call");
 		if (!attached) {
 			DetourTransactionAbort();
 			return false;

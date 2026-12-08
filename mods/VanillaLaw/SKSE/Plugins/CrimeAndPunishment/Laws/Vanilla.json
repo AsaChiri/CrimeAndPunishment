@@ -35,11 +35,13 @@
   },
 
   "codes": {
-    "vanilla:hold":  { "statutes": { "vanilla:theft": {}, "vanilla:pickpocket": {}, "vanilla:trespass": {}, "vanilla:assault": {},
-                                     "vanilla:murder": {}, "vanilla:werewolf": {}, "vanilla:jail_escape": {} } },
+    "vanilla:hold":  { "statutes": { "vanilla:theft": {}, "vanilla:horse_theft": {}, "vanilla:pickpocket": {}, "vanilla:trespass": {}, "vanilla:assault": {},
+                                     "vanilla:murder": {}, "vanilla:werewolf": {}, "vanilla:disturbing_the_peace": {},
+                                     "vanilla:obstruction": {}, "vanilla:jail_escape": {} } },
     // The Reach charges nothing for escaping from jail.
-    "vanilla:reach": { "statutes": { "vanilla:theft": {}, "vanilla:pickpocket": {}, "vanilla:trespass": {}, "vanilla:assault": {},
-                                     "vanilla:murder": {}, "vanilla:werewolf": {} } }
+    "vanilla:reach": { "statutes": { "vanilla:theft": {}, "vanilla:horse_theft": {}, "vanilla:pickpocket": {}, "vanilla:trespass": {}, "vanilla:assault": {},
+                                     "vanilla:murder": {}, "vanilla:werewolf": {}, "vanilla:disturbing_the_peace": {},
+                                     "vanilla:obstruction": {} } }
   },
 
   // One statute per crime of the original game: its fine, and confiscation of stolen goods.
@@ -50,6 +52,13 @@
       "punishments": {
         // Half of what the stolen items are worth, rounded down, and at least 1.
         "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+        "goods": { "punishment": "skyrim:confiscation" } } },
+    "vanilla:horse_theft": {
+      "title": "$Vanilla_HorseTheft",
+      "match": { "crimes": ["skyrim:horse_theft"] },
+      "punishments": {
+        // Half of the original game's 100 for a horse.
+        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 50 } },
         "goods": { "punishment": "skyrim:confiscation" } } },
     "vanilla:pickpocket": {
       "title": "$Vanilla_Pickpocket",
@@ -81,6 +90,18 @@
       "punishments": {
         "fine":  { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
         "goods": { "punishment": "skyrim:confiscation" } } },
+    "vanilla:disturbing_the_peace": {
+      "title": "$Vanilla_DisturbingThePeace",
+      "match": { "crimes": ["skyrim:disturbing_the_peace"] },
+      "punishments": {
+        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+        "goods": { "punishment": "skyrim:confiscation" } } },
+    "vanilla:obstruction": {
+      "title": "$Vanilla_Obstruction",
+      "match": { "crimes": ["skyrim:obstruction"] },
+      "punishments": {
+        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+        "goods": { "punishment": "skyrim:confiscation" } } },
     "vanilla:jail_escape": {
       "title": "$Vanilla_JailEscape",
       "match": { "crimes": ["skyrim:jail_escape"] },
@@ -98,6 +119,8 @@
   //   alert:  guards within 4000 units, the engine's alert distance, arrest when a crime was reported after the last arrest ended.
   //   talk:   a guard the player talks to arrests while anything is charged or due, except within a day after the player chose "never mind"
   //           in that hold.
+  // The Reach's guards wait while Cidhna Mine's ambush waits for the player who ran from it (MS01GuardAmbushQuest, 0x210CD: stage 10 done,
+  // 100 not); then Vanilla Guard Scenes' Reach guard takes the player into the story.
   "enforcement": {
     "vanilla:whiterun": {
       "attack": { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
@@ -171,13 +194,17 @@
                   "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" } },
     "vanilla:reach": {
       "attack": { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetStageDone 0x210CD~Skyrim.esm 100 == 1"],
                   "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
       "arrest": { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
                   "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetStageDone 0x210CD~Skyrim.esm 100 == 1"],
                   "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
       "alert":  { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetStageDone 0x210CD~Skyrim.esm 100 == 1"],
                   "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
       "talk":   { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetStageDone 0x210CD~Skyrim.esm 100 == 1"],
                   "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" } },
     "vanilla:winterhold": {
       "attack": { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
@@ -227,9 +254,9 @@
         "when": "=jurisdiction.is('skyrim:orcs') == 0 and charges('violent') == 0 and (offender.av('Speechcraft') >= 75 or offender.worn('0xF759C~Skyrim.esm'))",
         "conditions": ["Self IsTrespassing NONE == 0"] },
       "guards:influence": { "when": "=jurisdiction.is('skyrim:orcs') == 0" },
-      // Only thefts, pickpocketing and trespassing are charged.
+      // Only thefts, horses' included, pickpocketing and trespassing are charged.
       "guards:never_mind": {
-        "when": "=jurisdiction.is('skyrim:orcs') == 0 and charges('') == charges('skyrim:theft') + charges('skyrim:pickpocket') + charges('skyrim:trespass')" } } }
+        "when": "=jurisdiction.is('skyrim:orcs') == 0 and charges('') == charges('property') + charges('skyrim:trespass')" } } }
   },
 
   "modifiers": {

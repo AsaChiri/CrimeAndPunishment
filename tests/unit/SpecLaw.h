@@ -3,6 +3,8 @@
 
 #include "FakeGame.h"
 
+#include <catch2/catch_test_macros.hpp>
+
 namespace cnp::test
 {
 	inline constexpr std::string_view kSpecLaw = R"x({
@@ -96,5 +98,67 @@ namespace cnp::test
 		                       "punishments": {{ "m": {{ "punishment": "test:mixed", "params": {{ "x": "{}" }} }} }} }} }},
 		                       "codes": {{ "s:code": {{ "statutes": {{ "s:mixed": {{}} }} }} }} }})x",
 			a_expression);
+	}
+
+	inline double Mixed(const World& a_world, FormID a_jurisdiction)
+	{
+		return FirstChargeParam(a_world, a_jurisdiction, "test:vandalism", "test:mixed", "x");
+	}
+
+	inline constexpr std::string_view kForgetBeforeEncounterTimeout = R"({ "jurisdictions": { "s:whiterun": { "forget": { "all": { "afterDays": 0.02 } } } } })";
+
+	inline Npc& NpcOf(World& a_world, FormID a_id)
+	{
+		return *std::ranges::find(a_world.game.npcs, a_id, &Npc::id);
+	}
+
+	// The guard is made busy, so that no other encounter begins with it.
+	inline void Arrest(SpecWorld& a_world, FormID a_jurisdiction = kWhiterun, FormID a_guard = kGuard)
+	{
+		a_world.game.AddGuard(a_guard, a_jurisdiction);
+		a_world.Steal(a_jurisdiction, 10);
+		REQUIRE(a_world.core.GetRunningEncounter() == "guards:arrest");
+		NpcOf(a_world, a_guard).available = false;
+	}
+
+	inline void RealismArrest(World& a_world)
+	{
+		a_world.game.AddGuard(kGuard, kWhiterun);
+		a_world.Necklace();
+		REQUIRE(a_world.core.GetRunningEncounter() == "guards:arrest");
+		NpcOf(a_world, kGuard).available = false;
+	}
+
+	inline const Handler& EncounterHandler(const World& a_world, std::string_view a_encounter)
+	{
+		return a_world.core.GetDefinitions().Encounter(a_encounter)->handler;
+	}
+
+	inline std::optional<double> Logged(const World& a_world, FormID a_jurisdiction, std::string_view a_id)
+	{
+		const auto* state = a_world.core.StateOf(a_jurisdiction);
+		if (!state) {
+			return std::nullopt;
+		}
+		const auto it = state->log.find(Id(a_id));
+		return it == state->log.end() ? std::nullopt : std::optional(it->second);
+	}
+
+	inline Json Parsed(std::string_view a_text)
+	{
+		std::string error;
+		const auto value = json::Parse(a_text, error);
+		INFO(error);
+		REQUIRE(value);
+		return *value;
+	}
+
+	inline void CheckSameRecord(const RecordEntry& a_saved, const RecordEntry& a_loaded)
+	{
+		CHECK(a_loaded.crime == a_saved.crime);
+		CHECK(a_loaded.statute == a_saved.statute);
+		CHECK(a_loaded.day == a_saved.day);
+		CHECK(a_loaded.sentenced == a_saved.sentenced);
+		CHECK(a_loaded.jurisdiction == a_saved.jurisdiction);
 	}
 }

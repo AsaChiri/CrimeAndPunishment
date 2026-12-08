@@ -242,7 +242,7 @@ namespace cnp
 		const bool savedWithoutCnP = !a_saved.is_object() || a_saved.empty();
 		if (savedWithoutCnP) {
 			if (errors.empty()) {
-				_law = CompileLaw(_lawSource, _definitions, _game, errors);
+				InForce(CompileLaw(_lawSource, _definitions, _game, errors));
 				Refresh();
 				return true;
 			}
@@ -278,7 +278,7 @@ namespace cnp
 		if (const auto it = law.find("law"); it != law.end() && it->is_object()) {
 			_lawSource = *it;
 		}
-		_law = CompileLaw(_lawSource, _definitions, _game, errors);
+		InForce(CompileLaw(_lawSource, _definitions, _game, errors));
 
 		auto loadPart = [&](const Json& a_json) {
 			Part part{ .punishment = Lower(StringOr(a_json, "punishment")), .violent = a_json.value("violent", false) };
@@ -352,15 +352,14 @@ namespace cnp
 					_queue.push_back({ .id = item.value("pardon", 0u) });
 					continue;
 				}
-				_queue.push_back({
-					.id = item.value("id", 0u),
-					.report = Report{
-						.crime = Lower(StringOr(item, "crime")),
-						.victim = codec.Form(item.value("victim", Json())),
-						.jurisdiction = codec.Form(item.value("jurisdiction", Json())),
-						.fields = codec.Params(item.value("fields", Json())),
-					},
-				});
+				Report report{
+					.crime = Lower(StringOr(item, "crime")),
+					.victim = codec.Form(item.value("victim", Json())),
+					.jurisdiction = codec.Form(item.value("jurisdiction", Json())),
+					.fields = codec.Params(item.value("fields", Json())),
+				};
+				const bool counted = CountReport(report.jurisdiction);
+				_queue.push_back({ .id = item.value("id", 0u), .report = std::move(report), .counted = counted });
 			}
 		}
 

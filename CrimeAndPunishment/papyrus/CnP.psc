@@ -9,8 +9,10 @@ Scriptname CnP Hidden
 ; law.
 
 ; ---- Reporting a crime: the jurisdiction knows of it now ----
-; Papyrus has no maps, so a report is built in steps and then sent. BeginReport returns the incident's ID, or 0 if the crime isn't installed.
+; Report sends a report without fields. Papyrus has no maps, so a report with fields is built in steps and then sent. Both return the
+; incident's ID, or 0 if the crime isn't registered: no mod defines it, or the law turns it off.
 ; Without a jurisdiction, the victim's crime faction; a report with neither is dropped.
+int Function Report(string asCrime, Form akVictim = None, Faction akJurisdiction = None) global native
 int Function BeginReport(string asCrime, Form akVictim = None, Faction akJurisdiction = None) global native
 ; Fields the crime doesn't declare are ignored; values take the declared type, so a `bool` field is set with SetFieldInt.
 Function SetFieldForm(int aiIncident, string asField, Form akValue) global native

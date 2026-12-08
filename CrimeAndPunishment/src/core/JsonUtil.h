@@ -16,6 +16,7 @@ namespace cnp::json
 	Json* FindKey(Json& a_object, std::string_view a_key);
 	const Json* FindKey(const Json& a_object, std::string_view a_key);
 
+	// The value at a pointer: an object's key as FindKey matches it, an array's element by its index. nullptr if there is none.
 	const Json* Get(const Json& a_root, std::string_view a_pointer);
 
 	// Null removes the value. Missing objects on the way are created; false and a_error if the way passes through something else.

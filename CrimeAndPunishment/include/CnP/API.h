@@ -127,6 +127,17 @@ namespace CnP::API
 		~IStringSink() = default;
 	};
 
+	class IIdSink
+	{
+	public:
+		virtual void Add(ID a_id) noexcept = 0;
+
+	protected:
+		~IIdSink() = default;
+	};
+
+	// Every call of the Papyrus API (papyrus/CnP.psc), which calls these, and what only C++ has: expression functions, listeners, the law files
+	// and the errors at load. The report built in steps is Papyrus's way to pass fields; Report takes them at once.
 	class IAPI1
 	{
 	public:
@@ -135,15 +146,18 @@ namespace CnP::API
 		// The listener stays registered for the session.
 		virtual void Listen(IListener* a_listener, EventMask a_mask) noexcept = 0;
 
-		// Any thread, queued in order with reports. Report returns the incident's ID, or 0 if the crime isn't installed.
+		// Any thread, queued in order with reports. Report returns the incident's ID, or 0 if the crime isn't registered: no mod defines it, or the law turns it off.
 		virtual ID Report(const IncidentDesc& a_incident) noexcept = 0;
 		virtual void PardonIncident(ID a_incident) noexcept = 0;
 
-		// From here on: main thread only, as the Papyrus functions of the same names.
+		// From here on: main thread only, as the Papyrus functions of the same names. While CnP is stopped at load, each does nothing and returns
+		// 0, false or "", except ListLawFiles and ListErrors.
+
+		// ---- Pardons and punishments due ----
 		virtual void Pardon(FormID a_jurisdiction, const char* a_name) noexcept = 0;  // a crime, tag or statute; "" = all
 		virtual void ClearPunishmentsDue(FormID a_jurisdiction, const char* a_punishment) noexcept = 0;
-		virtual bool SubmitTo(FormID a_npc) noexcept = 0;
 
+		// ---- The law and the definitions ----
 		// Paths are JSON Pointers; files are Laws/<file>.json. A change returns false when it is refused: the law stays as it was, and the
 		// errors go to a_errors, which may be null.
 		virtual const char* GetLaw(const char* a_path, IScratch& a_scratch) const noexcept = 0;  // "" if there is nothing
@@ -152,9 +166,59 @@ namespace CnP::API
 		virtual bool PatchLaw(const char* a_path, const char* a_patch, IErrorSink* a_errors) noexcept = 0;
 		virtual bool ImportLaw(const char* a_file, bool a_merge, IErrorSink* a_errors) noexcept = 0;
 		virtual bool ExportLaw(const char* a_file, IErrorSink* a_errors) const noexcept = 0;
+		// The law files that ImportLaw can name: Laws/<file>.json, without folder or extension.
+		virtual void ListLawFiles(IStringSink& a_files) const noexcept = 0;
 		// The installed definitions, by path, such as "/encounters/guards:arrest/responses".
 		virtual const char* GetDefinition(const char* a_path, IScratch& a_scratch) const noexcept = 0;
 		virtual void ListDefinitions(const char* a_path, IStringSink& a_names) const noexcept = 0;
+
+		// ---- Incidents and enforcement ----
+		// Each ID once: the open incidents the jurisdiction knows of, or those it charges; with a crime, tag or statute, those that
+		// incidents(name) or charges(name) counts. a_name may be null.
+		virtual void GetIncidents(FormID a_jurisdiction, const char* a_name, IIdSink& a_ids) const noexcept = 0;
+		virtual void GetCharges(FormID a_jurisdiction, const char* a_name, IIdSink& a_ids) const noexcept = 0;
+		virtual bool IsEnforcerWanted(FormID a_npc) const noexcept = 0;
+
+		// ---- Encounters ----
+		// The running encounter, the custody and the punishment being carried out are named by the ID of their definition, such as "guards:arrest".
+		virtual const char* RequestEncounter(FormID a_npc, IScratch& a_scratch) noexcept = 0;  // the encounter begun; "" if none
+		virtual const char* GetRunningEncounter(IScratch& a_scratch) const noexcept = 0;       // "" if none
+		virtual FormID GetEnforcer(const char* a_encounter) const noexcept = 0;
+		virtual void GetResponses(const char* a_encounter, IStringSink& a_responses) const noexcept = 0;
+		virtual bool ChooseResponse(const char* a_encounter, const char* a_response) noexcept = 0;
+		virtual void CancelEncounter(const char* a_encounter) noexcept = 0;
+
+		// ---- Custody ----
+		virtual bool SubmitTo(FormID a_npc) noexcept = 0;
+		virtual const char* GetCustody(IScratch& a_scratch) const noexcept = 0;  // its presenter; "" if the player isn't in custody
+		virtual void EndCustody(const char* a_presenter) noexcept = 0;
+
+		// ---- Sentencing ----
+		// A sentence is an ID, 0 for none; its charges are numbered from 0.
+		virtual void GetModifiers(IStringSink& a_modifiers) const noexcept = 0;
+		virtual ID GetSentence(const char* const* a_modifiers, std::uint32_t a_count) noexcept = 0;
+		virtual void GetPunishments(ID a_sentence, IStringSink& a_punishments) const noexcept = 0;
+		virtual double GetSentenceValue(ID a_sentence, const char* a_punishment, const char* a_param) const noexcept = 0;
+		virtual bool MeetsRequirement(ID a_sentence, const char* a_punishment) const noexcept = 0;
+		virtual void GetConversions(ID a_sentence, const char* a_punishment, IStringSink& a_conversions) const noexcept = 0;
+		virtual ID Convert(ID a_sentence, const char* a_punishment, const char* a_conversion, double a_amount) noexcept = 0;
+		virtual std::uint32_t GetSentenceCharges(ID a_sentence) const noexcept = 0;
+		virtual const char* GetChargeCrime(ID a_sentence, std::uint32_t a_charge, IScratch& a_scratch) const noexcept = 0;
+		virtual const char* GetChargeStatute(ID a_sentence, std::uint32_t a_charge, IScratch& a_scratch) const noexcept = 0;
+		virtual double GetChargeValue(ID a_sentence, std::uint32_t a_charge, const char* a_punishment, const char* a_param) const noexcept = 0;
+		virtual bool AcceptSentence(ID a_sentence) noexcept = 0;
+
+		// ---- For handlers ----
+		// By ID: the running encounter, one of its responses, the custody's presenter, or the punishment being carried out.
+		virtual FormID GetJurisdiction(const char* a_of) const noexcept = 0;
+		virtual double GetParamFloat(const char* a_of, const char* a_param) const noexcept = 0;  // int and bool too
+		virtual const char* GetParamString(const char* a_of, const char* a_param, IScratch& a_scratch) const noexcept = 0;
+		virtual FormID GetParamForm(const char* a_of, const char* a_param) const noexcept = 0;
+		virtual void PunishmentDone(const char* a_punishment, bool a_success) noexcept = 0;
+
+		// ---- Diagnostics ----
+		// Why CnP stopped at load, one error each; none while it runs.
+		virtual void ListErrors(IStringSink& a_errors) const noexcept = 0;
 
 	protected:
 		~IAPI1() = default;

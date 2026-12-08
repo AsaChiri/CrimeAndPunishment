@@ -1,16 +1,23 @@
-// CnP Starter Pack - Vanilla Reports: the crimes the engine reports, which Vanilla Reports reports when the engine does (docs/design/03 §5.3,
-// 04 §3.4). Escaping from jail, skyrim:jail_escape, is CnP's own.
+// CnP Starter Pack - Vanilla Reports: the crimes the engine reports, which Vanilla Reports reports when the engine does, and those the original
+// game's scripts add a bounty for (docs/design/03 §5.3, 04 §3.4). Escaping from jail, skyrim:jail_escape, is CnP's own.
 {
   "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "crimes": {
-    // Stealing: the item taken, how many, what one of them is worth (a horse is worth 100) and its owner, an actor or a faction.
+    // Stealing: the item taken, how many, what one of them is worth as the game values the item, and its owner, an actor or a faction.
     "skyrim:theft":      { "title": "$VanillaReports_Theft", "tags": ["property"],
                            "fields": { "item": "form", "count": "int", "unitValue": "int", "owner": "form" } },
+    // Stealing a horse: the horse's actor base, and its owner.
+    "skyrim:horse_theft": { "title": "$VanillaReports_HorseTheft", "tags": ["property"],
+                            "fields": { "horse": "form", "owner": "form" } },
     "skyrim:pickpocket": { "title": "$VanillaReports_Pickpocket", "tags": ["property"] },
     "skyrim:trespass":   { "title": "$VanillaReports_Trespass" },
     "skyrim:assault":    { "title": "$VanillaReports_Assault", "tags": ["violent"] },
     "skyrim:murder":     { "title": "$VanillaReports_Murder", "tags": ["violent"] },
     // Being seen as a werewolf.
-    "skyrim:werewolf":   { "title": "$VanillaReports_Werewolf" }
+    "skyrim:werewolf":   { "title": "$VanillaReports_Werewolf" },
+    // Refusing a guard who wants gold for a dropped weapon (WIRemoveItem01).
+    "skyrim:disturbing_the_peace": { "title": "$VanillaReports_DisturbingThePeace" },
+    // Refusing a guard's questions over a body (WIDeadBody01).
+    "skyrim:obstruction": { "title": "$VanillaReports_Obstruction" }
   }
 }

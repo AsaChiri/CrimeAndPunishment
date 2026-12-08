@@ -48,12 +48,40 @@ namespace cnp_game_tests
 	std::string Sight(RE::ObjectRefHandle a_npc);
 	std::uint32_t Gold(RE::FormID a_crimeFaction);
 	std::string RecordOf(CrimeType a_type);
+	// The engine's record of a crime the player committed (docs/research/vanilla-crime-system.md §1).
+	struct EngineRecord
+	{
+		std::uint32_t number = 0;  // its running number
+		std::uint32_t amount = 0;  // the engine's own bounty
+		bool final = false;        // past the time it could be withdrawn
+		bool reportedAfterWarning = false;
+	};
+	std::optional<EngineRecord> NewestRecord(CrimeType a_type);
+	bool HasRecord(CrimeType a_type, std::uint32_t a_number);
+	// The records of the thefts an NPC warned the player about (ExtraPlayerCrimeList).
+	std::vector<EngineRecord> WarnedRecords(RE::Actor* a_owner);
+	// Runs the engine's report (ReportCrimeAddBounty) again for a record, as the engine can.
+	void ReportAgain(CrimeType a_type, std::uint32_t a_number, RE::Actor* a_actor);
+	// A horse of Skyrim.esm, which a theft values at iCrimeGoldStealHorse.
+	RE::TESNPC* AHorse();
+	std::int32_t GameSettingInt(const char* a_name);
+	// The engine's bounty for a pickpocketing in a crime faction: the faction's own, or iCrimeGoldPickpocket where it uses the defaults. Setting it
+	// returns the bounty it had.
+	std::uint32_t PickpocketBounty(RE::FormID a_crimeFaction);
+	std::uint32_t SetPickpocketBounty(RE::FormID a_crimeFaction, std::uint32_t a_bounty);
 	void PickpocketAlarm(RE::Actor* a_thief, RE::TESObjectREFR* a_target, RE::TESForm* a_object, std::int32_t a_count);
 	void WerewolfAlarm(RE::Actor* a_witness, RE::Actor* a_werewolf);
 
 	// ---- On the test thread ----
 
-	RE::ObjectRefHandle PlaceNpc(const HoldNpcs& a_hold, float a_sideToTheRight);
+	// God mode, so that NPCs who turn hostile can't end the run; the Vanilla law; the holds' NPCs; a player whom NPCs see.
+	std::vector<HoldNpcs> WithTheVanillaLaw();
+	// One of the hold's NPCs, not a guard and none of a_except, in front of the player.
+	RE::ObjectRefHandle PlaceNpc(const HoldNpcs& a_hold, float a_sideToTheRight, const std::vector<const RE::TESNPC*>& a_except = {});
+	// One of the hold's guards, a_distance in front of the player.
+	RE::ObjectRefHandle PlaceGuard(const HoldNpcs& a_hold, float a_distance, float a_sideToTheRight);
+	// The NPC that PlaceGuard places for the hold, to place with Place on the main thread.
+	RE::TESNPC* GuardBase(const HoldNpcs& a_hold);
 	void BeSeen(const HoldNpcs& a_hold);
 	Committed Commit(const std::string& a_crime, CrimeType a_type, const HoldNpcs& a_hold, RE::ObjectRefHandle a_witness,
 		const std::function<void()>& a_commitOnMain, std::string a_fields = {});

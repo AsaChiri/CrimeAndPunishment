@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bridge/Runtime.h"
 
+#include <CLIBUtil/simpleINI.hpp>
 #include <MergeMapperPluginAPI.h>
 
 namespace cnp::bridge
@@ -8,6 +9,7 @@ namespace cnp::bridge
 	namespace
 	{
 		const std::filesystem::path kFolder = "Data/SKSE/Plugins/CrimeAndPunishment";
+		const std::filesystem::path kSettings = "Data/SKSE/Plugins/CrimeAndPunishment.ini";
 
 		constexpr std::uint32_t kStateRecordType = 'CNPR';
 		constexpr float kUpdateSeconds = 0.25f;
@@ -41,8 +43,12 @@ namespace cnp::bridge
 	Runtime::Runtime() :
 		_api(_core, kFolder / "Laws")
 	{
-		// Until CnP takes over the engine's crime functions, they run as in the original game.
-		_core.SetShadow(true);
+		// CnP's own settings, read when the game starts; without the file, the defaults.
+		CSimpleIniA settings;
+		settings.SetUnicode();
+		settings.LoadFile(kSettings.c_str());
+		bool shadow = false;
+		_core.SetShadow(clib_util::ini::get_value(settings, shadow, "Diagnostics", "bShadowMode"));
 	}
 
 	// Sets g_mergeMapperInterface, which the condition parser and Game::ResolveForm ask (06 §2).

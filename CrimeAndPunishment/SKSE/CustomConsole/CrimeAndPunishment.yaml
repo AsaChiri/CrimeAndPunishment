@@ -1,0 +1,84 @@
+# The console command cnp (docs/design/02 §11). ConsoleUtil Extended reads this file, calls the functions of CnP's Papyrus API that it
+# names, and prints what they return; CnP's menu reads it for its Debug page, which calls the same functions in C++. A jurisdiction
+# is its crime faction, as a form ID such as 0x267ea, or 0x267ea|skyrim.esm.
+name: CrimeAndPunishment
+alias: cnp
+script: CnP
+help: "Crime and Punishment: what a jurisdiction knows of and charges, and reports, pardons, clearing punishments due and submitting, to test with"
+subs:
+  - name: incidents
+    func: GetIncidents
+    help: the open incidents a jurisdiction knows of, or those of a crime, tag or statute
+    args:
+      - name: jurisdiction
+        type: Faction
+        required: true
+      - name: name
+        type: String
+        help: a crime, tag or statute
+
+  - name: charges
+    func: GetCharges
+    help: the incidents a jurisdiction charges, or those of a crime, tag or statute
+    args:
+      - name: jurisdiction
+        type: Faction
+        required: true
+      - name: name
+        type: String
+        help: a crime, tag or statute
+
+  - name: report
+    func: Report
+    help: reports a crime against the selected reference; prints the incident, or 0 if the crime isn't registered
+    args:
+      - name: crime
+        type: String
+        required: true
+      - name: victim
+        alias: -v
+        type: Form
+        selected: true
+      - name: jurisdiction
+        alias: -j
+        type: Faction
+        help: without one, the victim's crime faction
+
+  - name: pardon
+    func: Pardon
+    help: pardons a jurisdiction's incidents of a crime, tag or statute, or every incident it knows of
+    args:
+      - name: jurisdiction
+        type: Faction
+        required: true
+      - name: name
+        type: String
+        help: a crime, tag or statute
+
+  - name: pardonincident
+    func: PardonIncident
+    help: pardons an incident
+    args:
+      - name: incident
+        type: Int
+        required: true
+
+  - name: clearpunishments
+    func: ClearPunishmentsDue
+    help: clears a jurisdiction's punishments due of a punishment, or all of them
+    args:
+      - name: jurisdiction
+        type: Faction
+        required: true
+      - name: punishment
+        type: String
+        help: a punishment
+
+  - name: submit
+    func: SubmitTo
+    help: the player submits to the selected NPC; prints false if nothing happens, as CnP.SubmitTo says
+    args:
+      - name: npc
+        type: Actor
+        selected: true
+        required: true

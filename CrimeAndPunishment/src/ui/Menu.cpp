@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/Menu.h"
+
+#include "ui/Status.h"
+
+namespace cnp::ui
+{
+	namespace
+	{
+		Json ParseOr(const std::string& a_text, Json a_fallback)
+		{
+			auto parsed = Json::parse(a_text, nullptr, false);
+			return parsed.is_discarded() ? std::move(a_fallback) : std::move(parsed);
+		}
+	}
+
+	Menu::Menu(CnP::API::IAPI1& a_api, Post a_post, Translate a_translate, Forms a_forms) :
+		_client(a_api),
+		_post(std::move(a_post)),
+		_translate(std::move(a_translate)),
+		_forms(std::move(a_forms))
+	{}
+
+	void Menu::Listener::OnEvent(const CnP::API::Event&) noexcept
+	{
+		_menu.Refresh();
+	}
+
+	void Menu::Listen()
+	{
+		_client.Api().Listen(&_listener, CnP::API::kAllEvents);
+	}
+
+	void Menu::Refresh()
+	{
+		if (!_readPosted.exchange(true)) {
+			_post([this] {
+				_readPosted = false;
+				Read();
+			});
+		}
+	}
+
+	void Menu::Read()
+	{
+		auto snapshot = std::make_shared<Snapshot>();
+		snapshot->law = ParseOr(_client.GetLaw(""), Json::object());
+		snapshot->definitions = ParseOr(_client.GetDefinition(""), Json::object());
+		snapshot->files = _client.ListLawFiles();
+		snapshot->errors = _client.ListErrors();
+		snapshot->status = ReadStatus(_client, _forms, snapshot->law, snapshot->definitions);
+		snapshot->selected = _forms.selected ? _forms.selected() : std::string();
+		const std::lock_guard lock(_lock);
+		_snapshot = std::move(snapshot);
+	}
+
+	std::shared_ptr<const Snapshot> Menu::Current() const
+	{
+		const std::lock_guard lock(_lock);
+		return _snapshot;
+	}
+
+	LawView Menu::View() const
+	{
+		auto snapshot = Current();
+		const std::lock_guard lock(_lock);
+		if (_drafts.empty()) {
+			return LawView(std::move(snapshot), _translate);
+		}
+		auto drafted = std::make_shared<Snapshot>(*snapshot);
+		for (const auto& [path, draft] : _drafts) {
+			Put(drafted->law, path, draft.value);
+			drafted->drafts[path] = draft.error;
+		}
+		return LawView(std::move(drafted), _translate);
+	}
+
+	Page Menu::Shown(Page a_opened) const
+	{
+		const auto snapshot = Current();
+		return a_opened == Page::kLaw && snapshot->errors.empty() && snapshot->law.empty() ? Page::kFiles : a_opened;
+	}
+
+	bool Menu::CanChange() const
+	{
+		return Current()->errors.empty();
+	}
+
+	std::optional<Outcome> Menu::LastOutcome() const
+	{
+		const std::lock_guard lock(_lock);
+		return _outcome;
+	}
+
+	void Menu::Run(const Command& a_command, std::vector<std::string> a_values)
+	{
+		++_pending;
+		_post([this, command = a_command, values = std::move(a_values)] {
+			auto result = RunCommand(_client, _forms, *Current(), command, values);
+			Read();
+			{
+				const std::lock_guard lock(_lock);
+				_run = CommandResult{ .command = command.name, .result = std::move(result) };
+			}
+			--_pending;
+		});
+	}
+
+	std::optional<CommandResult> Menu::LastRun() const
+	{
+		const std::lock_guard lock(_lock);
+		return _run;
+	}
+
+	void Menu::Refused(std::string a_what, std::string a_error)
+	{
+		const std::lock_guard lock(_lock);
+		_outcome = Outcome{ .change = std::move(a_what), .error = std::move(a_error) };
+	}
+
+	void Menu::Change(std::string a_what, std::function<std::string(const Client&)> a_change)
+	{
+		++_pending;
+		_post([this, what = std::move(a_what), change = std::move(a_change)]() mutable {
+			auto error = change(_client);
+			Read();
+			{
+				const std::lock_guard lock(_lock);
+				_outcome = Outcome{ .change = std::move(what), .error = std::move(error) };
+			}
+			--_pending;
+		});
+	}
+
+	void Menu::Commit(std::string a_path, Json a_entry, std::string a_what)
+	{
+		++_pending;
+		_post([this, path = std::move(a_path), entry = std::move(a_entry), what = std::move(a_what)]() mutable {
+			auto error = _client.SetLaw(path, entry.dump());
+			Read();
+			{
+				const std::lock_guard lock(_lock);
+				if (error.empty()) {
+					_drafts.erase(path);
+				} else {
+					_drafts[path] = Draft{ .value = std::move(entry), .error = error };
+				}
+				_outcome = Outcome{ .change = std::move(what), .error = std::move(error) };
+			}
+			--_pending;
+		});
+	}
+
+	void Menu::Set(std::string_view a_path, const Json& a_value)
+	{
+		std::optional<std::pair<std::string, Json>> drafted;  // the draft a_path is in, as the edit leaves it
+		{
+			const std::lock_guard lock(_lock);
+			for (const auto& [path, draft] : _drafts) {
+				if (a_path == path && a_value.is_null()) {
+					_outcome = Outcome{ .change = "remove the draft " + path };
+					_drafts.erase(path);
+					return;
+				}
+				if (a_path == path || (a_path.starts_with(path) && a_path.substr(path.size()).starts_with('/'))) {
+					drafted.emplace(path, draft.value);
+					Put(drafted->second, a_path.substr(path.size()), a_value);
+					break;
+				}
+			}
+		}
+		if (drafted) {
+			Commit(std::move(drafted->first), std::move(drafted->second), "set " + std::string(a_path));
+			return;
+		}
+		const auto what = (a_value.is_null() ? "remove " : "set ") + std::string(a_path);
+		Change(what, [path = std::string(a_path), json = a_value.dump()](const Client& a_client) { return a_client.SetLaw(path, json); });
+	}
+
+	void Menu::Edit(const Field& a_field, std::string_view a_text)
+	{
+		std::string error;
+		if (auto value = ValueOf(a_field, a_text, error)) {
+			Set(a_field.path, *value);
+		} else {
+			Refused("set " + a_field.path, std::move(error));
+		}
+	}
+
+	void Menu::SetJson(std::string_view a_path, std::string_view a_json)
+	{
+		Change("set " + std::string(a_path), [path = std::string(a_path), json = std::string(a_json)](const Client& a_client) { return a_client.SetLaw(path, json); });
+	}
+
+	void Menu::Add(const Node& a_map, std::string_view a_name, std::string_view a_choice, Json a_start)
+	{
+		const auto path = Append(a_map.path, a_name);
+		if (auto error = NameError(a_map, a_name); !error.empty()) {
+			Refused("add " + path, std::move(error));
+			return;
+		}
+		if (a_map.chosenBy && !a_choice.empty()) {
+			const bool list = a_map.chosenBy->kind == Kind::kIds;
+			a_start[a_map.chosenBy->key] = list ? Json::array({ std::string(a_choice) }) : Json(std::string(a_choice));
+		}
+		Commit(path, View().Template(path, a_start), "add " + path);
+	}
+
+	void Menu::Import(std::string_view a_file, bool a_merge)
+	{
+		if (a_file.empty()) {
+			Refused(a_merge ? "merge" : "import", "choose a law file");
+			return;
+		}
+		Change(std::string(a_merge ? "merge " : "import ") + std::string(a_file),
+			[file = std::string(a_file), a_merge](const Client& a_client) { return a_client.ImportLaw(file, a_merge); });
+	}
+
+	void Menu::Export(std::string_view a_file)
+	{
+		if (a_file.empty() || a_file.find_first_of("/\\:") != std::string_view::npos) {
+			Refused("export", "name the file without a folder or extension, such as MyLaw");
+			return;
+		}
+		Change("export " + std::string(a_file), [file = std::string(a_file)](const Client& a_client) { return a_client.ExportLaw(file); });
+	}
+}

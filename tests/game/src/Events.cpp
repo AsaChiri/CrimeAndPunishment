@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// CnP's events reach a mod's quests: as SKSE mod events to its scripts, and as Story Manager events (docs/design/05 §2).
 #include "CnP.h"
 #include "CrimeHelpers.h"
 
@@ -9,8 +10,6 @@ using namespace cnp_game_tests;
 
 namespace
 {
-	// Built from tests/game/plugin and tests/game/papyrus.
-	constexpr auto kTestPlugin = "CnPGameTests.esp";
 	constexpr RE::FormID kModEventCount = 0x800;
 	constexpr RE::FormID kModEventIncident = 0x801;
 	constexpr RE::FormID kModEventSender = 0x802;
@@ -18,20 +17,6 @@ namespace
 	constexpr RE::FormID kStoryEventIncident = 0x804;
 	constexpr RE::FormID kStoryQuest = 0x806;
 	constexpr RE::FormID kListenerReady = 0x808;
-	// New games of a large load order keep the scripts busy for minutes.
-	constexpr auto kScriptsCatchUp = 3min;
-
-	template <class T>
-	T* TestForm(RE::FormID a_localId)
-	{
-		auto* form = RE::TESDataHandler::GetSingleton()->LookupForm<T>(a_localId, kTestPlugin);
-		if (!form) {
-			throw Failure(std::format("{} has no form {:X}", kTestPlugin, a_localId));
-		}
-		return form;
-	}
-
-	double Global(RE::FormID a_localId) { return TestForm<RE::TESGlobal>(a_localId)->value; }
 
 	struct Received
 	{
@@ -83,14 +68,12 @@ namespace
 	}
 }
 
-TEST_CASE("events: CnP_IncidentRecorded reaches a quest's script and the Story Manager, also after a load", "[T2]")
+TEST_CASE("a mod's quest gets CnP's events in its scripts, and from the Story Manager, also after a load", "[events]")
 {
 	const bool testPluginLoaded = OnMain([] { return IsPluginLoaded(kTestPlugin); });
 	REQUIRE(testPluginLoaded);
-	GodMode();
-	ImportLaw("Vanilla");
 	// A hold that the other tests leave alone.
-	const auto hold = OnMain([] { return FindNpcs(); })[7];
+	const auto hold = WithTheVanillaLaw()[7];
 	{
 		INFO("before a load");
 		ListenerRegisters();

@@ -21,7 +21,6 @@ namespace vr
 		constexpr std::size_t kItemAt = 0x18;
 		constexpr std::size_t kCountAt = 0x20;
 		constexpr std::size_t kRunningNumberAt = 0x48;
-		constexpr std::size_t kAmountAt = 0x58;
 
 		std::atomic<CnP::API::IAPI1*> api = nullptr;
 		std::mutex lock;
@@ -67,15 +66,11 @@ namespace vr
 			}
 		}
 
-		// As the engine values a theft (42513), for one item.
+		// What one item is worth, as the engine values it for a theft (14978, which 42513 calls).
 		double UnitValue(const RE::TESForm* a_item)
 		{
 			if (!a_item) {
 				return 0.0;
-			}
-			if (a_item->GetFormType() == RE::FormType::NPC) {
-				const auto* setting = RE::GameSettingCollection::GetSingleton()->GetSetting("iCrimeGoldStealHorse");
-				return setting ? setting->GetInteger() : 0.0;
 			}
 			using func_t = std::int32_t(const RE::TESForm*);
 			static REL::Relocation<func_t*> goldValue{ REL::ID(14978) };
@@ -84,15 +79,23 @@ namespace vr
 
 		RE::FormID IdOf(const RE::TESForm* a_form) { return a_form ? a_form->GetFormID() : 0; }
 
+		// A stolen horse is a theft whose item is the horse's actor base.
+		bool IsHorseTheft(const RE::Crime* a_crime)
+		{
+			const auto* item = Read<RE::TESForm*>(a_crime, kItemAt);
+			return TypeOf(a_crime) == RE::PackageNS::CRIME_TYPE::kSteal && item && item->GetFormType() == RE::FormType::NPC;
+		}
+
+		// The engine's report (37679) gives a crime of the player its crime faction; the bounty it works out from the game's settings is the engine's own.
 		void Report(RE::Actor* a_reportedThrough, const RE::Crime* a_crime)
 		{
 			auto* cnp = api.load();
 			const auto* player = RE::PlayerCharacter::GetSingleton();
-			const char* crime = CrimeOf(TypeOf(a_crime));
+			const bool horse = IsHorseTheft(a_crime);
+			const char* crime = horse ? "skyrim:horse_theft" : CrimeOf(TypeOf(a_crime));
 			const auto* bountyFaction = a_crime->crimeFaction;
-			const bool reportedByEngine = Read<std::uint32_t>(a_crime, kAmountAt) != 0;
 			const bool byPlayer = Resolve<RE::Actor>(a_crime, kCriminalAt).get() == player;
-			if (!cnp || !crime || !bountyFaction || !reportedByEngine || !byPlayer) {
+			if (!cnp || !crime || !bountyFaction || !byPlayer) {
 				return;
 			}
 			const auto key = KeyOf(a_crime);
@@ -104,16 +107,23 @@ namespace vr
 				}
 			}
 
+			// A theft's target is what was taken, a horse included; the victim is then the actor the engine reports through, of the owner.
+			const bool theft = TypeOf(a_crime) == RE::PackageNS::CRIME_TYPE::kSteal;
 			const auto target = Resolve<RE::TESObjectREFR>(a_crime, kTargetAt);
-			const bool againstAnActor = target && target->As<RE::Actor>() && target.get() != player;
+			const bool againstAnActor = !theft && target && target->As<RE::Actor>() && target.get() != player;
 			const auto* victim = againstAnActor ? target.get() : a_reportedThrough;
 
 			std::vector<CnP::API::Field> fields;
-			if (TypeOf(a_crime) == RE::PackageNS::CRIME_TYPE::kSteal) {
+			if (theft) {
 				const auto* item = Read<RE::TESForm*>(a_crime, kItemAt);
 				const auto* owner = a_crime->owner ? a_crime->owner : (target ? target->GetOwner() : nullptr);
-				fields = { { "item", static_cast<double>(IdOf(item)), nullptr }, { "count", static_cast<double>(Read<std::int32_t>(a_crime, kCountAt)), nullptr },
-					{ "unitValue", UnitValue(item), nullptr }, { "owner", static_cast<double>(IdOf(owner)), nullptr } };
+				const CnP::API::Field ownerField{ "owner", static_cast<double>(IdOf(owner)), nullptr };
+				if (horse) {
+					fields = { { "horse", static_cast<double>(IdOf(item)), nullptr }, ownerField };
+				} else {
+					fields = { { "item", static_cast<double>(IdOf(item)), nullptr }, { "count", static_cast<double>(Read<std::int32_t>(a_crime, kCountAt)), nullptr },
+						{ "unitValue", UnitValue(item), nullptr }, ownerField };
+				}
 			}
 			const CnP::API::IncidentDesc incident{
 				.crime = crime,

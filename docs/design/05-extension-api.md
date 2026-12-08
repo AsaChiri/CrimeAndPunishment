@@ -10,7 +10,7 @@ Mods that touch crime use this API; what the engine's crime functions do when sc
 | I want to… | Use |
 | --- | --- |
 | add a crime | a definition; report it from Papyrus or C++ |
-| decide whether and when the engine's crimes are reported, such as by witnesses | define the engine's crimes ([04 §3.4](04-definitions-and-the-law.md#34-the-engines-definitions)) and report them from C++, in place of CnP Starter Pack - Vanilla Reports ([03 §5.3](03-engine-integration.md#53-vanilla-reports)) |
+| decide whether and when the engine's crimes are reported, such as by witnesses | define crimes of my own for them ([04 §3.4](04-definitions-and-the-law.md#34-the-engines-definitions)), report them from C++, and have the law turn off Vanilla Reports' ([04 §4.1](04-definitions-and-the-law.md#41-crimes-and-statutes)) |
 | make NPCs come for the player: the game's, another mod's or my own | an enforcement rule in the law that names them. If they are my own, I provide or spawn them while `IsEnforcerWanted` |
 | add what happens when they come: a conversation, a scene, an ambush | an encounter: a definition with its timeout and responses, and a quest with one enforcer alias |
 | add a punishment | a definition, and a quest as its handler, or a built-in handler |
@@ -75,7 +75,7 @@ Event, with the keyword of the same name from `CrimeAndPunishment.esm`, so a que
 
 The IDs are those of the examples in [04](04-definitions-and-the-law.md).
 
-**A crime,** reported once a Justiciar has seen it:
+**A crime,** reported once a Justiciar has seen it. A report without fields is one call, `CnP.Report`:
 
 ```papyrus
 int incident = CnP.BeginReport("talos:worship", None, ThalmorFaction)
@@ -264,8 +264,10 @@ Each place reads what it has, as `Place` in [`Expression.h`](../../CrimeAndPunis
 
 ## 5. C++
 
-C++ covers what needs no quest ([02 §4](02-architecture.md#4-extension-points)); the calls of encounters, punishments and presenters are Papyrus. The
-header is [`CnP/API.h`](../../CrimeAndPunishment/include/CnP/API.h).
+The header is [`CnP/API.h`](../../CrimeAndPunishment/include/CnP/API.h). It has each function of the Papyrus API, which the Papyrus functions call,
+and what only C++ has: expression functions ([§4](#4-expressions)), listeners, the law files that `ImportLaw` can name (`ListLawFiles`) and why CnP
+stopped at load (`ListErrors`). `Report` takes a report's fields at once. A handler is a quest ([02 §4](02-architecture.md#4-extension-points)), and
+its mod makes its calls from the quest's scripts or from C++. CnP's menu uses the API as mods do.
 
 ## 6. Example mods
 

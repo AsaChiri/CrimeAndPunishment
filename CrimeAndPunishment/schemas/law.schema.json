@@ -7,6 +7,12 @@
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
+    "crimes": {
+      "description": "Per installed crime: whether it is registered, so that its reports are taken (04 §4.1)",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/id" },
+      "additionalProperties": { "$ref": "#/definitions/crime" }
+    },
     "jurisdictions": {
       "description": "Faction → code, enforcement rules, presenter, what it forgets and shares, territory (04 §4.2)",
       "type": "object",
@@ -300,6 +306,13 @@
       }
     },
 
+    "crime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "off": { "type": "boolean", "description": "The crime isn't registered: its reports are refused. True to replace a mod's crime with another mod's" }
+      }
+    },
     "encounter": {
       "type": "object",
       "additionalProperties": false,

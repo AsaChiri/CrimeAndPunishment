@@ -7,30 +7,33 @@ How mods that touch crime work with CnP and the CnP Starter Pack ([03 §5](03-en
 
 | Way of touching crime | Example | With CnP |
 | --- | --- | --- |
-| sets, raises or lowers crime gold | Missives (NM:17576), Face Sculptor Expanded (NM:110116) | nothing: no charge, and no pardon. A patch reports or pardons |
+| sets, raises or lowers crime gold | Missives (NM:17576), Face Sculptor Expanded (NM:110116) | setting it to 0 pardons the faction's jurisdiction; other changes do nothing: no charge, and no pardon. A patch reports or pardons |
 | `SetPlayerEnemy` | Scion (NM:41639), Manbeast (NM:44746) | the faction is an enemy, as in the original game |
 | `SendAssaultAlarm`, `SendTrespassAlarm` | Simple Hunting Overhaul (NM:95943), Campfire (NM:667) | the crime the engine reports for that alarm, which Vanilla Reports reports |
-| `SendPlayerToJail`, `PlayerPayCrimeGold` | New Beginnings (NM:4939) | nothing. A start in jail moves the player to the cell itself, as a quest's own prison ([03 §3.4](03-engine-integration.md#34-calls-from-scripts)) |
-| `Game.ClearPrison` | Cutting Room Floor | nothing. A patch clears the punishments due |
+| `SendPlayerToJail` | New Beginnings (NM:4939) | the engine's jail, as in the original game: serving it leaves everything due in CnP, and an escape from it is reported. Without a real jail, it releases the player and CnP pardons the faction's jurisdiction ([03 §3.4](03-engine-integration.md#34-calls-from-scripts)) |
+| `PlayerPayCrimeGold` | | nothing. A patch has the player submit, and the law decides the sentence |
+| `Game.ClearPrison` | Cutting Room Floor | as in the original game, and CnP pardons the faction's jurisdiction and clears its punishments due ([03 §3.4](03-engine-integration.md#34-calls-from-scripts)) |
 | `GetCrimeGold` in scripts or conditions | AJO Jobs Overhaul (NM:109363) | whether the player is wanted ([03 §3.3](03-engine-integration.md#33-crime-gold-is-an-answer)). A mod that decides from the amount needs a patch that moves the decision into the law |
 | Story Manager jail and escape events | USSEP | sent as in the original game |
 | edited jail data | | `cnp:jail` uses the jail markers, chests and outfits |
 | bribe settings | Sensible Bribes (NM:55450) | don't apply: the bribe's price is the law's `price` of `guards:bribe` |
-| alarm distance settings | Realistic AI Detection (NM:2345), USMP | bystanders are alarmed at those distances; which NPCs come for the player is the law's |
+| alarm distance settings | Realistic AI Detection (NM:2345), USMP | bystanders and guards are alarmed at those distances; who arrests the player is the law's |
 | factions that ignore crimes | NARC Remade (NM:17946) | the engine doesn't report, so Vanilla Reports doesn't either |
 | changes who counts as a witness or who reports | Critters Ain't Snitches (NM:15134), Logical Crime Report (NM:45325) | Vanilla Reports reports what the engine reports ([03 §5.3](03-engine-integration.md#53-vanilla-reports)) |
 | shows which witnesses have reported | Witness Indicator (NM:177592) | works: it shows the engine's own state, and Vanilla Reports pardons what the engine withdraws |
 | holds back the engine's own report, such as until a witness reaches a guard | | Vanilla Reports reports when the engine's report runs |
-| holds a bounty or moves crime gold itself, with witnesses of its own | Living Reputation (NM:198143), Witness - For the Prosecution (NM:192599) | its crime gold changes do nothing. Patched, it reports through CnP in place of Vanilla Reports ([03 §5.3](03-engine-integration.md#53-vanilla-reports)), and its rules belong in the law |
+| holds a bounty or moves crime gold itself, with witnesses of its own | Living Reputation (NM:198143), Witness - For the Prosecution (NM:192599) | its crime gold changes do nothing. Patched, it reports crimes of its own through CnP, and the law turns off Vanilla Reports' ([03 §5.3](03-engine-integration.md#53-vanilla-reports)); its rules belong in the law |
 | new crime factions | Travellers of Skyrim | covered by a jurisdiction without `faction`, such as the Vanilla law's |
 | new guards in a crime faction | | picked by enforcement rules for that faction's guards, like the game's own |
-| a DLL that ends hostility without a bounty | Zero Bounty Hostility Fix (NM:95989) | not needed: guards attack over a crime only in an encounter |
+| a DLL that ends hostility without a bounty | Zero Bounty Hostility Fix (NM:95989) | works as in the original game, with CnP's answer as the bounty ([03 §3.3](03-engine-integration.md#33-crime-gold-is-an-answer)) |
 
 **Arrest lines.** Vanilla Guard Scenes replaces the game's arrest conversation, so lines that mods add to the game's arrest conversation don't appear. The
 fixes of USSEP and USMP are in its lines.
 
-**Replaced scripts:** Vanilla Guard Scenes' versions of the original game's scripts that need CnP carry the unofficial patches' fixes, as its lines do. A
-mod that replaces the same scripts conflicts with Vanilla Guard Scenes' versions.
+**The original game's scripts:** the Starter Pack's versions of the scripts that add a bounty ([03 §5.3](03-engine-integration.md#53-vanilla-reports))
+are the original scripts with a report added, and Vanilla Guard Scenes' version of `WIDeadBody01`'s quest script also carries the unofficial patches'
+fixes, as its lines do. The Unofficial Skyrim Special Edition Patch replaces none of these scripts. A mod that replaces one of them conflicts with it: the
+one that wins in the load order is used, and a patch adds the report to the other.
 
 **Patches** call CnP's API; CnP's log lists the calls that need one ([02 §11](02-architecture.md#11-diagnostics)).
 
@@ -56,7 +59,7 @@ decides how its crimes, NPCs, encounters and punishments fit with everything els
 | A mod that… | Provides | Adds to the law | Keeps |
 | --- | --- | --- | --- |
 | notices crimes of its own (ELAF Crime Report While Lockpicking NM:112271, NPCs React To Necromancy NM:70428) | crime definitions | statutes for them, which can differ per hold | noticing them, its dialogue, and reporting them |
-| decides whether and when the engine's crimes are reported, such as witnesses who must reach a guard first | the definitions of the engine's crimes ([04 §3.4](04-definitions-and-the-law.md#34-the-engines-definitions)) and their reports; it is installed in place of Vanilla Reports | — | its witnesses, and what stops them |
+| decides whether and when the engine's crimes are reported, such as witnesses who must reach a guard first | crime definitions of its own for the engine's crimes, and their reports ([04 §3.4](04-definitions-and-the-law.md#34-the-engines-definitions)) | Vanilla Reports' crimes turned off ([04 §4.1](04-definitions-and-the-law.md#41-crimes-and-statutes)), and statutes for its own | its witnesses, and what stops them |
 | defeats or captures the player (Acheron NM:108159) | a call when an NPC has defeated the player: the player submits to that NPC ([01 §6.1](01-concepts.md#61-submitting-to-an-npc)) | — | the defeat, in an encounter or outside one |
 | sends bounty hunters | its hunters, as NPCs | enforcement rules that make its hunters start an encounter, the guards' arrest or another mod's | the hunters, spawned while an enforcement rule asks for them |
 | adds NPCs who arrest like guards | the NPCs | enforcement rules that make them start the guards' arrest | the NPCs |

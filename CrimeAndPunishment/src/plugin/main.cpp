@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bridge/Hooks.h"
+#include "bridge/Menu.h"
 #include "bridge/Papyrus.h"
 #include "bridge/Runtime.h"
 
@@ -16,6 +17,9 @@ namespace
 			return;
 		}
 		switch (a_message->type) {
+		case SKSE::MessagingInterface::kPostLoad:
+			cnp::bridge::InstallMenu(Runtime::Get().GetApi());
+			break;
 		case SKSE::MessagingInterface::kPostPostLoad:
 			Runtime::Get().OnPostPostLoad();
 			break;
@@ -76,8 +80,7 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 		logger::warn("this version of the game is untested; CnP is developed on {}", kDevelopedOn.string("."));
 	}
 
-	Runtime::Get();
-	if (!cnp::bridge::InstallHooks()) {
+	if (!cnp::bridge::InstallHooks(Runtime::Get().GetCore())) {
 		logger::critical("could not install the hooks");
 		return false;
 	}
