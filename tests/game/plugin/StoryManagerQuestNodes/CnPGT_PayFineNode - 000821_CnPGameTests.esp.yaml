@@ -1,0 +1,9 @@
+FormKey: 000821:CnPGameTests.esp
+EditorID: CnPGT_PayFineNode
+Parent: 00081F:CnPGameTests.esp
+PreviousSibling: Null
+QuestFlags:
+- SharesEvent
+MaxConcurrentQuests: 0
+Quests:
+- Quest: 00081B:CnPGameTests.esp

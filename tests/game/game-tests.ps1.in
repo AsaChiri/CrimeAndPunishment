@@ -1,18 +1,22 @@
 # Runs CnP's in-game tests (docs/design/03 §7) in Mod Organizer 2 with the Skyrim Test Framework's launcher, once it has built this build folder and deployed
 # it. CMake writes it into the build folder from tests/game/game-tests.ps1.in, with this machine's paths. MO2 and the game must be closed.
-# Usage: pwsh game-tests.ps1 [-Tests <Catch2 test spec>[,<spec>]] [-Save <save name>] [-Resync] [-KeepOpen] [-Minutes 30] [-Shadow]
+# Usage: pwsh game-tests.ps1 [-Tests <Catch2 test spec>[,<spec>]] [-Save <save name>] [-Resync] [-KeepOpen] [-Minutes 30] [-MemoryLimitGB 24] [-Shadow] [-Full]
 #   -Tests "[guards]"              the tests of a feature, by its tag (docs/design/03 §7)
 #   -Tests "[reports]","~*horse*"  the tests tagged reports except those whose names hold "horse"
 #   -Tests "[.]"                   only the disabled (hidden) tests
 #   -Resync                        the test profile made again from the profile Default
 #   -Shadow                        shadow mode on for the run, through the test mod's CrimeAndPunishment.ini; without -Tests, the tests tagged shadow
+#   -Full                          the full load order: the profile "@CNP_GAME_TEST_PROFILE@ (full)", a copy of Default, in place of the mods
+#                                  that CNP_GAME_TEST_MODS lists
 param(
 	[string[]]$Tests,
 	[string]$Save,
 	[switch]$Resync,
 	[switch]$KeepOpen,
 	[int]$Minutes = 30,
-	[switch]$Shadow
+	[int]$MemoryLimitGB,
+	[switch]$Shadow,
+	[switch]$Full
 )
 
 # Building needs the compiler's environment, as a developer prompt sets it.
@@ -28,13 +32,17 @@ if ($LASTEXITCODE) {
 
 $settings = "@CNP_DEPLOY_DIR@/@CNP_GAME_TEST_MOD@/SKSE/Plugins/CrimeAndPunishment.ini"
 [void]$PSBoundParameters.Remove("Shadow")
+[void]$PSBoundParameters.Remove("Full")
+$mods = @(@CNP_GAME_TEST_MODS_LIST@)
+$testProfile = if ($Full) { "@CNP_GAME_TEST_PROFILE@ (full)" } else { "@CNP_GAME_TEST_PROFILE@" }
+if ($Full) { $mods = @() }
 if ($Shadow) {
 	Set-Content -Path $settings -Value "[Diagnostics]`nbShadowMode = true"
 	if (-not $Tests) { $PSBoundParameters["Tests"] = [string[]]@("[shadow]") }
 }
 try {
 	& "@PROJECT_SOURCE_DIR@/extern/SkyrimTestFramework/launcher/Invoke-SkyrimTests.ps1" -MO2 "@CNP_MO2@" -Instance "@CNP_MO2_INSTANCE@" -Plugin CnPGameTests `
-		-Mod "@CNP_GAME_TEST_MOD@" -Esp CnPGameTests.esp -TestProfile "@CNP_GAME_TEST_PROFILE@" -DisableMO2Plugins @(@CNP_MO2_PLUGINS_OFF_LIST@) `
+		-Mod "@CNP_GAME_TEST_MOD@" -Esp CnPGameTests.esp -TestProfile $testProfile -Mods $mods -DisableMO2Plugins @(@CNP_MO2_PLUGINS_OFF_LIST@) `
 		@PSBoundParameters
 } finally {
 	if ($Shadow) { Remove-Item -Force $settings -ErrorAction SilentlyContinue }

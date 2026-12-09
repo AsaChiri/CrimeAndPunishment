@@ -283,15 +283,14 @@ namespace cnp
 		Guarded([&] { AddAll(_core.GetModifiers(), a_modifiers); });
 	}
 
-	CnP::API::ID Api::GetSentence(const char* const* a_modifiers, std::uint32_t a_count) noexcept
+	CnP::API::ID Api::GetSentence() noexcept
 	{
-		return Guarded(CnP::API::ID{ 0 }, [&] {
-			std::vector<Id> modifiers;
-			for (std::uint32_t i = 0; a_modifiers && i < a_count; ++i) {
-				modifiers.emplace_back(Text(a_modifiers[i]));
-			}
-			return _core.GetSentence(modifiers);
-		});
+		return Guarded(CnP::API::ID{ 0 }, [&] { return _core.GetSentence(); });
+	}
+
+	CnP::API::ID Api::ApplyModifier(CnP::API::ID a_sentence, const char* a_modifier) noexcept
+	{
+		return Guarded(CnP::API::ID{ 0 }, [&] { return _core.ApplyModifier(a_sentence, Text(a_modifier)); });
 	}
 
 	void Api::GetPunishments(CnP::API::ID a_sentence, CnP::API::IStringSink& a_punishments) const noexcept

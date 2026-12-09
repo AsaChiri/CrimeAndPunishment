@@ -1,0 +1,26 @@
+FormKey: 000848:VanillaGuardScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VGS_TIF_Influence
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VGS_TIF_Influence
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: VGS_TIF_Influence
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+ResponseData: 0A2C51:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000805:VanillaGuardScenes.esp
+  ComparisonValue: 1

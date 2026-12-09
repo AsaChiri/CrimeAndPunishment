@@ -238,9 +238,9 @@ TEST_CASE("the Status and Debug pages read the game: the Debug page reports a cr
 	CHECK(shown->crime == "skyrim:trespass");
 	CHECK_FALSE(shown->statutes.empty());
 
-	OnMain([incident, npc] {
+	OnMain([incident] {
 		Api().PardonIncident(incident);
-		Remove(npc);
 		return true;
 	});
+	Remove(npc);
 }

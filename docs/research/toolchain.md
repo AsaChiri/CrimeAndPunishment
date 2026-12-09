@@ -57,10 +57,11 @@ TrueHUD, Precision and OAR export an API-request function found with `GetProcAdd
 | remark-cli, remark-validate-links | remarkjs (unified collective), MIT, 12.0.1 and 13.1.0, last released 2024 and 2025-02 |
 | yaml | eemeli, ISC, 2.9.1, released 2026-09, maintained |
 | Spriggit | Mutagen-Modding/Spriggit, GPL-3.0, CLI 0.41.0 (2026-07-02), maintained. `serialize` writes a plugin as YAML, one file per record; `deserialize` builds it back, byte for byte. It installs its Skyrim translation package from NuGet on first use, which needs the .NET SDK. Records are rebuilt sorted by editor ID. The CLI is the .NET tool `Spriggit.CLI` on NuGet, command `spriggit`, for .NET 10; 0.41.0 is its latest stable version (2026-07-08) |
+| SEQ file | `SEQ/<plugin>.seq`, which the Creation Kit writes for a plugin whose quests start with the game and have topics: those quests' form IDs as the plugin numbers them, 4 bytes each, little-endian. Without it the game doesn't load the lines of those topics (seen in the in-game tests). Spriggit doesn't write it; the build does, with `cmake/SeqFile` and the Mutagen that comes with Spriggit |
 | Papyrus compiler | the Creation Kit's `Papyrus Compiler/PapyrusCompiler.exe`, which isn't redistributable, and so neither are the game's script sources in the Creation Kit's `Scripts.zip`. Its exit code is not 0 when a script fails. Its output isn't reproducible: a `.pex` holds the compile time and the user's and machine's names, and the order of its strings changes between runs |
 
 ## Co-save
 
 - SKSE remaps FormIDs when plugins are reordered, including light plugins.
 - If a plugin is missing, `ResolveFormID` fails. A raw ID saved again would later be read against a different load order. (Reasoned from how the remapping works, not tested.)
-- IDs starting with `0xFF` are created in play and may be gone.
+- IDs starting with `0xFF` are created in play and may be gone. The game gives the ID of one it has deleted to a form it creates later.

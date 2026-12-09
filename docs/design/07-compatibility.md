@@ -31,9 +31,9 @@ How mods that touch crime work with CnP and the CnP Starter Pack ([03 §5](03-en
 fixes of USSEP and USMP are in its lines.
 
 **The original game's scripts:** the Starter Pack's versions of the scripts that add a bounty ([03 §5.3](03-engine-integration.md#53-vanilla-reports))
-are the original scripts with a report added, and Vanilla Guard Scenes' version of `WIDeadBody01`'s quest script also carries the unofficial patches'
-fixes, as its lines do. The Unofficial Skyrim Special Edition Patch replaces none of these scripts. A mod that replaces one of them conflicts with it: the
-one that wins in the load order is used, and a patch adds the report to the other.
+are the original scripts with a report added, and Vanilla Guard Scenes' version of `WIDeadBody01`'s quest script also has the player submit. The
+Unofficial Skyrim Special Edition Patch replaces none of these scripts. A mod that replaces one of them conflicts with it: the one that wins in the
+load order is used, and a patch adds the report to the other.
 
 **Patches** call CnP's API; CnP's log lists the calls that need one ([02 §11](02-architecture.md#11-diagnostics)).
 

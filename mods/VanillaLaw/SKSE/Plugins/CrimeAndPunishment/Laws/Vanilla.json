@@ -119,8 +119,8 @@
   //   alert:  guards within 4000 units, the engine's alert distance, arrest when a crime was reported after the last arrest ended.
   //   talk:   a guard the player talks to arrests while anything is charged or due, except within a day after the player chose "never mind"
   //           in that hold.
-  // The Reach's guards wait while Cidhna Mine's ambush waits for the player who ran from it (MS01GuardAmbushQuest, 0x210CD: stage 10 done,
-  // 100 not); then Vanilla Guard Scenes' Reach guard takes the player into the story.
+  // The Reach's guards wait while Cidhna Mine's story has the player, from the ambush the player ran from (MS01GuardAmbushQuest, 0x210CD:
+  // stage 10 done) until MS02 (0x40A5E) is completed: Vanilla Guard Scenes' Reach guard takes the player into the story, whose jail is the mine.
   "enforcement": {
     "vanilla:whiterun": {
       "attack": { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
@@ -194,17 +194,17 @@
                   "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" } },
     "vanilla:reach": {
       "attack": { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetStageDone 0x210CD~Skyrim.esm 100 == 1"],
+                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
                   "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
       "arrest": { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
                   "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetStageDone 0x210CD~Skyrim.esm 100 == 1"],
+                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
                   "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
       "alert":  { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetStageDone 0x210CD~Skyrim.esm 100 == 1"],
+                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
                   "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
       "talk":   { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetStageDone 0x210CD~Skyrim.esm 100 == 1"],
+                  "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
                   "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" } },
     "vanilla:winterhold": {
       "attack": { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",

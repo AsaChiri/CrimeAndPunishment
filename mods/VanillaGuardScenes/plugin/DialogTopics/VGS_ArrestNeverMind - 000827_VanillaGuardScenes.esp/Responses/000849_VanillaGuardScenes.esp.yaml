@@ -1,0 +1,27 @@
+FormKey: 000849:VanillaGuardScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VGS_TIF_NeverMind
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VGS_TIF_NeverMind
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: VGS_TIF_NeverMind
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+  - Random
+FavorLevel: None
+ResponseData: 03403B:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000806:VanillaGuardScenes.esp
+  ComparisonValue: 1

@@ -196,7 +196,8 @@ namespace CnP::API
 		// ---- Sentencing ----
 		// A sentence is an ID, 0 for none; its charges are numbered from 0.
 		virtual void GetModifiers(IStringSink& a_modifiers) const noexcept = 0;
-		virtual ID GetSentence(const char* const* a_modifiers, std::uint32_t a_count) noexcept = 0;
+		virtual ID GetSentence() noexcept = 0;
+		virtual ID ApplyModifier(ID a_sentence, const char* a_modifier) noexcept = 0;
 		virtual void GetPunishments(ID a_sentence, IStringSink& a_punishments) const noexcept = 0;
 		virtual double GetSentenceValue(ID a_sentence, const char* a_punishment, const char* a_param) const noexcept = 0;
 		virtual bool MeetsRequirement(ID a_sentence, const char* a_punishment) const noexcept = 0;

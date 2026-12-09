@@ -1,0 +1,7 @@
+FormKey: 000820:VanillaGuardScenes.esp
+EditorID: VGS_ArrestBranch
+Quest: 000800:VanillaGuardScenes.esp
+Category: Player
+Flags:
+- Blocking
+StartingTopic: 000821:VanillaGuardScenes.esp

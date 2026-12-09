@@ -79,7 +79,9 @@ Function EndCustody(string asPresenter) global native
 ; modifiers and conversions. Labels are read with GetLaw, as JSON strings, such as "/modifiers/vanilla:guild_influence/label" or
 ; "/punishments/skyrim:fine/conversions/serve/label".
 string[] Function GetModifiers() global native      ; available now
-int Function GetSentence(string[] asModifiers) global native  ; 0 if there is nothing to sentence; modifiers not available are left out
+int Function GetSentence() global native             ; 0 if there is nothing to sentence
+; The sentence with this modifier as well, as a new sentence; 0 if the modifier isn't available now. Modifiers apply before conversions.
+int Function ApplyModifier(int aiSentence, string asModifier) global native
 string[] Function GetPunishments(int aiSentence) global native
 float Function GetSentenceValue(int aiSentence, string asPunishment, string asParam) global native
 bool Function MeetsRequirement(int aiSentence, string asPunishment) global native       ; its `requires`, e.g. enough gold for the fine

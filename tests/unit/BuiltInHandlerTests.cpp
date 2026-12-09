@@ -50,7 +50,7 @@ TEST_CASE("a built-in handler's failure acts as PunishmentDone(punishment, false
 	}
 }
 
-TEST_CASE("an escape during a jail punishment of cnp:jail fails it and records skyrim:jail_escape; outside one, nothing changes", "[built-in-handlers]")
+TEST_CASE("an escape from the engine's jail records skyrim:jail_escape in the prison faction's jurisdiction, and fails a jail punishment of cnp:jail", "[built-in-handlers]")
 {
 	SpecWorld world(R"({ "statutes": { "s:escape": { "match": { "crimes": ["skyrim:jail_escape"] },
 	                                                 "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } } } } },
@@ -62,35 +62,67 @@ TEST_CASE("an escape during a jail punishment of cnp:jail fails it and records s
 	                                   "encounter": "guards:arrest" } } } })");
 	world.ReportCrime("skyrim:assault", kWhiterun);
 	REQUIRE(world.core.AcceptSentence(world.Sentence(kWhiterun)));
-	auto escapeChangesNothing = [&] {
-		const auto saved = world.core.Save();
-		const auto events = world.game.events.size();
-		world.core.Escaped();
-		CHECK(world.core.Save() == saved);
-		CHECK(world.game.events.size() == events);
-	};
 
-	SECTION("during the jail: it fails and stays due, the escape is recorded in Whiterun, and rules match both")
+	SECTION("during the jail punishment: it fails and stays due, the escape is recorded in Whiterun, and rules match both")
 	{
 		world.core.PunishmentDone("skyrim:fine", true);
 		REQUIRE(world.core.CurrentPunishment() == "skyrim:jail");
 		const auto jail = world.core.GetStage()->current;
-		world.core.Escaped();
+		world.core.Escaped(kWhiterun);
 		CHECK(Last(world.game, EventType::kPunishmentEnded).number == 0);
 		CHECK_FALSE(world.core.GetStage());
 		CHECK(world.core.FindDue(jail) != nullptr);
 		CHECK(world.Known(kWhiterun, "skyrim:jail_escape") == 1);
 		CHECK(world.Rules() == std::vector<Id>{ "jailed", "escape" });
 	}
-	SECTION("during the fine: nothing changes")
+	SECTION("from a jail a script started, during the fine: the fine goes on, and the escape is recorded in the prison's jurisdiction")
 	{
 		REQUIRE(world.core.CurrentPunishment() == "skyrim:fine");
-		escapeChangesNothing();
+		world.core.Escaped(kRift);
+		CHECK(world.core.CurrentPunishment() == "skyrim:fine");
+		CHECK(world.Known(kRift, "skyrim:jail_escape") == 1);
+		CHECK(world.Known(kWhiterun, "skyrim:jail_escape") == 0);
 	}
-	SECTION("with the jail due but no punishment carried out: nothing changes")
+	SECTION("from a jail a script started, with nothing carried out: the punishments due stay due")
 	{
 		world.core.PunishmentDone("skyrim:fine", false);
 		REQUIRE(world.core.CurrentPunishment().empty());
-		escapeChangesNothing();
+		world.core.Escaped(kWhiterun);
+		CHECK(PunishmentsDue(world, kWhiterun) == std::vector<Id>{ "skyrim:fine", "skyrim:jail" });
+		CHECK(world.Known(kWhiterun, "skyrim:jail_escape") == 1);
 	}
+}
+
+TEST_CASE("a script that clears a faction's crime gold or its prison pardons the jurisdiction and clears its punishments due, a running jail included", "[built-in-handlers]")
+{
+	SpecWorld world;
+	world.ReportCrime("skyrim:assault", kWhiterun);
+	REQUIRE(world.core.AcceptSentence(world.Sentence(kWhiterun)));
+	world.core.PunishmentDone("skyrim:fine", true);
+	REQUIRE(world.core.CurrentPunishment() == "skyrim:jail");
+	world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 10));
+	world.core.ClearedByScript(kWhiterun);
+	CHECK(Last(world.game, EventType::kPunishmentEnded).number == -1);
+	CHECK(LastCall(world.game, "punishment ended").handler == "cnp:jail/");
+	CHECK_FALSE(world.core.GetStage());
+	CHECK(PunishmentsDue(world, kWhiterun).empty());
+	CHECK(world.Known(kWhiterun) == 0);
+}
+
+TEST_CASE("enforcement waits while the player is in the engine's jail, and then goes on", "[built-in-handlers]")
+{
+	SpecWorld world;
+	world.game.AddGuard(kGuard, kWhiterun);
+	world.game.inJail = true;
+	world.ReportCrime("skyrim:assault", kWhiterun);
+	world.core.Update();
+	CHECK(world.core.IsWaiting());
+	CHECK_FALSE(world.Running());
+	CHECK(world.core.RequestEncounter(kGuard).empty());
+	CHECK_FALSE(world.core.IsEnforcerWanted(kGuard));
+
+	world.game.inJail = false;
+	world.core.Update();
+	CHECK(world.Running());
+	CHECK(world.Enforcer() == kGuard);
 }

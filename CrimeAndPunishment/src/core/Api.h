@@ -43,7 +43,8 @@ namespace cnp
 		const char* GetCustody(CnP::API::IScratch& a_scratch) const noexcept override;
 		void EndCustody(const char* a_presenter) noexcept override;
 		void GetModifiers(CnP::API::IStringSink& a_modifiers) const noexcept override;
-		CnP::API::ID GetSentence(const char* const* a_modifiers, std::uint32_t a_count) noexcept override;
+		CnP::API::ID GetSentence() noexcept override;
+		CnP::API::ID ApplyModifier(CnP::API::ID a_sentence, const char* a_modifier) noexcept override;
 		void GetPunishments(CnP::API::ID a_sentence, CnP::API::IStringSink& a_punishments) const noexcept override;
 		double GetSentenceValue(CnP::API::ID a_sentence, const char* a_punishment, const char* a_param) const noexcept override;
 		bool MeetsRequirement(CnP::API::ID a_sentence, const char* a_punishment) const noexcept override;

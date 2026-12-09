@@ -83,6 +83,7 @@ The paths of your machine go in a `CMakeUserPresets.json`, which git ignores, as
 | `CNP_MO2` | `ModOrganizer.exe`, which the tests in game run in |
 | `CNP_MO2_INSTANCE` | MO2's instance, unless it is portable; `Skyrim Special Edition` by default |
 | `CNP_GAME_TEST_PROFILE` | the MO2 profile the tests in game run in, `CnP Tests` by default, made from the profile `Default` when it is missing |
+| `CNP_GAME_TEST_MODS` | the mods besides CnP's that the tests in game enable, such as SKSE's scripts, Address Library, SKSE Menu Framework and ConsoleUtil Extended: each run turns the profile's other mods off. None: the mods of `Default` |
 | `CNP_MO2_PLUGINS_OFF` | MO2's plugins turned off while the tests in game run |
 
 ```json
@@ -107,7 +108,8 @@ and while a file it deployed has changed in that folder, such as a plugin saved 
 Other files there, such as MO2's `meta.ini`, stay.
 
 `pwsh build/release/tests/game/game-tests.ps1` builds and deploys, then runs the tests in game through MO2 with the Skyrim Test Framework's launcher, in the profile
-`CNP_GAME_TEST_PROFILE` with CnP Game Tests enabled. `-Tests` selects tests with Catch2's test specs, such as a feature's tag, `-Tests "[reports]"`; the script lists its
+`CNP_GAME_TEST_PROFILE` with CnP Game Tests enabled, and only CnP's mods and `CNP_GAME_TEST_MODS` besides it; `-Full` runs them with every mod of `Default`, in
+a profile of its own. `-Tests` selects tests with Catch2's test specs, such as a feature's tag, `-Tests "[reports]"`; the script lists its
 other options. MO2 and the game must be closed.
 
 ## License

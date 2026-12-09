@@ -9,3 +9,5 @@ ModHeader:
   MasterReferences:
   - Master: Skyrim.esm
     FileSize: 0
+  - Master: Dragonborn.esm
+    FileSize: 0

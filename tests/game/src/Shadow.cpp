@@ -18,9 +18,8 @@ TEST_CASE("in shadow mode, the engine's crime functions run as in the original g
 	const auto faction = hold.hold.crimeFaction;
 	Pardon(faction);
 	auto* crimeFaction = OnMain([faction] { return RE::TESForm::LookupByID<RE::TESFaction>(faction); });
-	constexpr auto kScript = "CnPGT_ScriptCalls";
-	CallGlobal(kScript, "SetCrimeGold", crimeFaction, 0);
-	CallGlobal(kScript, "SetCrimeGoldViolent", crimeFaction, 0);
+	CallPapyrusGlobalAndWait(kScriptCalls, "SetCrimeGold", crimeFaction, 0);
+	CallPapyrusGlobalAndWait(kScriptCalls, "SetCrimeGoldViolent", crimeFaction, 0);
 
 	auto* gold = RE::TESForm::LookupByID(kGold);
 	Committed crime;
@@ -30,10 +29,10 @@ TEST_CASE("in shadow mode, the engine's crime functions run as in the original g
 	});
 	CHECK(std::ranges::contains(OnMain([faction] { return Charges(faction); }), crime.incident));
 	// Crime gold is the engine's own: the pickpocketing's bounty, not CnP's answer.
-	const auto bounty = OnMain([] { return GameSettingInt("iCrimeGoldPickpocket"); });
+	const auto bounty = OnMain([] { return GameSetting("iCrimeGoldPickpocket")->GetInteger(); });
 	CHECK(crime.goldAfter == crime.goldBefore + static_cast<std::uint32_t>(bounty));
-	CallGlobal(kScript, "SetCrimeGold", crimeFaction, 500);
-	const auto read = CallGlobal(kScript, "GetCrimeGold", crimeFaction);
+	CallPapyrusGlobalAndWait(kScriptCalls, "SetCrimeGold", crimeFaction, 500);
+	const auto read = CallPapyrusGlobalAndWait(kScriptCalls, "GetCrimeGold", crimeFaction);
 	CHECK((read.IsInt() ? read.GetSInt() : -1) == 500);
 
 	const auto guard = PlaceGuard(hold, 3000.0f, 0.0f);
@@ -42,15 +41,12 @@ TEST_CASE("in shadow mode, the engine's crime functions run as in the original g
 		actor->EnableAI(false);
 		return actor;
 	});
-	const auto begun = CallGlobal("CnP", "RequestEncounter", guardActor);
+	const auto begun = CallPapyrusGlobalAndWait("CnP", "RequestEncounter", guardActor);
 	CHECK(begun.IsString());
 	CHECK(begun.GetString().empty());
 
-	OnMain([guard] {
-		Remove(guard);
-		return true;
-	});
-	CallGlobal(kScript, "SetCrimeGold", crimeFaction, 0);
-	CallGlobal(kScript, "SetCrimeGoldViolent", crimeFaction, 0);
+	Remove(guard);
+	CallPapyrusGlobalAndWait(kScriptCalls, "SetCrimeGold", crimeFaction, 0);
+	CallPapyrusGlobalAndWait(kScriptCalls, "SetCrimeGoldViolent", crimeFaction, 0);
 	Pardon(faction);
 }

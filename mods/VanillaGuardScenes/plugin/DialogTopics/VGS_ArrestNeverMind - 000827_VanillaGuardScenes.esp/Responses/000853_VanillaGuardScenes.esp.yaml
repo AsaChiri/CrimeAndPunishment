@@ -1,0 +1,10 @@
+FormKey: 000853:VanillaGuardScenes.esp
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+ResponseData: 03403B:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData

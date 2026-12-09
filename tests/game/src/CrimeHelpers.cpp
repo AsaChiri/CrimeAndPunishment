@@ -4,7 +4,6 @@
 #include "CnP.h"
 
 #include <cstring>
-#include <numbers>
 #include <variant>
 
 #undef GetObject  // <Windows.h>'s, which renames BGSDefaultObjectManager::GetObject
@@ -31,22 +30,24 @@ namespace cnp_game_tests
 			return process && process->high ? process->high->lightLevel : -1.0f;
 		}
 
-		void SetSetting(const char* a_name, float a_value)
-		{
-			auto* settings = RE::GameSettingCollection::GetSingleton();
-			if (auto* setting = settings ? settings->GetSetting(a_name) : nullptr) {
-				setting->data.f = a_value;
-			}
-		}
-
 		// Again in every scene: a torch burns out.
 		void LightTorch()
 		{
 			OnMain([] { CallPapyrus(Player(), "Actor", "EquipItem", RE::TESForm::LookupByID(kTorch), false, true); return true; });
 			std::this_thread::sleep_for(2s);
 		}
+
+		bool IgnoresACrime(const RE::TESNPC& a_npc)
+		{
+			using Flag = RE::FACTION_DATA::Flag;
+			constexpr std::uint32_t kIgnores = Flag::kIgnoresCrimes_Murder | Flag::kIgnoresCrimes_Assult | Flag::kIgnoresCrimes_Stealing |
+											   Flag::kIngoresCrimes_Trespass | Flag::kIgnoresCrimes_Pickpocket | Flag::kIgnoresCrimes_Werewolf;
+			return std::ranges::any_of(a_npc.factions, [](const RE::FACTION_RANK& a_rank) { return a_rank.faction && (a_rank.faction->data.flags & kIgnores) != 0; });
+		}
 	}
 
+	// NPCs of each hold's crime faction that report every crime, common ones first: none of their factions ignores a crime, as the faction of the
+	// patients in Whiterun's temple ignores theft (docs/research/vanilla-crime-system.md §3).
 	std::vector<HoldNpcs> FindNpcs()
 	{
 		std::vector<HoldNpcs> holds;
@@ -55,7 +56,7 @@ namespace cnp_game_tests
 			std::vector<RE::TESNPC*> common, unique;
 			for (auto* npc : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESNPC>()) {
 				const auto* race = npc ? npc->race : nullptr;
-				if (!faction || !race || npc->crimeFaction != faction || npc->IsEssential() || npc->IsProtected() || npc->baseTemplateForm ||
+				if (!faction || !race || npc->crimeFaction != faction || npc->IsEssential() || npc->IsProtected() || npc->baseTemplateForm || IgnoresACrime(*npc) ||
 					!race->GetPlayable() || race->IsChildRace()) {
 					continue;
 				}
@@ -65,52 +66,6 @@ namespace cnp_game_tests
 			holds.push_back({ hold, std::move(common) });
 		}
 		return holds;
-	}
-
-	RE::ObjectRefHandle Place(RE::TESBoundObject* a_base, float a_distanceInFront, float a_sideToTheRight)
-	{
-		auto* player = Player();
-		const auto placed = a_base ? player->PlaceObjectAtMe(a_base, false) : nullptr;
-		if (!placed) {
-			return {};
-		}
-		const float angle = player->GetAngleZ();
-		const RE::NiPoint3 forward{ std::sin(angle), std::cos(angle), 0.0f };
-		const RE::NiPoint3 right{ std::cos(angle), -std::sin(angle), 0.0f };
-		placed->SetPosition(player->GetPosition() + forward * a_distanceInFront + right * a_sideToTheRight);
-		placed->SetAngle({ 0.0f, 0.0f, angle + std::numbers::pi_v<float> });
-		return placed->CreateRefHandle();
-	}
-
-	void Remove(RE::ObjectRefHandle a_handle)
-	{
-		if (const auto ref = a_handle.get()) {
-			ref->Disable();
-			ref->SetDelete(true);
-		}
-	}
-
-	RE::Actor* ActorOf(RE::ObjectRefHandle a_handle)
-	{
-		const auto ref = a_handle.get();
-		return ref ? ref->As<RE::Actor>() : nullptr;
-	}
-
-	std::int32_t Detection(RE::Actor* a_actor) { return a_actor ? a_actor->RequestDetectionLevel(Player(), RE::DETECTION_PRIORITY::kCritical) : -1; }
-
-	std::string Sight(RE::ObjectRefHandle a_npc)
-	{
-		auto* actor = ActorOf(a_npc);
-		auto* player = Player();
-		if (!actor) {
-			return "the NPC is gone";
-		}
-		bool unused = false;
-		const auto* process = actor->GetActorRuntimeData().currentProcess;
-		return std::format("{} {:X}: {:.0f} units away, facing {:.0f} degrees off the player, AI {}, {} process, line of sight {}, in combat {}, detects the player at {}",
-			actor->GetName(), actor->GetFormID(), actor->GetPosition().GetDistance(player->GetPosition()), actor->GetHeadingAngle(player->GetPosition(), true),
-			actor->IsAIEnabled() ? "on" : "off", process && process->InHighProcess() ? "high" : "not high", actor->HasLineOfSight(player, unused) ? "yes" : "no",
-			actor->IsInCombat() ? "yes" : "no", Detection(actor));
 	}
 
 	std::uint32_t Gold(RE::FormID a_crimeFaction)
@@ -231,13 +186,6 @@ namespace cnp_game_tests
 		return nullptr;
 	}
 
-	std::int32_t GameSettingInt(const char* a_name)
-	{
-		auto* settings = RE::GameSettingCollection::GetSingleton();
-		const auto* setting = settings ? settings->GetSetting(a_name) : nullptr;
-		return setting ? setting->GetInteger() : -1;
-	}
-
 	namespace
 	{
 		// Where the engine reads a faction's pickpocket bounty (docs/research/vanilla-crime-system.md §9: 37680).
@@ -248,11 +196,7 @@ namespace cnp_game_tests
 				throw Failure(std::format("no crime faction {:X}", a_crimeFaction));
 			}
 			if (faction->data.flags & RE::FACTION_DATA::Flag::kCrimeGold_UseDefaults) {
-				auto* setting = RE::GameSettingCollection::GetSingleton()->GetSetting("iCrimeGoldPickpocket");
-				if (!setting) {
-					throw Failure("no setting iCrimeGoldPickpocket");
-				}
-				return &setting->data.i;
+				return &GameSetting("iCrimeGoldPickpocket")->data.i;
 			}
 			return &faction->crimeData.crimevalues.pickpocketCrimeGold;
 		}
@@ -289,8 +233,16 @@ namespace cnp_game_tests
 		alarm(a_witness, a_werewolf);
 	}
 
+	RE::FormID PrisonFaction()
+	{
+		const auto* faction = Player()->GetPlayerRuntimeData().currentPrisonFaction;
+		return faction ? faction->GetFormID() : 0;
+	}
+
 	std::vector<HoldNpcs> WithTheVanillaLaw()
 	{
+		EndConversation();
+		ReturnToStart();
 		GodMode();
 		const bool esmLoaded = OnMain([] { return IsPluginLoaded("CrimeAndPunishment.esm"); });
 		CHECK(esmLoaded);
@@ -322,7 +274,7 @@ namespace cnp_game_tests
 			if (usable) {
 				return handle;
 			}
-			OnMain([handle] { Remove(handle); return true; });
+			Remove(handle);
 		}
 		throw Failure(std::format("no NPC of {}'s crime faction to place", a_hold.hold.name));
 	}
@@ -380,7 +332,7 @@ namespace cnp_game_tests
 				if (usable) {
 					return { handle, base };
 				}
-				OnMain([handle] { Remove(handle); return true; });
+				Remove(handle);
 			}
 			throw Failure(std::format("no guard of {} to place: {}", a_hold.hold.name, searched));
 		}
@@ -394,7 +346,7 @@ namespace cnp_game_tests
 	RE::TESNPC* GuardBase(const HoldNpcs& a_hold)
 	{
 		const auto [handle, base] = PlaceAGuard(a_hold, 3000.0f, 0.0f);
-		OnMain([handle] { Remove(handle); return true; });
+		Remove(handle);
 		return base;
 	}
 
@@ -407,7 +359,7 @@ namespace cnp_game_tests
 			const auto npc = PlaceNpc(a_hold, 0.0f);
 			std::int32_t level = 0;
 			const bool detected = WaitFor([&] { return (level = OnMain([npc] { return Detection(ActorOf(npc)); })) > 0; }, 10s);
-			OnMain([npc] { Remove(npc); return true; });
+			Remove(npc);
 			steps += std::format("{}{}: detection {}, light level {:.0f}", steps.empty() ? "" : "; ", a_how, level, OnMain([] { return LightLevel(); }));
 			return detected;
 		};
@@ -419,8 +371,8 @@ namespace cnp_game_tests
 		}
 		if (!npcDetectsPlayer) {
 			OnMain([] {
-				SetSetting("fDetectionSneakLightMod", 15.0f);
-				SetSetting("fSneakBaseValue", -15.0f);
+				GameSetting("fDetectionSneakLightMod")->data.f = 15.0f;
+				GameSetting("fSneakBaseValue")->data.f = -15.0f;
 				return true;
 			});
 			npcDetectsPlayer = seen("with a torch, fDetectionSneakLightMod 15 and fSneakBaseValue -15");
@@ -436,7 +388,6 @@ namespace cnp_game_tests
 		logger::info("committing {} in {}", a_crime, a_hold.hold.name);
 		const auto faction = a_hold.hold.crimeFaction;
 		Committed result{ .crime = a_crime, .goldBefore = OnMain([faction] { return Gold(faction); }), .fields = std::move(a_fields) };
-		WaitUntilPlaying(1min);
 		const auto waited = Clock::now();
 		const bool sees = WaitOnMain([a_witness] { return Detection(ActorOf(a_witness)) > 0; }, 15s);
 		const auto sight = std::format("after {} s, {}", std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - waited).count(),
@@ -446,6 +397,7 @@ namespace cnp_game_tests
 		OnMain([a_commitOnMain] { a_commitOnMain(); return true; });
 		WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kIncidentRecorded, a_crime).empty(); }, 10s);
 		std::this_thread::sleep_for(3s);  // a second report of the same crime would come within this
+		logger::info("witness after the crime: {}", OnMain([a_witness] { return Sight(a_witness); }));
 		result.goldAfter = OnMain([faction] { return Gold(faction); });
 		const auto record = OnMain([a_type] { return RecordOf(a_type); });
 		const auto incidents = EventsSince(mark, CnP::API::EventType::kIncidentRecorded, a_crime);
@@ -462,40 +414,68 @@ namespace cnp_game_tests
 		return result;
 	}
 
+	namespace
+	{
+		// The NPCs of a scene, taken out however it ends: one left behind would witness the next scene, or stand between it and the player.
+		class Cast
+		{
+		public:
+			Cast() = default;
+			Cast(const Cast&) = delete;
+			Cast& operator=(const Cast&) = delete;
+			~Cast()
+			{
+				try {
+					Dismiss();
+				} catch (const std::exception& e) {
+					logger::error("an NPC of the scene wasn't taken out: {}", e.what());
+				}
+			}
+
+			void Dismiss()
+			{
+				// A conversation with one of them ends with the scene.
+				EndConversation();
+				while (!npcs.empty()) {
+					const auto npc = npcs.back();
+					npcs.pop_back();
+					Remove(npc);
+				}
+			}
+
+			std::vector<RE::ObjectRefHandle> npcs;
+		};
+	}
+
 	void Scene(const HoldNpcs& a_hold, int a_npcs, const std::function<void(const std::vector<RE::ObjectRefHandle>&)>& a_play)
 	{
+		ReturnToStart();
 		if (playerNeedsTorch) {
 			LightTorch();
 		}
 		// An NPC placed can fail to see the player, facing them in the light, and one of a load order's NPCs can keep failing: each try places
-		// another. A message box that a mod opens pauses the game, and NPCs with it.
+		// another.
 		const auto placeSeeing = [&](float a_sideToTheRight) {
 			constexpr int kTries = 3;
 			std::vector<const RE::TESNPC*> blind;
 			for (int i = 0; i < kTries; ++i) {
-				WaitUntilPlaying(1min);
 				const auto npc = PlaceNpc(a_hold, a_sideToTheRight, blind);
 				if (WaitOnMain([npc] { return Detection(ActorOf(npc)) > 0; }, 10s)) {
 					return npc;
 				}
 				logger::info("placed another: {}", OnMain([npc] { return Sight(npc); }));
 				blind.push_back(OnMain([npc] { return static_cast<const RE::TESNPC*>(ActorOf(npc)->GetActorBase()); }));
-				OnMain([npc] { Remove(npc); return true; });
+				Remove(npc);
 			}
 			throw Failure(std::format("no NPC of {} placed sees the player", a_hold.hold.name));
 		};
-		std::vector<RE::ObjectRefHandle> npcs;
+		Cast cast;
 		for (int i = 0; i < a_npcs; ++i) {
-			npcs.push_back(placeSeeing(i * 100.0f));
+			cast.npcs.push_back(placeSeeing(i * 100.0f));
 		}
 		std::this_thread::sleep_for(5s);  // time to see the player
-		a_play(npcs);
-		OnMain([npcs] {
-			for (const auto& npc : npcs) {
-				Remove(npc);
-			}
-			return true;
-		});
+		a_play(cast.npcs);
+		cast.Dismiss();
 		std::this_thread::sleep_for(2s);
 	}
 
@@ -517,7 +497,30 @@ namespace cnp_game_tests
 			"skyrim:theft", CrimeType::kSteal, a_hold, a_witness,
 			[item, gold, a_witness] { Player()->StealAlarm(item.get().get(), gold, 1, 1, ActorOf(a_witness)->GetActorBase(), false); },
 			std::format("item {}, count 1, unitValue 1, owner {}", kGold, owner));
-		OnMain([item] { Remove(item); return true; });
+		Remove(item);
 		return crime;
+	}
+
+	Comeback::~Comeback()
+	{
+		constexpr RE::FormID kWhiterun = kHolds[0].crimeFaction;
+		constexpr RE::FormID kRift = kHolds[1].crimeFaction;
+		try {
+			Pardon(kWhiterun);
+			Pardon(kRift);
+			if (OnMain(PrisonFaction) != 0) {
+				CallPapyrusGlobalAndWait(kScriptCalls, "ClearPrison");
+			}
+			OnMain([] {
+				if (auto* chest = Faction(kWhiterun)->crimeData.factionPlayerInventoryContainer) {
+					CallPapyrus(chest, "ObjectReference", "RemoveAllItems", static_cast<RE::TESObjectREFR*>(Player()), false, false);
+				}
+				return true;
+			});
+			ReturnToStart();
+			Pardon(kWhiterun);
+		} catch (const std::exception& e) {
+			logger::error("the player wasn't brought back: {}", e.what());
+		}
 	}
 }

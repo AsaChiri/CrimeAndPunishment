@@ -5,7 +5,7 @@ namespace cnp
 {
 	bool Core::IsWaiting() const
 	{
-		return _encounter.has_value() || _custody.has_value() || _stage.has_value();
+		return _encounter.has_value() || _custody.has_value() || _stage.has_value() || _game.InJail();
 	}
 
 	std::vector<std::pair<FormID, const Rule*>> Core::ApplyingRules() const

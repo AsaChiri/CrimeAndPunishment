@@ -1,0 +1,17 @@
+FormKey: 000859:VanillaGuardScenes.esp
+Flags:
+  Flags:
+  - Random
+  ResetHours: 0.09997711
+FavorLevel: None
+ResponseData: 02C171:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: IsGuardConditionData
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 02BE3B:Skyrim.esm
+  ComparisonValue: 1

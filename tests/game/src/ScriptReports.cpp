@@ -17,11 +17,11 @@ namespace
 	std::int32_t BeginTheft()
 	{
 		auto* whiterun = OnMain([] { return RE::TESForm::LookupByID<RE::TESFaction>(kWhiterun); });
-		const auto begun = CallGlobal("CnP", "BeginReport", RE::BSFixedString("skyrim:theft"), static_cast<RE::TESForm*>(nullptr), whiterun);
+		const auto begun = CallPapyrusGlobalAndWait("CnP", "BeginReport", RE::BSFixedString("skyrim:theft"), static_cast<RE::TESForm*>(nullptr), whiterun);
 		const auto id = begun.IsInt() ? begun.GetSInt() : 0;
 		REQUIRE(id > 0);
-		CallGlobal("CnP", "SetFieldInt", id, RE::BSFixedString("count"), 1);
-		CallGlobal("CnP", "SetFieldInt", id, RE::BSFixedString("unitValue"), 300);
+		CallPapyrusGlobalAndWait("CnP", "SetFieldInt", id, RE::BSFixedString("count"), 1);
+		CallPapyrusGlobalAndWait("CnP", "SetFieldInt", id, RE::BSFixedString("unitValue"), 300);
 		return id;
 	}
 
@@ -130,7 +130,7 @@ TEST_CASE("Vanilla Reports' versions of the original game's scripts each report 
 	{
 		CheckReports({ "SF_DB09MaroAmbushScene_00064269", 0x64269, "Fragment_1", "skyrim:murder" }, kHaafingar);
 		OnMain([] {
-			CallPapyrusGlobal("CnPGT_ScriptCalls", "EnablePlayerControls");
+			CallPapyrusGlobal(kScriptCalls, "EnablePlayerControls");
 			return true;
 		});
 	}
@@ -141,10 +141,7 @@ TEST_CASE("Vanilla Reports' versions of the original game's scripts each report 
 		auto* speakerRef = OnMain([speaker] { return speaker.get()->AsReference(); });
 		REQUIRE(speakerRef);
 		CheckReports({ "TIF__0002C6AA", 0x2C6AA, "Fragment_2", "skyrim:disturbing_the_peace", 0x2C6A1 }, hold.hold.crimeFaction, speakerRef);
-		OnMain([speaker] {
-			Remove(speaker);
-			return true;
-		});
+		Remove(speaker);
 	}
 }
 
@@ -165,14 +162,14 @@ TEST_CASE("a mod's report built in steps with the Papyrus API is recorded once i
 	CHECK_FALSE(Charged(unsent));
 
 	const auto sent = BeginTheft();
-	CallGlobal("CnP", "SendReport", sent);
+	CallPapyrusGlobalAndWait("CnP", "SendReport", sent);
 	const bool recorded = WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kIncidentRecorded).empty(); }, 10s);
 	REQUIRE(recorded);
 	CHECK(static_cast<std::int32_t>(EventsSince(mark, CnP::API::EventType::kIncidentRecorded).front().number) == sent);
 	CHECK(Charged(sent));
 
-	CallGlobal("CnP", "SetFieldInt", sent, RE::BSFixedString("count"), 5);
-	CallGlobal("CnP", "SendReport", sent);
+	CallPapyrusGlobalAndWait("CnP", "SetFieldInt", sent, RE::BSFixedString("count"), 5);
+	CallPapyrusGlobalAndWait("CnP", "SendReport", sent);
 	std::this_thread::sleep_for(5s);
 	CHECK(EventsSince(mark, CnP::API::EventType::kIncidentRecorded).size() == 1);
 	CHECK(Charged(sent));

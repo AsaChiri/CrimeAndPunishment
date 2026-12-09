@@ -1,0 +1,23 @@
+FormKey: 000825:CnPGameTests.esp
+EditorID: CnPGT_Post
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPGT_PostScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Npc
+      Object: 000825:CnPGameTests.esp
+      Alias: 0
+  FileName: ''
+Flags:
+- StartGameEnabled
+Priority: 0
+QuestFormVersion: 0
+NextAliasID: 1
+Aliases:
+- Name: Npc
+  Flags:
+  - Optional
+  PackageData:
+  - 0654E2:Skyrim.esm
+  VoiceTypes: Null

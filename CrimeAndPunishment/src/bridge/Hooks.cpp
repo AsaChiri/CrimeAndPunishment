@@ -20,8 +20,8 @@ namespace cnp::bridge
 		{
 			kCrimeCode,    // the engine's crime code: the crime gold writes it makes are ignored without a log line
 			kConfronting,  // an alarmed actor reaching the player: crime gold reads 0
-			kBountyLine,   // the report and the withdrawal: their HUD line isn't shown
-			kOwn,          // CnP's own calls
+			kBountyLine,   // the report, the withdrawal and the escape: their HUD line isn't shown
+			kOwn,          // CnP's own calls to the engine's jail
 			kCount
 		};
 
@@ -38,8 +38,27 @@ namespace cnp::bridge
 			Marking& operator=(const Marking&) = delete;
 		};
 
-		// Out of shadow mode (02 §11), CnP takes the functions over, except for its own calls.
-		bool TakenOver() { return !core->Shadow() && !Marked(Marker::kOwn); }
+		// Out of shadow mode (02 §11), CnP takes the functions over.
+		bool TakenOver() { return !core->Shadow(); }
+
+		// The jail punishment the player serves, which the hooks read on any thread.
+		std::mutex servedLock;
+		std::optional<ServedJail> served;
+
+		std::optional<ServedJail> Served()
+		{
+			const std::lock_guard lock(servedLock);
+			return served;
+		}
+
+		RE::TESFaction* PrisonFaction(RE::PlayerCharacter* a_player) { return a_player ? a_player->GetPlayerRuntimeData().currentPrisonFaction : nullptr; }
+
+		// The core runs on the main thread.
+		template <class F>
+		void OnMain(F&& a_task)
+		{
+			SKSE::GetTaskInterface()->AddTask(std::forward<F>(a_task));
+		}
 
 		// The native function that the Papyrus virtual machine is calling on this thread.
 		struct NativeCallOnThread
@@ -193,9 +212,8 @@ namespace cnp::bridge
 					return;
 				}
 				if (a_faction && ScriptClears(a_amount)) {
-					SKSE::GetTaskInterface()->AddTask([faction = a_faction->GetFormID(), text = FactionText(a_faction), caller = ScriptCaller()] {
-						core->Pardon(faction, {});
-						core->ClearPunishmentsDue(faction);
+					OnMain([faction = a_faction->GetFormID(), text = FactionText(a_faction), caller = ScriptCaller()] {
+						core->ClearedByScript(faction);
 						logger::info("pardoned {} and cleared its punishments due: its crime gold was cleared from {}", text, caller);
 					});
 					return;
@@ -345,7 +363,137 @@ namespace cnp::bridge
 			}
 		};
 
-		// H12: DebugNotification. The bounty lines of the report and the withdrawal aren't shown (03 §3.4).
+		// ---- The engine's fine and jail (03 §3.4, §3.5; docs/research/vanilla-crime-system.md §5) ----
+
+		const char* YesNo(bool a_value) { return a_value ? "true" : "false"; }
+
+		// H8: the payment does nothing: CnP's fine is cnp:fine, which takes its gold itself.
+		struct PayFine : Original<40659, void(RE::PlayerCharacter*, RE::TESFaction*, bool, bool)>
+		{
+			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_goToJail, bool a_removeStolenItems)
+			{
+				Seen();
+				if (!TakenOver()) {
+					original(a_player, a_faction, a_goToJail, a_removeStolenItems);
+					return;
+				}
+				LogIgnored(_ReturnAddress(), "PayFine({}, goToJail {}, removeStolenItems {})", FactionText(a_faction), YesNo(a_goToJail),
+					YesNo(a_removeStolenItems));
+			}
+		};
+
+		// H8: a script's jail runs as in the original game, except during a jail punishment that the player serves, when it does nothing.
+		// Without a real jail, its ClearPrison pardons (H11). The engine defers a call made during a paired animation, and calls this again
+		// from the player's update.
+		struct GoToPrison : Original<40655, void(RE::PlayerCharacter*, RE::TESFaction*, bool, bool)>
+		{
+			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_removeInventory, bool a_realJail)
+			{
+				Seen();
+				if (TakenOver() && !Marked(Marker::kOwn) && Served()) {
+					LogIgnored(_ReturnAddress(), "GoToPrison({}, removeInventory {}, realJail {}) during a jail punishment", FactionText(a_faction),
+						YesNo(a_removeInventory), YesNo(a_realJail));
+					return;
+				}
+				original(a_player, a_faction, a_removeInventory, a_realJail);
+			}
+		};
+
+		// The jail punishment the player serves, while they are in its jail.
+		std::optional<ServedJail> ServedHere(RE::PlayerCharacter* a_player)
+		{
+			const auto jail = TakenOver() ? Served() : std::nullopt;
+			const auto* prison = PrisonFaction(a_player);
+			return jail && prison && prison->GetFormID() == jail->faction ? jail : std::nullopt;
+		}
+
+		// H9: serving time. When the engine releases the player from the jail punishment they serve, the punishment is done.
+		struct ServePrisonTime : Original<40657, void(RE::PlayerCharacter*)>
+		{
+			static void Thunk(RE::PlayerCharacter* a_player)
+			{
+				Seen();
+				const auto jail = ServedHere(a_player);
+				original(a_player);
+				if (jail && !PrisonFaction(a_player)) {
+					OnMain([punishment = jail->punishment] {
+						logger::info("the engine released the player: {} is done", punishment);
+						core->PunishmentDone(punishment, true);
+					});
+				}
+			}
+		};
+
+		// H9: serving time's skill loss, which takes the progress of floor(crime gold × fCrimeGoldSkillPenaltyMult) skills. For the jail punishment
+		// the player serves, it takes the punishment's skillLoss: each time, the skill with the least progress above 0 loses it, as the engine
+		// chooses (41583).
+		using PlayerSkills = RE::PlayerCharacter::PlayerSkills;
+
+		struct TakeSkillProgress : Original<41568, void(PlayerSkills*, std::uint32_t)>
+		{
+			static void Thunk(PlayerSkills* a_skills, std::uint32_t a_crimeGold)
+			{
+				Seen();
+				const auto jail = ServedHere(RE::PlayerCharacter::GetSingleton());
+				if (!jail || !a_skills || !a_skills->data) {
+					original(a_skills, a_crimeGold);
+					return;
+				}
+				auto& skills = a_skills->data->skills;
+				for (std::uint32_t taken = 0; taken < jail->skillLoss; ++taken) {
+					const auto least = std::ranges::min_element(skills, {}, [](const auto& a_skill) { return a_skill.xp > 0.0f ? a_skill.xp : FLT_MAX; });
+					if (least->xp <= 0.0f) {
+						break;
+					}
+					least->xp = 0.0f;
+				}
+				logger::info("serving {} took the progress of up to {} skills", jail->punishment, jail->skillLoss);
+			}
+		};
+
+		// H10: the engine finds an escape from its jail, whoever started the jail, and adds a bounty, which is ignored, with a HUD line, which
+		// isn't shown. The escape is reported to the prison faction's jurisdiction, also in shadow mode.
+		struct SetEscaping : Original<40660, void(RE::PlayerCharacter*, bool, bool)>
+		{
+			static void Thunk(RE::PlayerCharacter* a_player, bool a_flag, bool a_escaped)
+			{
+				Seen();
+				auto* prison = PrisonFaction(a_player);
+				if (TakenOver()) {
+					const Marking<Marker::kCrimeCode, Marker::kBountyLine> mark;
+					original(a_player, a_flag, a_escaped);
+				} else {
+					original(a_player, a_flag, a_escaped);
+				}
+				if (a_escaped && prison && !PrisonFaction(a_player)) {
+					OnMain([faction = prison->GetFormID(), text = FactionText(prison)] {
+						logger::info("the player escaped from the jail of {}", text);
+						core->Escaped(faction);
+					});
+				}
+			}
+		};
+
+		// H11: ClearPrison, which only Game.ClearPrison, PayFine and GoToPrison without a real jail call. One that isn't CnP's own pardons the
+		// prison faction's jurisdiction and clears its punishments due.
+		struct ClearPrison : Original<40709, void(RE::PlayerCharacter*)>
+		{
+			static void Thunk(RE::PlayerCharacter* a_player)
+			{
+				Seen();
+				auto* prison = PrisonFaction(a_player);
+				if (prison && TakenOver() && !Marked(Marker::kOwn)) {
+					OnMain([faction = prison->GetFormID(), text = FactionText(prison),
+							   caller = nativeCall.function ? ScriptCaller() : CodeCaller(_ReturnAddress())] {
+						core->ClearedByScript(faction);
+						logger::info("pardoned {} and cleared its punishments due: its prison was cleared from {}", text, caller);
+					});
+				}
+				original(a_player);
+			}
+		};
+
+		// H12: DebugNotification. The bounty lines of the report, the withdrawal and the escape aren't shown (03 §3.4).
 		struct ShowNotification : Original<52933, void(const char*, const char*, bool)>
 		{
 			static void Thunk(const char* a_text, const char* a_sound, bool a_cancelIfQueued)
@@ -385,14 +533,14 @@ namespace cnp::bridge
 		};
 	}
 
-	OwnCalls::OwnCalls()
-	{
-		++marked[std::to_underlying(Marker::kOwn)];
-	}
+	OwnCalls::OwnCalls() { ++marked[std::to_underlying(Marker::kOwn)]; }
 
-	OwnCalls::~OwnCalls()
+	OwnCalls::~OwnCalls() { --marked[std::to_underlying(Marker::kOwn)]; }
+
+	void SetServedJail(std::optional<ServedJail> a_jail)
 	{
-		--marked[std::to_underlying(Marker::kOwn)];
+		const std::lock_guard lock(servedLock);
+		served = std::move(a_jail);
 	}
 
 	bool InstallHooks(Core& a_core)
@@ -409,8 +557,9 @@ namespace cnp::bridge
 			Attach<ClearAllCrimeGold>("H3 ClearAllCrimeGold") && Attach<GetCrimeGold>("H4 GetCrimeGoldValue") &&
 			Attach<GetViolentCrimeGold>("H4 violent crime gold") && Attach<GetNonViolentCrimeGold>("H4 non-violent crime gold") &&
 			Attach<StartAlarm>("H1 StartAlarm") && Attach<ArrestOnSight>("H5 arrest on sight") && Attach<Withdrawal>("H6 withdrawal") &&
-			Attach<ConfrontAlarmTarget>("H7 ConfrontAlarmTarget") && Attach<ShowNotification>("H12 DebugNotification") &&
-			Attach<NativeCall>("Papyrus native call");
+			Attach<ConfrontAlarmTarget>("H7 ConfrontAlarmTarget") && Attach<PayFine>("H8 PayFine") && Attach<GoToPrison>("H8 GoToPrison") &&
+			Attach<ServePrisonTime>("H9 ServePrisonTime") && Attach<TakeSkillProgress>("H9 skill loss") && Attach<SetEscaping>("H10 SetEscaping") && Attach<ClearPrison>("H11 ClearPrison") &&
+			Attach<ShowNotification>("H12 DebugNotification") && Attach<NativeCall>("Papyrus native call");
 		if (!attached) {
 			DetourTransactionAbort();
 			return false;

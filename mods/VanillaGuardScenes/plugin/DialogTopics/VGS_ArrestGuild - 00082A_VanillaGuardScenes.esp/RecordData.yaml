@@ -1,0 +1,8 @@
+FormKey: 00082A:VanillaGuardScenes.esp
+EditorID: VGS_ArrestGuild
+Name:
+  TargetLanguage: English
+  Value: I'm with the Guild. Is this enough to clear my bounty? (<Global=VGS_GuildFine> gold)
+Branch: 000820:VanillaGuardScenes.esp
+Quest: 000800:VanillaGuardScenes.esp
+SubtypeName: CUST

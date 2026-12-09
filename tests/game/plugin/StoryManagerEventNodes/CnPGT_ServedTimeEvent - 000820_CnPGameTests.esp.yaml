@@ -1,0 +1,7 @@
+FormKey: 000820:CnPGameTests.esp
+EditorID: CnPGT_ServedTimeEvent
+Parent: 00005B:Skyrim.esm
+PreviousSibling: Null
+Flags: []
+MaxConcurrentQuests: 0
+Type: ServedTime

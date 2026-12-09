@@ -11,9 +11,9 @@ TEST_CASE("GetSentence gives a sentence ID, or 0 if there is nothing to sentence
 	SpecWorld w(R"x({ "statutes": { "s:theft": { "when": "=global('0x801~Favor.esp') == 0" } } })x");
 	w.Steal(kWhiterun, 150);
 	REQUIRE(w.Custody(kWhiterun));
-	CHECK(w.core.GetSentence({}) != 0);
+	CHECK(w.core.GetSentence() != 0);
 	w.game.globals[kFavorDone] = 1;
-	CHECK(w.core.GetSentence({}) == 0);
+	CHECK(w.core.GetSentence() == 0);
 }
 
 TEST_CASE("punishments merge, crimes don't: each report is its own incident and charge, and the sentence merges the charges' punishments per ID", "[sentences]")
@@ -110,9 +110,9 @@ TEST_CASE("a sentence can be asked for as often as needed, with other modifiers 
 	SpecWorld w(R"({ "modifiers": { "m:half": { "label": "$Half", "effects": { "halve": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } } } } } })");
 	w.Steal(kWhiterun, 150);
 	const auto plain = w.Sentence(kWhiterun);
-	const auto halved = w.core.GetSentence({ "m:half" });
+	const auto halved = w.core.ApplyModifier(plain, "m:half");
 	const auto served = w.core.Convert(plain, "skyrim:fine", "serve", 0);
-	const auto again = w.core.GetSentence({});
+	const auto again = w.core.GetSentence();
 	CHECK(plain != 0);
 	CHECK(halved != 0);
 	CHECK(served != 0);
@@ -261,7 +261,7 @@ TEST_CASE("sentencing works only during custody; a sentence of a custody that ha
 	SECTION("outside custody")
 	{
 		CHECK(w.core.GetModifiers().empty());
-		CHECK(w.core.GetSentence({}) == 0);
+		CHECK(w.core.GetSentence() == 0);
 	}
 	SECTION("a sentence asked in a custody that has ended")
 	{
@@ -305,7 +305,7 @@ TEST_CASE("AcceptSentence refuses a sentence that is out of date", "[sentences]"
 							  R"x("=floor(incident.count * incident.unitValue * 1.5)")x")
 					.empty());
 		CHECK_FALSE(world.core.AcceptSentence(sentence));
-		CHECK(ValueOf(world, world.core.GetSentence({}), "skyrim:fine", "gold") == 450);
+		CHECK(ValueOf(world, world.core.GetSentence(), "skyrim:fine", "gold") == 450);
 	}
 	SECTION("a new incident was reported in the jurisdiction")
 	{

@@ -54,6 +54,8 @@ namespace cnp
 
 		// Whether the player is outside the jurisdiction: its territory, or the locations that name its faction.
 		virtual bool IsAway(FormID a_faction, std::span<const FormID> a_territory) const = 0;
+		// Whether the player is in the engine's jail, whoever started it.
+		virtual bool InJail() const = 0;
 
 		// nullptr and a_error if they don't parse.
 		virtual std::shared_ptr<const ICondition> CompileConditions(const std::vector<std::string>& a_conditions, std::string& a_error) const = 0;

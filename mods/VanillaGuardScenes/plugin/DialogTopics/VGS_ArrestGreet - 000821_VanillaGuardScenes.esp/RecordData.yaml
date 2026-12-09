@@ -1,0 +1,9 @@
+FormKey: 000821:VanillaGuardScenes.esp
+EditorID: VGS_ArrestGreet
+Name:
+  TargetLanguage: English
+  Value: What's the problem?
+Branch: 000820:VanillaGuardScenes.esp
+Quest: 000800:VanillaGuardScenes.esp
+Subtype: ForceGreet
+SubtypeName: PFGT

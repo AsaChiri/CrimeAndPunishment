@@ -221,7 +221,15 @@ Event OnCnPCustody(Faction akJurisdiction, Actor akEnforcer)
 
     bool done = false
     while !done && CnP.GetCustody() == "magistrate:court"      ; custody also ends when this presenter's timeout runs out
-        int sentence = CnP.GetSentence(granted)
+        int sentence = CnP.GetSentence()
+        int i = 0
+        while i < granted.Length
+            int modified = CnP.ApplyModifier(sentence, granted[i])
+            if modified                     ; 0 for one no longer available
+                sentence = modified
+            endif
+            i += 1
+        endwhile
         ReadVerdict(sentence)
         string conversion = ChooseConversion(CnP.GetConversions(sentence, "skyrim:fine"))   ; offered by their labels; "" for none
         if conversion != ""

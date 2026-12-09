@@ -295,28 +295,44 @@ namespace cnp
 		return found && InCustodyOf(found->jurisdiction) ? found : nullptr;
 	}
 
-	std::uint32_t Core::GetSentence(const std::vector<Id>& a_modifiers)
+	std::uint32_t Core::Keep(std::shared_ptr<Sentence> a_sentence)
+	{
+		a_sentence->id = NextId();
+		const auto id = a_sentence->id;
+		_sentences.emplace(id, std::move(a_sentence));
+		return id;
+	}
+
+	std::uint32_t Core::GetSentence()
 	{
 		if (_stopped || !_law || !_custody) {
 			return 0;
 		}
 		const FormID jurisdiction = _custody->jurisdiction;
 		Invalidate();  // a mod asks: the charges are worked out again
-		if (!HasSomethingToSentence(jurisdiction)) {
+		return HasSomethingToSentence(jurisdiction) ? Keep(BuildSentence(jurisdiction, {})) : 0;
+	}
+
+	std::uint32_t Core::ApplyModifier(std::uint32_t a_sentence, std::string_view a_modifier)
+	{
+		const auto* sentence = SentenceInCustody(a_sentence);
+		const auto modifier = Lower(a_modifier);
+		if (!sentence || !std::ranges::contains(AvailableModifiers(sentence->jurisdiction), modifier)) {
 			return 0;
 		}
-		const auto available = AvailableModifiers(jurisdiction);
-		std::vector<Id> modifiers;
-		for (const auto& id : a_modifiers) {
-			if (std::ranges::find(available, Lower(id)) != available.end()) {
-				modifiers.push_back(Lower(id));
+		auto modifiers = sentence->modifiers;
+		if (!std::ranges::contains(modifiers, modifier)) {
+			modifiers.push_back(modifier);
+		}
+		// Modifiers apply before conversions: the sentence's conversions are made again, in their order.
+		auto result = BuildSentence(sentence->jurisdiction, modifiers);
+		for (const auto& made : sentence->conversions) {
+			result = ApplyConversion(*result, made.punishment, made.conversion, made.amount);
+			if (!result) {
+				return 0;
 			}
 		}
-		auto sentence = BuildSentence(jurisdiction, modifiers);
-		sentence->id = NextId();
-		const auto id = sentence->id;
-		_sentences.emplace(id, std::move(sentence));
-		return id;
+		return Keep(std::move(result));
 	}
 
 	Sentence* Core::SentenceById(std::uint32_t a_id)
@@ -486,13 +502,7 @@ namespace cnp
 	{
 		const auto* sentence = SentenceInCustody(a_sentence);
 		auto result = sentence ? ApplyConversion(*sentence, a_punishment, a_conversion, a_amount) : nullptr;
-		if (!result) {
-			return 0;
-		}
-		result->id = NextId();
-		const auto id = result->id;
-		_sentences.emplace(id, std::move(result));
-		return id;
+		return result ? Keep(std::move(result)) : 0;
 	}
 
 	double Core::GetChargeValue(std::uint32_t a_sentence, std::size_t a_charge, std::string_view a_punishment, std::string_view a_param) const

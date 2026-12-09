@@ -128,7 +128,8 @@ its data as it was loaded. The player fixes the cause, such as a missing or chan
   punishments due.
 - **Read again or worked out after a load:** definitions, from their files; the compiled law; charges; the enforcement rules that apply.
 - Forms are stored as plugin name plus local ID, and forms created in play (`0xFF`) as their ID. A form the game can't find or has deleted, such as the
-  victim of an old incident, is read as none.
+  victim of an old incident, is read as none. The game gives the ID of a form created in play that it deletes to forms it creates later, so
+  what names such a form names none from its deletion on (`TESFormDeleteEvent`).
 - Handlers' Papyrus scripts keep their state in the game's save and continue from it after a load.
 
 ## 9. Files
@@ -174,6 +175,8 @@ event. A change that fails its checks shows the error and changes nothing. When 
   and the console prints what the function returns. It shows what a jurisdiction knows of and charges, and reports, pardons, clears
   punishments due and submits, to test with; the law is changed in the menu, whose Debug page offers the same commands. A `<jurisdiction>` is its
   crime faction, as a form ID such as `0x267ea` or `0x267ea|skyrim.esm`, and a `<name>` is a crime, tag or statute. `cnp` alone lists the commands.
+  ConsoleUtil Extended passes a reference only once the game has a script object for it, which the game makes when a script gets the reference:
+  `cnp submit` takes an NPC that has an `Actor` object, and `cnp report` a victim with an object of any type. The Debug page takes any reference.
 
   | Command | Calls |
   | --- | --- |

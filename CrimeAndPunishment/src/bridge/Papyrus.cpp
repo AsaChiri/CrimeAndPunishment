@@ -181,11 +181,11 @@ namespace cnp::bridge
 			return NamesOf([&](auto& a_modifiers) { Api().GetModifiers(a_modifiers); });
 		}
 
-		std::int32_t GetSentence(Tag*, std::vector<std::string> a_modifiers)
+		std::int32_t GetSentence(Tag*) { return static_cast<std::int32_t>(Api().GetSentence()); }
+
+		std::int32_t ApplyModifier(Tag*, std::int32_t a_sentence, RE::BSFixedString a_modifier)
 		{
-			std::vector<const char*> modifiers;
-			std::ranges::transform(a_modifiers, std::back_inserter(modifiers), &std::string::c_str);
-			return static_cast<std::int32_t>(Api().GetSentence(modifiers.data(), static_cast<std::uint32_t>(modifiers.size())));
+			return static_cast<std::int32_t>(Api().ApplyModifier(Number(a_sentence), a_modifier.c_str()));
 		}
 
 		Strings GetPunishments(Tag*, std::int32_t a_sentence)
@@ -291,6 +291,7 @@ namespace cnp::bridge
 		CNP_NATIVE(EndCustody);
 		CNP_NATIVE(GetModifiers);
 		CNP_NATIVE(GetSentence);
+		CNP_NATIVE(ApplyModifier);
 		CNP_NATIVE(GetPunishments);
 		CNP_NATIVE(GetSentenceValue);
 		CNP_NATIVE(MeetsRequirement);

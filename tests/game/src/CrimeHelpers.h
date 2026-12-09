@@ -41,11 +41,6 @@ namespace cnp_game_tests
 	// ---- On the main thread ----
 
 	std::vector<HoldNpcs> FindNpcs();
-	RE::ObjectRefHandle Place(RE::TESBoundObject* a_base, float a_distanceInFront, float a_sideToTheRight);
-	void Remove(RE::ObjectRefHandle a_handle);
-	RE::Actor* ActorOf(RE::ObjectRefHandle a_handle);
-	std::int32_t Detection(RE::Actor* a_actor);
-	std::string Sight(RE::ObjectRefHandle a_npc);
 	std::uint32_t Gold(RE::FormID a_crimeFaction);
 	std::string RecordOf(CrimeType a_type);
 	// The engine's record of a crime the player committed (docs/research/vanilla-crime-system.md §1).
@@ -64,7 +59,6 @@ namespace cnp_game_tests
 	void ReportAgain(CrimeType a_type, std::uint32_t a_number, RE::Actor* a_actor);
 	// A horse of Skyrim.esm, which a theft values at iCrimeGoldStealHorse.
 	RE::TESNPC* AHorse();
-	std::int32_t GameSettingInt(const char* a_name);
 	// The engine's bounty for a pickpocketing in a crime faction: the faction's own, or iCrimeGoldPickpocket where it uses the defaults. Setting it
 	// returns the bounty it had.
 	std::uint32_t PickpocketBounty(RE::FormID a_crimeFaction);
@@ -72,9 +66,13 @@ namespace cnp_game_tests
 	void PickpocketAlarm(RE::Actor* a_thief, RE::TESObjectREFR* a_target, RE::TESForm* a_object, std::int32_t a_count);
 	void WerewolfAlarm(RE::Actor* a_witness, RE::Actor* a_werewolf);
 
+	// The crime faction whose jail holds the player; 0 if none.
+	RE::FormID PrisonFaction();
+
 	// ---- On the test thread ----
 
-	// God mode, so that NPCs who turn hostile can't end the run; the Vanilla law; the holds' NPCs; a player whom NPCs see.
+	// The player where the run began, out of any conversation, in god mode, so that NPCs who turn hostile can't end the run; the Vanilla law; the holds' NPCs; a player whom
+	// NPCs see.
 	std::vector<HoldNpcs> WithTheVanillaLaw();
 	// One of the hold's NPCs, not a guard and none of a_except, in front of the player.
 	RE::ObjectRefHandle PlaceNpc(const HoldNpcs& a_hold, float a_sideToTheRight, const std::vector<const RE::TESNPC*>& a_except = {});
@@ -85,6 +83,17 @@ namespace cnp_game_tests
 	void BeSeen(const HoldNpcs& a_hold);
 	Committed Commit(const std::string& a_crime, CrimeType a_type, const HoldNpcs& a_hold, RE::ObjectRefHandle a_witness,
 		const std::function<void()>& a_commitOnMain, std::string a_fields = {});
+	// From where the run began, a_npcs of the hold's NPCs who see the player play a_play, and are taken out however it ends.
 	void Scene(const HoldNpcs& a_hold, int a_npcs, const std::function<void(const std::vector<RE::ObjectRefHandle>&)>& a_play);
 	Committed Steal(const HoldNpcs& a_hold, RE::ObjectRefHandle a_witness);
+
+	// Brings the player back to where the run began, out of any jail, with their belongings from Whiterun's jail, and Whiterun and the Rift pardoned.
+	class Comeback
+	{
+	public:
+		Comeback() = default;
+		~Comeback();
+		Comeback(const Comeback&) = delete;
+		Comeback& operator=(const Comeback&) = delete;
+	};
 }

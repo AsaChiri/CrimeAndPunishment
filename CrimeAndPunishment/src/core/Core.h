@@ -79,6 +79,9 @@ namespace cnp
 		void Pardon(FormID a_jurisdiction, std::string_view a_name);
 		// Any thread: closes the incident in every jurisdiction. Queued with reports, so it never overtakes one.
 		void PardonIncident(std::uint32_t a_incident);
+		// Any thread: the game has deleted a form created in play, and gives its ID to the forms it creates later. From then on, what named the form
+		// names none. Queued with reports, so that one naming the form before it was deleted names none too.
+		void FormDeleted(FormID a_form);
 		// "": all. Incidents stay. Clearing the punishment being carried out ends it, and the next one due starts.
 		void ClearPunishmentsDue(FormID a_jurisdiction, std::string_view a_punishment = {});
 
@@ -116,7 +119,9 @@ namespace cnp
 
 		// During custody, for its jurisdiction; otherwise nothing or 0.
 		std::vector<Id> GetModifiers() const;
-		std::uint32_t GetSentence(const std::vector<Id>& a_modifiers);
+		std::uint32_t GetSentence();
+		// A new sentence: a_sentence with the modifier as well; 0 if the modifier isn't available.
+		std::uint32_t ApplyModifier(std::uint32_t a_sentence, std::string_view a_modifier);
 		const Sentence* FindSentence(std::uint32_t a_id) const;
 		std::vector<Id> GetPunishments(std::uint32_t a_sentence) const;
 		double GetSentenceValue(std::uint32_t a_sentence, std::string_view a_punishment, std::string_view a_param) const;
@@ -149,9 +154,12 @@ namespace cnp
 		// as soon as the engine reports a crime.
 		CrimeGoldAnswer GetCrimeGold(FormID a_faction) const;
 
-		// After a successful SetEscaping while cnp:jail carries out a punishment: it fails and stays due, and skyrim:jail_escape is
-		// recorded (03 §3.4).
-		void Escaped();
+		// The engine's crime functions that scripts call, and its jail (03 §3.4, §3.5).
+		// The player escaped from the engine's jail of this faction, whoever started it: skyrim:jail_escape is recorded there, and a jail
+		// punishment of cnp:jail fails and stays due.
+		void Escaped(FormID a_prisonFaction);
+		// A script cleared the faction's crime gold or its prison: its jurisdiction is pardoned, and its punishments due are cleared.
+		void ClearedByScript(FormID a_faction);
 
 		bool JurisdictionIs(FormID a_jurisdiction, std::string_view a_id) const override;
 		bool NameIs(FormID a_jurisdiction, const IncidentView& a_view, bool a_charge, std::string_view a_name) const override;
@@ -172,6 +180,7 @@ namespace cnp
 		};
 
 		std::uint32_t NextId() { return _nextId++; }
+		std::uint32_t Keep(std::shared_ptr<Sentence> a_sentence);  // gives it its ID
 		double Now() const { return _game.Now(); }
 		ExprContext Context(FormID a_jurisdiction) const;
 		const std::vector<Id>& TagsOf(const Id& a_crime) const;
@@ -192,6 +201,9 @@ namespace cnp
 		// Any thread: counts a report in its jurisdiction's crime gold until it is recorded, where the law has the jurisdiction; whether it did.
 		bool CountReport(FormID a_jurisdiction);
 		void PardonNow(std::uint32_t a_incident);
+		void ClearForm(FormID a_form);
+		bool IsFormField(const Id& a_crime, std::string_view a_field) const;
+		bool IsFormParam(const Id& a_punishment, std::string_view a_param) const;
 		Params ParamsOf(std::string_view a_of) const;
 		void Invalidate() const;
 		void Refresh();
@@ -276,12 +288,13 @@ namespace cnp
 		double _lastUpdate = -1.0;
 		std::atomic<std::uint32_t> _nextId{ 1 };
 
-		// From any thread, in order: a report, or without one a pardon of the incident `id`.
+		// From any thread, in order: a report; without one, the pardon of the incident `id`, or a form the game deleted.
 		struct Queued
 		{
 			std::uint32_t id = 0;
 			std::optional<Report> report;
 			bool counted = false;  // in _reported
+			FormID deleted = 0;
 		};
 		mutable std::mutex _queueLock;
 		std::vector<Queued> _queue;

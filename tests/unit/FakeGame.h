@@ -181,6 +181,8 @@ namespace cnp::test
 			return !present.contains(a_faction);
 		}
 
+		bool InJail() const override { return inJail; }
+
 		std::shared_ptr<const ICondition> CompileConditions(const std::vector<std::string>& a_conditions, std::string& a_error) const override
 		{
 			for (const auto& text : a_conditions) {
@@ -422,6 +424,7 @@ namespace cnp::test
 		bool playerTrespassing = false;
 		std::map<FormID, FormID> victimFactions;
 		std::set<FormID> present;
+		bool inJail = false;  // the engine's
 		std::set<std::pair<std::string, FormID>> failing;
 		std::set<std::string> missingHandlers;
 		std::set<std::string> missingAliases;  // by name: no quest has them
@@ -606,9 +609,21 @@ namespace cnp::test
 
 		std::vector<Id> Modifiers(FormID a_jurisdiction) { return Custody(a_jurisdiction) ? core.GetModifiers() : std::vector<Id>{}; }
 
+		// The sentence with each of the modifiers that is available, as a presenter applies them.
+		std::uint32_t SentenceWith(const std::vector<Id>& a_modifiers)
+		{
+			auto sentence = core.GetSentence();
+			for (const auto& modifier : a_modifiers) {
+				if (const auto modified = core.ApplyModifier(sentence, modifier)) {
+					sentence = modified;
+				}
+			}
+			return sentence;
+		}
+
 		std::uint32_t Sentence(FormID a_jurisdiction, const std::vector<Id>& a_modifiers = {})
 		{
-			return Custody(a_jurisdiction) ? core.GetSentence(a_modifiers) : 0;
+			return Custody(a_jurisdiction) ? SentenceWith(a_modifiers) : 0;
 		}
 
 		void Done(bool a_success = true) { core.PunishmentDone(core.CurrentPunishment(), a_success); }
@@ -618,7 +633,7 @@ namespace cnp::test
 			if (!core.SubmitTo(a_npc)) {
 				throw std::runtime_error("SubmitTo refused");
 			}
-			if (!core.AcceptSentence(core.GetSentence(a_modifiers))) {
+			if (!core.AcceptSentence(SentenceWith(a_modifiers))) {
 				throw std::runtime_error("AcceptSentence refused");
 			}
 			while (!core.CurrentPunishment().empty()) {

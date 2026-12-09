@@ -1,0 +1,23 @@
+FormKey: 000843:VanillaGuardScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VGS_TIF_Submit
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VGS_TIF_Submit
+    OnBegin:
+      ExtraBindDataVersion: 1
+      ScriptName: VGS_TIF_Submit
+      FragmentName: Fragment_0
+Flags: {}
+FavorLevel: None
+LinkTo:
+- 000828:VanillaGuardScenes.esp
+- 000829:VanillaGuardScenes.esp
+- 00082A:VanillaGuardScenes.esp
+ResponseData: 0267E1:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1

@@ -323,7 +323,7 @@ TEST_CASE("a stopped CnP does nothing, and its errors can be read", "[load-check
 		CHECK_FALSE(core.SubmitTo(kGuard));
 		CHECK(core.GetCustody().empty());
 		CHECK(core.GetModifiers().empty());
-		CHECK(core.GetSentence({}) == 0);
+		CHECK(core.GetSentence() == 0);
 		CHECK(core.GetPunishments(1).empty());
 		CHECK(core.GetSentenceValue(1, "skyrim:fine", "gold") == 0);
 		CHECK_FALSE(core.MeetsRequirement(1, "skyrim:fine"));

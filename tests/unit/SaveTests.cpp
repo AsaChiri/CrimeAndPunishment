@@ -134,7 +134,7 @@ TEST_CASE("the law, what jurisdictions know, the record, custody, the running en
 	SECTION("while a punishment is carried out: its handler's PunishmentDone after the load counts")
 	{
 		REQUIRE(w.core.SubmitTo(kGuard));
-		REQUIRE(w.core.AcceptSentence(w.core.GetSentence({})));
+		REQUIRE(w.core.AcceptSentence(w.core.GetSentence()));
 		REQUIRE(w.core.CurrentPunishment() == "skyrim:confiscation");
 		const auto saved = w.core.Save();
 		const auto other = Reload(w);
@@ -299,4 +299,30 @@ TEST_CASE("a saved form that no longer exists, such as a victim from a removed p
 	REQUIRE(removed.core.Load(w.core.Save(), problems));
 	REQUIRE(removed.core.FindIncident(assault));
 	CHECK(removed.core.FindIncident(assault)->victim == 0);
+}
+
+TEST_CASE("a form created in play that the game deletes names none from then on, in an incident and its save; a report sent before names none too",
+	"[saves]")
+{
+	SpecWorld w;
+	constexpr FormID kSpawned = 0xFF000832;
+	const auto assault = w.core.ReportNow({ .crime = "skyrim:assault", .victim = kSpawned, .jurisdiction = kWhiterun });
+	Params fields;
+	fields.Set("item", static_cast<double>(kSpawned));
+	fields.Set("count", static_cast<double>(kSpawned));
+	const auto theft = w.core.QueueReport({ .crime = "skyrim:theft", .victim = kSpawned, .jurisdiction = kWhiterun, .fields = fields });
+	w.core.FormDeleted(kSpawned);
+	w.core.Flush();
+	REQUIRE(w.core.FindIncident(assault));
+	REQUIRE(w.core.FindIncident(theft));
+	CHECK(w.core.FindIncident(assault)->victim == 0);
+	CHECK(w.core.FindIncident(theft)->victim == 0);
+	CHECK(w.core.FindIncident(theft)->fields.Number("item") == 0.0);
+	CHECK(w.core.FindIncident(theft)->fields.Number("count") == static_cast<double>(kSpawned));  // a number, not a form
+	CHECK(w.core.Save().dump().find("0xFF000832") == std::string::npos);
+
+	// The game gives the ID to a form it creates later.
+	const auto later = w.core.ReportNow({ .crime = "skyrim:assault", .victim = kSpawned, .jurisdiction = kWhiterun });
+	REQUIRE(w.core.FindIncident(later));
+	CHECK(w.core.FindIncident(later)->victim == kSpawned);
 }

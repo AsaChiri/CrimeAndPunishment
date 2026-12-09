@@ -1,0 +1,9 @@
+FormKey: 000824:CnPGameTests.esp
+EditorID: CnPGT_EscapeJailNode
+Parent: 05BD78:Skyrim.esm
+PreviousSibling: Null
+QuestFlags:
+- SharesEvent
+MaxConcurrentQuests: 0
+Quests:
+- Quest: 00081E:CnPGameTests.esp

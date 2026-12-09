@@ -1,0 +1,17 @@
+FormKey: 00081E:CnPGameTests.esp
+EditorID: CnPGT_EscapeJail
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPGT_JailEventScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: EventCount
+      Object: 000819:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: EventFaction
+      Object: 00081A:CnPGameTests.esp
+  FileName: ''
+Priority: 0
+QuestFormVersion: 0
+Event: ESJA
+NextAliasID: 0

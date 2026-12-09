@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bridge/Game.h"
 
+#include "bridge/BuiltinHandlers.h"
 #include "core/Definitions.h"
 
 #include <CLIBUtil/distribution.hpp>
@@ -238,7 +239,8 @@ namespace cnp::bridge
 	std::string Game::EncodeForm(FormID a_form) const
 	{
 		const auto* form = Lookup(a_form);
-		if (!form) {
+		// None, as DecodeForm reads it: a deleted form created in play isn't in the save, and the game gives its ID to a form it creates later.
+		if (!form || form->IsDeleted()) {
 			return {};
 		}
 		const bool createdInPlay = (a_form >> 24) == 0xFF;
@@ -348,6 +350,14 @@ namespace cnp::bridge
 			}
 		}
 		return true;
+	}
+
+	// The engine sets the prison faction when it jails the player, and clears it on release, escape and ClearPrison
+	// (docs/research/vanilla-crime-system.md §5).
+	bool Game::InJail() const
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		return player && player->GetPlayerRuntimeData().currentPrisonFaction;
 	}
 
 	// The parser skips a line it can't read, leaves what it doesn't find unset, and throws on a number it can't read (CLibUtil's
@@ -508,7 +518,7 @@ namespace cnp::bridge
 	void Game::BeginPunishment(const Handler& a_handler, std::string_view a_punishment)
 	{
 		if (Definitions::IsBuiltinHandler(a_handler.handler)) {
-			logger::warn("the built-in handler {} doesn't carry out {} yet", a_handler.handler, a_punishment);
+			_builtin->Begin(a_handler.handler, a_punishment);
 			return;
 		}
 		SendToQuest(QuestOf(a_handler), "OnCnPPunishment", RE::BSFixedString(a_punishment));
@@ -526,6 +536,10 @@ namespace cnp::bridge
 
 	void Game::PunishmentEnded(const Handler& a_handler, std::string_view a_punishment)
 	{
+		if (Definitions::IsBuiltinHandler(a_handler.handler)) {
+			_builtin->Ended(a_handler.handler, a_punishment);
+			return;
+		}
 		SendToQuest(QuestOf(a_handler), "OnCnPPunishmentEnded", RE::BSFixedString(a_punishment));
 	}
 

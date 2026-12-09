@@ -338,7 +338,7 @@ TEST_CASE("from submitting until custody and the punishments are over, no encoun
 	world.core.Update();
 	REQUIRE(world.InCustody(kWhiterun));
 	CHECK(world.core.GetRunningEncounter().empty());
-	REQUIRE(world.core.AcceptSentence(world.core.GetSentence({})));
+	REQUIRE(world.core.AcceptSentence(world.core.GetSentence()));
 	world.core.Update();
 	REQUIRE(world.core.CurrentPunishment() == "skyrim:fine");
 	CHECK(world.core.GetRunningEncounter().empty());
@@ -369,7 +369,7 @@ TEST_CASE("custody that ends without a sentence, and punishments that end with a
 	{
 		world.ReportCrime("skyrim:assault", kWhiterun);
 		REQUIRE(world.core.SubmitTo(kGuard));
-		REQUIRE(world.core.AcceptSentence(world.core.GetSentence({})));
+		REQUIRE(world.core.AcceptSentence(world.core.GetSentence()));
 		REQUIRE(world.core.CurrentPunishment() == "skyrim:fine");
 		world.Done(false);
 		world.core.Update();

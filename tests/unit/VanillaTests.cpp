@@ -423,7 +423,7 @@ TEST_CASE("rule 4: a hold guard the player talks to arrests while anything is ch
 	{
 		w.Necklace();
 		REQUIRE(w.core.SubmitTo(0xA1));
-		REQUIRE(w.core.AcceptSentence(w.core.GetSentence({})));
+		REQUIRE(w.core.AcceptSentence(w.core.GetSentence()));
 		REQUIRE(w.core.CurrentPunishment() == "skyrim:confiscation");
 		w.Done();
 		REQUIRE(w.core.CurrentPunishment() == "skyrim:fine");

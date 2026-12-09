@@ -1,0 +1,8 @@
+FormKey: 000826:VanillaGuardScenes.esp
+EditorID: VGS_ArrestInfluence
+Name:
+  TargetLanguage: English
+  Value: I'm the Jarl's Thane. I demand you let me go at once.
+Branch: 000820:VanillaGuardScenes.esp
+Quest: 000800:VanillaGuardScenes.esp
+SubtypeName: CUST

@@ -1,0 +1,20 @@
+FormKey: 00081C:CnPGameTests.esp
+EditorID: CnPGT_Jail
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPGT_JailEventScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: EventCount
+      Object: 000812:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: EventFaction
+      Object: 000813:CnPGameTests.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: EventGold
+      Object: 000814:CnPGameTests.esp
+  FileName: ''
+Priority: 0
+QuestFormVersion: 0
+Event: JAIL
+NextAliasID: 0

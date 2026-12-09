@@ -1,0 +1,9 @@
+FormKey: 000822:CnPGameTests.esp
+EditorID: CnPGT_JailNode
+Parent: 05BD7A:Skyrim.esm
+PreviousSibling: Null
+QuestFlags:
+- SharesEvent
+MaxConcurrentQuests: 0
+Quests:
+- Quest: 00081C:CnPGameTests.esp

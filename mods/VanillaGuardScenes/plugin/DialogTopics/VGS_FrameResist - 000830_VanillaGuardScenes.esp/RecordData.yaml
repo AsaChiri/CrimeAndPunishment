@@ -1,0 +1,8 @@
+FormKey: 000830:VanillaGuardScenes.esp
+EditorID: VGS_FrameResist
+Name:
+  TargetLanguage: English
+  Value: I'd rather die than go to prison!
+Branch: 00082D:VanillaGuardScenes.esp
+Quest: 000812:VanillaGuardScenes.esp
+SubtypeName: CUST

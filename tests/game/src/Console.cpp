@@ -9,6 +9,7 @@
 #include <SkyrimTestFramework/SkyrimTestFramework.h>
 
 #include <regex>
+#include <sstream>
 
 using namespace SkyrimTestFramework;
 using namespace cnp_game_tests;
@@ -19,24 +20,40 @@ namespace
 	constexpr RE::FormID kRift = 0x2816B;
 
 	// Runs a line in the console as ConsoleUtil Extended does; what the console prints for it. ConsoleUtil Extended prints what a command's function
-	// returns as one message, which the console keeps as its last (ConsoleUtil.ReadMessage reads it too).
+	// returns as a message of its own: for cnp's commands, a number, a list of numbers, or true or false. Other mods print theirs in between, so
+	// the test reads the console's text since the line, and its last message.
 	std::string Run(const std::string& a_line)
 	{
-		const auto lastMessage = [] {
-			const auto* log = RE::ConsoleLog::GetSingleton();
-			return log ? std::string(log->lastMessage) : std::string();
+		const auto printedSince = [] {
+			auto* log = RE::ConsoleLog::GetSingleton();
+			const char* text = log ? log->buffer.c_str() : nullptr;
+			return std::format("{}\n{}", text ? text : "", log ? log->lastMessage : "");
 		};
 		OnMain([] {
 			if (auto* log = RE::ConsoleLog::GetSingleton()) {
+				log->buffer = "";
 				log->lastMessage[0] = '\0';
 			}
 			return true;
 		});
 		RunInConsole(a_line);
+		static const std::regex result(R"(\s*(true|false|-?\d+|\[[\d,\s]*\])\s*)", std::regex::icase);
 		std::string text;
-		WaitFor([&] { return !(text = OnMain(lastMessage)).empty() && text != a_line; }, 10s);
-		UNSCOPED_INFO(std::format("\"{}\" prints \"{}\"", a_line, text));
-		return text;
+		std::string printed;
+		WaitFor([&] {
+			text = OnMain(printedSince);
+			std::istringstream lines(text);
+			for (std::string line; std::getline(lines, line);) {
+				if (std::regex_match(line, result)) {
+					printed = line;
+					return true;
+				}
+			}
+			return false;
+		},
+			10s);
+		UNSCOPED_INFO(std::format("\"{}\" prints \"{}\"; the console's text since: \"{}\"", a_line, printed, text));
+		return printed;
 	}
 
 	// Whether the console's text lists a number, as a word.
@@ -55,10 +72,23 @@ namespace
 		return std::ranges::contains(OnMain([] { return Charges(kWhiterun); }), a_incident);
 	}
 
+	// ConsoleUtil Extended passes a form to a command's function as a script object the game has made for it already, of the parameter's type or
+	// one that extends it; the game makes one as a script gets the form. An NPC the test places gets its Actor object here, as from a script.
+	void GiveScriptObject(RE::ObjectRefHandle a_npc)
+	{
+		const bool given = OnMain([a_npc] {
+			RE::BSScript::Variable object;
+			RE::BSScript::PackValue(&object, ActorOf(a_npc));
+			return object.IsObject();
+		});
+		REQUIRE(given);
+	}
+
 	// An NPC of a hold's crime faction, the console's selected reference.
 	RE::ObjectRefHandle SelectNpc(const HoldNpcs& a_hold)
 	{
 		const auto npc = PlaceNpc(a_hold, 0.0f);
+		GiveScriptObject(npc);
 		const auto id = OnMain([npc] { return ActorOf(npc)->GetFormID(); });
 		RunInConsole(std::format("prid {:x}", id));
 		const bool selected = WaitOnMain([id] {
@@ -87,6 +117,7 @@ TEST_CASE("cnp report reports a crime against the console's selected reference, 
 	const auto holds = OnMain([] { return FindNpcs(); });
 	const auto selected = SelectNpc(holds[0]);      // of Whiterun's crime faction
 	const auto other = PlaceNpc(holds[1], 200.0f);  // of the Rift's
+	GiveScriptObject(other);
 	const auto otherId = OnMain([other] { return ActorOf(other)->GetFormID(); });
 
 	const auto reports = [](const std::string& a_line, const char* a_crime, RE::FormID a_jurisdiction) {
@@ -109,11 +140,8 @@ TEST_CASE("cnp report reports a crime against the console's selected reference, 
 	std::this_thread::sleep_for(3s);
 	CHECK(EventsSince(mark, CnP::API::EventType::kIncidentRecorded).empty());
 
-	OnMain([selected, other] {
-		Remove(selected);
-		Remove(other);
-		return true;
-	});
+	Remove(selected);
+	Remove(other);
 	Pardon(kWhiterun);
 	Pardon(kRift);
 }
@@ -167,14 +195,18 @@ TEST_CASE("cnp pardonincident pardons an incident, and cnp pardon a jurisdiction
 	CHECK(OnMain([] { return Charges(kWhiterun); }).empty());
 }
 
-// The test accepts the sentence, as the presenter would. The built-in handlers leave the punishments due: confiscation is carried out first, then the
-// fine.
+// The test accepts the sentence, as the presenter would. A statute of the test adds its own punishment to a pickpocketing, cnpgt:manual, which runs first
+// and lasts until the test says it is done (tests/game/SKSE/Plugins/CrimeAndPunishment/Definitions): the Vanilla law's punishments wait their turn.
 TEST_CASE("cnp submit has the player submit to the selected NPC, and prints whether CnP took them into custody; cnp clearpunishments clears a "
 		  "jurisdiction's punishments due of a punishment, or all of them",
 	"[console]")
 {
 	GodMode();
 	ImportLaw("Vanilla");
+	SetLaw("/punishments/cnpgt:manual", R"({ "order": 0 })");
+	SetLaw("/statutes/cnpgt:manual",
+		R"({ "title": "carried out by the test", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": { "manual": { "punishment": "cnpgt:manual" } } })");
+	SetLaw("/codes/vanilla:hold/statutes/cnpgt:manual", "{}");
 	Pardon(kWhiterun);
 	const auto holds = OnMain([] { return FindNpcs(); });
 	const auto selected = SelectNpc(holds[0]);  // of Whiterun's crime faction
@@ -188,45 +220,44 @@ TEST_CASE("cnp submit has the player submit to the selected NPC, and prints whet
 	};
 	const auto sentenced = [&] {
 		Report("skyrim:pickpocket", kWhiterun);
-		const auto printed = Run("cnp submit");
-		CHECK(Says(printed, "true"));
+		CHECK(Says(Run("cnp submit"), "true"));
 		const auto [presenter, jurisdiction] = custody();
 		REQUIRE_FALSE(presenter.empty());
 		CHECK(jurisdiction == kWhiterun);
-		const bool accepted = OnMain([cnp] { return cnp->AcceptSentence(cnp->GetSentence(nullptr, 0)); });
+		const bool accepted = OnMain([cnp] { return cnp->AcceptSentence(cnp->GetSentence()); });
 		REQUIRE(accepted);
 		CHECK(custody().first.empty());
-		CHECK(CrimeGold(kWhiterun) > 0);  // punishments due
+		CHECK(OnMain([cnp] { return cnp->GetJurisdiction("cnpgt:manual"); }) == kWhiterun);  // carried out
+		CHECK(CrimeGold(kWhiterun) > 0);                                                     // punishments due
 	};
 
 	CHECK(Says(Run("cnp submit"), "false"));  // nothing to sentence
 	CHECK(custody().first.empty());
 
-	SECTION("cnp clearpunishments of a punishment clears it: once confiscation is done, nothing is due")
+	SECTION("cnp clearpunishments of a punishment clears it: once the test's is done, nothing is due, and the fine never ran")
 	{
 		sentenced();
 		const auto mark = EventMark();
 		RunInConsole("cnp clearpunishments 0x267ea skyrim:fine");
 		std::this_thread::sleep_for(3s);
 		OnMain([cnp] {
-			cnp->PunishmentDone("skyrim:confiscation", true);
+			cnp->PunishmentDone("cnpgt:manual", true);
 			return true;
 		});
 		CHECK(WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kSentenceDone).empty(); }, 10s));
 		CHECK(WaitFor([] { return CrimeGold(kWhiterun) == 0; }, 10s));
+		CHECK(EventsSince(mark, CnP::API::EventType::kPunishmentEnded, "skyrim:fine").empty());
 	}
 	SECTION("cnp clearpunishments without a punishment clears them all, the one carried out included")
 	{
 		sentenced();
 		const auto mark = EventMark();
 		RunInConsole("cnp clearpunishments 0x267ea");
-		CHECK(WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kPunishmentEnded, "skyrim:confiscation").empty(); }, 10s));
+		CHECK(WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kPunishmentEnded, "cnpgt:manual").empty(); }, 10s));
 		CHECK(WaitFor([] { return CrimeGold(kWhiterun) == 0; }, 10s));
+		CHECK(EventsSince(mark, CnP::API::EventType::kPunishmentEnded, "skyrim:fine").empty());
 	}
 
-	OnMain([selected] {
-		Remove(selected);
-		return true;
-	});
+	Remove(selected);
 	Pardon(kWhiterun);
 }

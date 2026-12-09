@@ -22,7 +22,7 @@ namespace
 		a_world.Steal(kRift, 10);
 		REQUIRE(a_world.core.ChooseResponse("guards:arrest", "guards:resist"));
 		REQUIRE(a_world.core.SubmitTo(kRiftGuard));
-		REQUIRE(a_world.core.AcceptSentence(a_world.core.GetSentence({})));
+		REQUIRE(a_world.core.AcceptSentence(a_world.core.GetSentence()));
 		while (!a_world.core.CurrentPunishment().empty()) {
 			a_world.Done();
 		}
@@ -118,7 +118,7 @@ TEST_CASE("handlers are told once when their encounter, custody or punishment be
 
 		SECTION("the sentence accepted")
 		{
-			REQUIRE(w.core.AcceptSentence(w.core.GetSentence({})));
+			REQUIRE(w.core.AcceptSentence(w.core.GetSentence()));
 		}
 		SECTION("EndCustody")
 		{
@@ -143,7 +143,7 @@ TEST_CASE("handlers are told once when their encounter, custody or punishment be
 	{
 		guard.available = false;
 		REQUIRE(w.core.SubmitTo(kGuard));
-		REQUIRE(w.core.AcceptSentence(w.core.GetSentence({})));
+		REQUIRE(w.core.AcceptSentence(w.core.GetSentence()));
 		const auto begun = w.game.CallsOf("punishment");
 		REQUIRE(begun.size() == 1);
 		CHECK(begun[0].handler == punishmentQuest);

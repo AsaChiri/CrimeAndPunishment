@@ -10,8 +10,24 @@
 using namespace SkyrimTestFramework;
 using namespace cnp_game_tests;
 
-TEST_CASE("a form created in play is saved by its ID; once the game has deleted it, it is read as none, and the incident that names it stays", "[saves]")
+namespace
 {
+	// For the law's expressions: the ID of the victim the law reads.
+	class VictimFunction final : public CnP::API::IFunction
+	{
+	public:
+		double Call(const CnP::API::IArgs&, const CnP::API::IExprContext& a_context) const noexcept override { return a_context.Victim(); }
+	};
+}
+
+// The game gives the ID of a deleted form created in play to a form it creates later.
+TEST_CASE("a form created in play is saved by its ID; once the game has deleted it, the law reads it as none, also after a load, and the incident that "
+		  "names it stays",
+	"[saves]")
+{
+	static VictimFunction victim;
+	static const bool registered = OnMain([] { return Api().RegisterFunction("cnpgt.victim", &victim); });
+	REQUIRE(registered);
 	const auto holds = WithTheVanillaLaw();
 	const auto faction = holds[0].hold.crimeFaction;
 	Pardon(faction);
@@ -26,17 +42,17 @@ TEST_CASE("a form created in play is saved by its ID; once the game has deleted 
 	CHECK(text == std::format("0x{:X}", id));
 	CHECK(OnMain([&] { return game.DecodeForm(text); }) == id);
 
+	// A statute that charges an assault while the law reads the NPC as its victim.
+	const auto statute = std::format(R"({{ "title": "the NPC", "match": {{ "crimes": ["skyrim:assault"] }}, "when": "=cnpgt.victim() == {}" }})", id);
+	SetLaw("/statutes/cnpgt:the_npc", statute.c_str());
+	SetLaw("/codes/vanilla:hold/statutes/cnpgt:the_npc", "{}");
 	const auto incident = Report("skyrim:assault", faction, id);
-	OnMain([npc] {
-		Remove(npc);
-		return true;
-	});
+	const auto namesTheNpc = [faction, incident] { return std::ranges::contains(OnMain([faction] { return Charges(faction, "cnpgt:the_npc"); }), incident); };
+	CHECK(namesTheNpc());
+	Remove(npc);
+	CHECK(WaitFor([&] { return !namesTheNpc(); }, 10s));
 	SaveAndLoad();
-	INFO(OnMain([id] {
-		const auto* form = RE::TESForm::LookupByID(id);
-		return !form ? std::string("the game has no such form") : std::format("the game has it, {}deleted, {}disabled", form->IsDeleted() ? "" : "not ", form->IsDisabled() ? "" : "not ");
-	}));
-	CHECK(OnMain([&] { return game.DecodeForm(text); }) == 0);
+	CHECK_FALSE(namesTheNpc());
 	CHECK(std::ranges::contains(OnMain([faction] { return Charges(faction); }), incident));
 	Pardon(faction);
 }

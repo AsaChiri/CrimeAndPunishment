@@ -10,9 +10,6 @@ using namespace cnp_game_tests;
 
 namespace
 {
-	// Built from tests/game/papyrus.
-	constexpr auto kScript = "CnPGT_ScriptCalls";
-
 	struct CrimeGold
 	{
 		std::int64_t total = 0;
@@ -35,7 +32,7 @@ namespace
 	// A global function of the test script that takes a faction and returns an int.
 	std::int32_t ScriptInt(const char* a_function, RE::FormID a_faction)
 	{
-		const auto value = CallGlobal(kScript, a_function, OnMain([a_faction] { return Faction(a_faction); }));
+		const auto value = CallPapyrusGlobalAndWait(kScriptCalls, a_function, OnMain([a_faction] { return Faction(a_faction); }));
 		return value.IsInt() ? value.GetSInt() : -1;
 	}
 
@@ -55,22 +52,6 @@ namespace
 		const auto script = ScriptRead(a_faction);
 		UNSCOPED_INFO(std::format("a script reads {}", Text(script)));
 		CHECK(script == a_expected);
-	}
-
-	// A script calls a_function of the test script, which calls the engine's native function of the same name; CnP's log names both.
-	template <class... Args>
-	void ScriptCalls(const char* a_function, const char* a_native, Args... a_args)
-	{
-		INFO(std::format("{}.{}", kScript, a_function));
-		const auto line = std::format("from the script function {}, called by {}.{}", a_native, kScript, a_function);
-		const auto before = CountInLog(line);
-		OnMain([=] {
-			CallPapyrusGlobal(kScript, a_function, a_args...);
-			return true;
-		});
-		const bool logged = WaitFor([&] { return CountInLog(line) > before; }, kScriptsCatchUp);
-		UNSCOPED_INFO(std::format("CnP's log should list a line ending \"{}\"", line));
-		CHECK(logged);
 	}
 }
 

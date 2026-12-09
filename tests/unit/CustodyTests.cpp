@@ -130,7 +130,7 @@ TEST_CASE("custody ends when the sentence is accepted, the presenter ends it, it
 
 	SECTION("the sentence is accepted")
 	{
-		REQUIRE(w.core.AcceptSentence(w.core.GetSentence({})));
+		REQUIRE(w.core.AcceptSentence(w.core.GetSentence()));
 	}
 	SECTION("EndCustody(presenter)")
 	{
@@ -161,7 +161,7 @@ TEST_CASE("the presenter's alias is cleared when custody ends, at the latest whe
 
 	SECTION("the sentence is accepted")
 	{
-		REQUIRE(w.core.AcceptSentence(w.core.GetSentence({})));
+		REQUIRE(w.core.AcceptSentence(w.core.GetSentence()));
 	}
 	SECTION("EndCustody(presenter)")
 	{

@@ -59,51 +59,35 @@ namespace cnp_game_tests
 		});
 	}
 
-	// New games of a large load order keep the scripts busy for minutes.
-	inline constexpr auto kScriptsCatchUp = std::chrono::minutes(3);
-
 	// The test plugin, built from tests/game/plugin and tests/game/papyrus, and its forms by local ID.
 	inline constexpr auto kTestPlugin = "CnPGameTests.esp";
 
 	template <class T>
 	T* TestForm(RE::FormID a_localId)
 	{
-		auto* form = RE::TESDataHandler::GetSingleton()->LookupForm<T>(a_localId, kTestPlugin);
-		if (!form) {
-			throw SkyrimTestFramework::Failure(std::format("{} has no form {:X}", kTestPlugin, a_localId));
-		}
-		return form;
+		return SkyrimTestFramework::PluginForm<T>(a_localId, kTestPlugin);
 	}
 
 	// On the main thread: a global of the test plugin.
 	inline double Global(RE::FormID a_localId) { return TestForm<RE::TESGlobal>(a_localId)->value; }
 
-	// On the test thread: what a global Papyrus function returns, once the virtual machine has run it.
-	template <class... Args>
-	RE::BSScript::Variable CallGlobal(const char* a_class, const char* a_function, Args... a_args)
-	{
-		class Result final : public RE::BSScript::IStackCallbackFunctor
-		{
-		public:
-			void operator()(RE::BSScript::Variable a_result) override { value.set_value(std::move(a_result)); }
-			bool CanSave() const override { return false; }
-			void SetObject(const RE::BSTSmartPointer<RE::BSScript::Object>&) override {}
+	// The test plugin's script whose global functions call the engine's crime functions (tests/game/papyrus/CnPGT_ScriptCalls.psc).
+	inline constexpr auto kScriptCalls = "CnPGT_ScriptCalls";
 
-			std::promise<RE::BSScript::Variable> value;
-		};
-		auto callback = RE::make_smart<Result>();
-		auto result = callback->value.get_future();
+	// On the test thread: a script calls a_function of the test script, which calls the engine's native function a_native; CnP's log has a new
+	// line that names both, for a call it ignores or that pardons.
+	template <class... Args>
+	void ScriptCalls(const char* a_function, const char* a_native, Args... a_args)
+	{
+		INFO(std::format("{}.{}", kScriptCalls, a_function));
+		const auto line = std::format("from the script function {}, called by {}.{}", a_native, kScriptCalls, a_function);
+		const auto before = CountInLog(line);
 		SkyrimTestFramework::OnMain([=] {
-			auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
-			RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> functor{ callback };
-			if (!vm || !vm->DispatchStaticCall(a_class, a_function, RE::MakeFunctionArguments(Args(a_args)...), functor)) {
-				throw SkyrimTestFramework::Failure(std::format("can't call {}.{}", a_class, a_function));
-			}
+			SkyrimTestFramework::CallPapyrusGlobal(kScriptCalls, a_function, a_args...);
 			return true;
 		});
-		if (result.wait_for(kScriptsCatchUp) != std::future_status::ready) {
-			throw SkyrimTestFramework::Failure(std::format("{}.{} returned nothing", a_class, a_function));
-		}
-		return result.get();
+		const bool logged = SkyrimTestFramework::WaitFor([&] { return CountInLog(line) > before; }, SkyrimTestFramework::kScriptsCatchUp);
+		UNSCOPED_INFO(std::format("CnP's log should list a line ending \"{}\"", line));
+		CHECK(logged);
 	}
 }

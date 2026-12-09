@@ -12,9 +12,13 @@ namespace RE
 
 namespace cnp::bridge
 {
+	class BuiltinHandlers;
+
 	class Game final : public IGame
 	{
 	public:
+		// Carry out the punishments of cnp:fine, cnp:confiscation and cnp:jail.
+		void SetBuiltinHandlers(BuiltinHandlers& a_handlers) { _builtin = &a_handlers; }
 		// After the game's data is loaded.
 		void FindStoryEventKeywords();
 
@@ -28,6 +32,7 @@ namespace cnp::bridge
 		double ActorHas(FormID a_actor, std::string_view a_what, FormID a_form) const override;
 		FormID CrimeFactionOf(FormID a_actor) const override;
 		bool IsAway(FormID a_faction, std::span<const FormID> a_territory) const override;
+		bool InJail() const override;
 		std::shared_ptr<const ICondition> CompileConditions(const std::vector<std::string>& a_conditions, std::string& a_error) const override;
 		bool Check(const ICondition& a_condition, FormID a_subject, FormID a_target) const override;
 		bool HasHandler(const Handler& a_handler) const override;
@@ -52,5 +57,6 @@ namespace cnp::bridge
 		RE::BGSRefAlias* AliasOf(const Handler& a_handler) const;
 
 		std::map<EventType, RE::BGSKeyword*> _storyEventKeywords;
+		BuiltinHandlers* _builtin = nullptr;
 	};
 }

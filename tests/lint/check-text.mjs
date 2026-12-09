@@ -38,7 +38,8 @@ const sections = new Map(
 
 const isDoc = (file) => (file.startsWith("docs/") && file.endsWith(".md")) || file === "README.md";
 const isSource = (file) => /\.(cpp|h|psc)$/.test(file);
-const isVersion = (file) => /^mods\/[^/]+\/Source\/Scripts\/[^/]+\.psc$/.test(file);
+// A version of an original game's script is one of its fragment scripts, named for the form ID of the record it belongs to.
+const isVersion = (file) => /^mods\/[^/]+\/Source\/Scripts\/[^/]+_[0-9A-F]{8}\.psc$/i.test(file);
 const isTest = (file) => /^tests\/(?:unit|menu\/src|game\/src)\/[^/]+\.cpp$/.test(file);
 const firstMatch = (pattern) => (line) => (line.match(pattern) ?? []).slice(0, 1);
 

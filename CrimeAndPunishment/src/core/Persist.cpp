@@ -101,12 +101,8 @@ namespace cnp
 			return _loaded;
 		}
 		const Codec codec{ _game };
-		auto punishmentForm = [&](const Id& a_punishment) {
-			return [this, a_punishment](const std::string& a_name) {
-				const auto* definition = _definitions.Punishment(a_punishment);
-				const auto* param = definition ? definition->Param(a_name) : nullptr;
-				return param && param->type == ValueType::kForm;
-			};
+		auto punishmentForm = [this](const Id& a_punishment) {
+			return [this, a_punishment](const std::string& a_name) { return IsFormParam(a_punishment, a_name); };
 		};
 		auto savePart = [&](const Part& a_part) {
 			Json sources = Json::array();
@@ -124,9 +120,7 @@ namespace cnp
 		saved["law"] = Versioned("law", { { "law", _lawSource } });
 
 		auto crimeForm = [this](const Id& a_crime) {
-			return [crime = _definitions.Crime(a_crime)](const std::string& a_name) {
-				return crime && std::ranges::any_of(crime->fields, [&](const auto& a_field) { return a_field.first == a_name && a_field.second == ValueType::kForm; });
-			};
+			return [this, a_crime](const std::string& a_name) { return IsFormField(a_crime, a_name); };
 		};
 
 		Json incidents = Json::array();
@@ -143,6 +137,9 @@ namespace cnp
 		}
 		Json queued = Json::array();
 		for (const auto& item : queue) {
+			if (item.deleted) {
+				continue;  // the save names no deleted form
+			}
 			if (!item.report) {
 				queued.push_back({ { "pardon", item.id } });
 				continue;

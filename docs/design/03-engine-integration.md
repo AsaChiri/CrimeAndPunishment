@@ -1,5 +1,4 @@
 # 03 — Engine Takeover & the Original Game
-
 Read from the engine's code and data ([research](../research/vanilla-crime-system.md)). † marks what still needs a [test in game](#7-tests-in-game). Numbers in
 parentheses are Address Library IDs for AE.
 
@@ -68,8 +67,8 @@ encounter:
 
 | The engine would arrest | With CnP |
 | --- | --- |
-| an alarmed actor reaches the player, who is wanted by its crime faction and not hostile, to greet them (40076) | CnP asks for an encounter with that actor (`RequestEncounter`), and the alarm ends without the greeting † |
-| a guard may arrest on sight (39748) | CnP asks for an encounter with that guard, and answers the engine no † |
+| an alarmed actor reaches the player, who is wanted by its crime faction and not hostile, to greet them (40076) | CnP asks for an encounter with that actor (`RequestEncounter`), and the alarm ends without the greeting |
+| a guard may arrest on sight (39748) | CnP asks for an encounter with that guard, and answers the engine no |
 
 - **Which encounter:** the one of the first enforcement rule that applies and whose `who` matches that NPC ([04 §4.3](04-definitions-and-the-law.md#43-enforcement)).
   Without one, the NPC doesn't arrest.
@@ -104,7 +103,8 @@ other changes to crime gold, and its payment, do nothing. A jail that a script s
 jail punishments run the engine's jail too, and serving one ends that punishment. Mods that touch crime use CnP's API ([05](05-extension-api.md)): they report a crime and
 have the player submit (`SubmitTo`), and the law decides the sentence. For the original game's scripts, the Starter Pack's versions of them do: Vanilla
 Reports' report the crimes they add a bounty for (§5.3), and Vanilla Guard Scenes' version of `WIDeadBody01`'s also has the player submit (§5.2). CnP's
-log lists each call it ignores, except those of the engine's crime code, with the script or plugin that made it.
+log lists each call it ignores, except those of the engine's crime code, with the script or plugin that made it; for a call that the game runs later,
+such as `SendPlayerToJail`'s, it names the game function that runs it.
 
 | A script calls | With CnP |
 | --- | --- |
@@ -123,15 +123,18 @@ log lists each call it ignores, except those of the engine's crime code, with th
 
 ### 3.5 Built-in handlers for punishments
 
-The built-in handlers do what the original game's fine, confiscation and jail do. `cnp:confiscation` uses the engine's routine that moves stolen goods,
-and `cnp:jail` runs the engine's jail with the punishment's numbers.
+The built-in handlers do what the original game's fine, confiscation and jail do, with the punishment's own values: where the original reads crime gold for
+an amount, the handler sets the punishment's. `cnp:fine` does what the engine's payment (`PayFine`) does with the gold it reads, `cnp:confiscation` runs the
+routine that moves stolen goods, and `cnp:jail` runs the engine's jail (`GoToPrison`) and sets the sentence to the punishment's `days`. While the player
+serves it, the punishment's `skillLoss` replaces the skill loss the engine works out from crime gold (§4). The Story Manager events of the jail and of
+serving time carry crime gold, which is CnP's answer (§3.3).
 
 | Handler | What it does |
 | --- | --- |
-| `cnp:fine` | fails if the player can't pay; takes the gold; stops combat and alarms |
+| `cnp:fine` | fails if the player can't pay. Otherwise it takes the gold, with the engine's HUD line, sends the engine's Story Manager event with the gold, counts it in Fines Paid, and stops combat and alarms |
 | `cnp:confiscation` | moves stolen goods to the evidence chest |
-| `cnp:jail` | sends the player to the faction's jail (`GoToPrison`) for the punishment's `days` †. The engine stops combat and alarms, dispels magic, and moves the player to the cell; unless `keepBelongings`, it stores their belongings in the jail's chest and puts on the jail outfit. Stolen goods are `cnp:confiscation`'s † |
-| | when the player serves the time (`ServePrisonTime`), the engine passes the days, takes a skill's progress `skillLoss` times †, gives belongings back, and moves the player to the release marker |
+| `cnp:jail` | sends the player to the faction's jail for the punishment's `days`. The engine stops combat and alarms, dispels magic, sends its Story Manager event, counts Times Jailed and moves the player to the cell; unless `keepBelongings`, it stores their belongings in the jail's chest and puts on the jail outfit. Stolen goods stay with the belongings: taking them is `cnp:confiscation`'s |
+| | when the player serves the time (`ServePrisonTime`), the engine passes the days, sends its Story Manager event, counts Days Jailed, gives belongings back, and moves the player to the release marker. It takes the progress of a skill `skillLoss` times, the least progress first |
 
 - **The engine's jail acts for the punishment.** `GetDaysInJail`, pickpocketing, lockpicking and travel read it as in the original game.
   - **Serving:** the player serves the time by sleeping in the cell (`Game.ServeTime()`). When the engine releases them, that punishment is done and
@@ -141,8 +144,8 @@ and `cnp:jail` runs the engine's jail with the punishment's numbers.
     the jail's chest.
 - **An escape from the engine's jail,** whoever started the jail, is reported as `skyrim:jail_escape` to the prison faction's jurisdiction when the engine
   finds it (`SetEscaping`). The engine sends its escape events, and the bounty it adds is ignored.
-- `cnp:fine` sends the Story Manager event and counts the statistics that the original fine does †. The engine's jail sends and counts its own.
-- `cnp:jail` needs the faction's jail marker, which the nine holds and Raven Rock have. Without one, it fails.
+- `cnp:jail` needs the faction's jail marker, which the nine holds and Raven Rock have. Without one, it fails. During a paired animation, such as a
+  kill move, it waits until the animation ends, as the original jail does.
 
 ### 3.6 Beginning an encounter
 
@@ -150,12 +153,12 @@ CnP chooses the NPC by the enforcement rules
 ([04 §4.3](04-definitions-and-the-law.md#43-enforcement)); the encounter's quest does the rest.
 
 - **The enforcer alias:** an encounter names a reference alias on its quest ([04 §3.2](04-definitions-and-the-law.md#32-encounters)). CnP begins the
-  encounter by filling it with the chosen NPC (`ForceRefTo`) †, and clears it when the encounter ends. The mod puts everything on the alias: the packages that
+  encounter by filling it with the chosen NPC (`ForceRefTo`), and clears it when the encounter ends. The mod puts everything on the alias: the packages that
   bring the enforcer to the player and greet, dialogue conditions (`GetIsAliasRef`), scripts.
 - **Timeout:** CnP cancels the encounter when the time its definition gives runs out ([01 §5](01-concepts.md#5-encounters)).
-- **Submitting:** CnP clears the encounter's alias and fills the presenter's with the NPC submitted to, in one step † ([01 §6.1](01-concepts.md#61-submitting-to-an-npc)).
+- **Submitting:** CnP clears the encounter's alias and fills the presenter's with the NPC submitted to, in one step ([01 §6.1](01-concepts.md#61-submitting-to-an-npc)).
 - **Other quests:** if another quest holds the NPC in an alias with packages, the quest with the higher priority wins. An encounter's quest needs a high
-  priority †.
+  priority.
 - **Waiting:** CnP fills the alias once it is free and enforcement isn't waiting ([01 §4](01-concepts.md#4-enforcement)), if the enforcement rule still applies.
 
 ## 4. Hooks
@@ -173,20 +176,22 @@ calls from others; while the Papyrus virtual machine calls a native function (10
 | H5 | arrest on sight | 39748 | runs; when it says yes, CnP asks for an encounter with the guard (§3.2) and answers no | M3 |
 | H6 | withdraw crimes | 41363 | runs; marks crime code and its bounty line. Vanilla Reports hooks the check it makes (§5.3) | M3 |
 | H7 | `ConfrontAlarmTarget` | 40076 | runs; marks crime code. Where it would greet a wanted player who isn't hostile, CnP asks for an encounter with the actor, and H4 answers 0, so the alarm ends before the greeting (37200, not hooked) | M3 |
-| H8 | `PayFine`, `GoToPrison` | 40659, 40655 | a script's `PayFine` does nothing. `GoToPrison` runs: CnP's gets the punishment's days; a script's without a real jail pardons the faction's jurisdiction and clears its punishments due, and one with a real jail does nothing during a jail punishment of `cnp:jail` | M4 |
-| H9 | `ServePrisonTime` | 40657 | runs. During a jail punishment of `cnp:jail`, with the punishment's `skillLoss`, and when it releases the player, that punishment is done | M4 |
+| H8 | `PayFine`, `GoToPrison` | 40659, 40655 | `PayFine` does nothing. `GoToPrison` runs, except a script's during a jail punishment of `cnp:jail`, which does nothing; without a real jail it ends in `ClearPrison` (H11) | M4 |
+| H9 | `ServePrisonTime`, its skill loss | 40657, 41568 | run. During a jail punishment of `cnp:jail`, the skill loss takes the punishment's `skillLoss`, and when the engine releases the player, that punishment is done | M4 |
 | H10 | `SetEscaping` | 40660 | runs; marks crime code and its bounty line. An escape is reported, and during a jail punishment of `cnp:jail` fails it | M4 |
-| H11 | `ClearPrison` | 40709 | runs. A script's call pardons the prison faction's jurisdiction and clears its punishments due | M4 |
+| H11 | `ClearPrison` | 40709 | runs. A call that isn't CnP's, from `Game.ClearPrison` or a jail without a real jail, pardons the prison faction's jurisdiction and clears its punishments due | M4 |
 | H12 | `DebugNotification` | 52933 | the bounty lines of H2, H6 and H10 aren't shown | M3 |
 
-| CnP also calls | AE | For |
+| CnP also uses | AE | For |
 | --- | --- | --- |
-| `GoToPrison` | 40655 | `cnp:jail` |
-| `BGSStoryEventManager::AddEvent` | 32359 | the event for paying a fine † |
-| the game's statistics † | — | what the original fine counts |
+| taking gold, with its HUD line; the Story Manager event of paying a fine, by its index; the source of the event Fines Paid counts; stopping combat and alarms | 37511; 380089; 41063; 41340 | `cnp:fine` |
+| confiscate | 16120 | `cnp:confiscation` |
+| `GoToPrison`; whether the player is in a paired animation | 40655; 32808 | `cnp:jail` |
+| `ClearPrison` | 40709 | a cleared jail punishment of `cnp:jail` |
 | Papyrus virtual machine | — | events to quests (`SendEvent`), CnP's Story Manager events (`Keyword.SendStoryEvent`) † |
+| `TESFormDeleteEvent` | — | a form created in play names none from its deletion on ([02 §8](02-architecture.md#8-saves)) |
 
-These functions were read in 1.7.104. In 1.6.1170 they have the same size and the same unwind data; only 32311 has no entry to compare.
+These functions were read in 1.7.104. In 1.6.1170 they have the same size and the same unwind data.
 
 ## 5. The original game
 
@@ -207,8 +212,8 @@ Vanilla Law installs [Vanilla.json](../../mods/VanillaLaw/SKSE/Plugins/CrimeAndP
 and arrest options ([research §4](../research/vanilla-crime-system.md#4-the-arrest-conversation)) as the law: a statute per crime, with its fine and
 confiscation; the guards' own decisions as enforcement rules for the guards of each hold, Raven Rock and the Orc strongholds †; the arrest options as the
 responses of `guards:arrest`; the Thieves Guild's payoff as a modifier; and going to jail as a conversion of the fine. Its comments say what each part
-reproduces. Its enforcement rules for the Reach's guards don't apply while Cidhna Mine's ambush waits (`MS01GuardAmbushQuest` stage 10 done, 100 not), so
-that the Reach guard of the ambush comes instead (§5.2).
+reproduces. Its enforcement rules for the Reach's guards don't apply while Cidhna Mine's story has the player (`MS01GuardAmbushQuest` stage 10
+done, `MS02` not completed), so that the Reach guard of the ambush comes instead, and the story takes the player to the mine (§5.2).
 
 ### 5.2 Vanilla Guard Scenes
 
@@ -219,19 +224,23 @@ Its definitions are in
 [guards.json](../../mods/VanillaGuardScenes/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaGuardScenes/guards.json).
 
 - **The game's arrest quests:** Vanilla Guard Scenes stops `DialogueCrimeGuards` and Solstheim's `DLC2DialogueCrimeGuards`. Dragonborn's main quest starts
-  Solstheim's again, so Vanilla Guard Scenes stops it again after loading and when an encounter begins. It brings its own lines for chases and for talking to a
-  guard while wanted †; when the player talks to a guard, it asks CnP for an encounter with that guard (`RequestEncounter`).
-- **Starting:** the enforcer alias carries a package that walks the enforcer up to the player and forces a greeting †. When the encounter begins, the quest's
+  Solstheim's again, so Vanilla Guard Scenes stops it again after loading and when an encounter begins. It brings its own lines
+  for chases, which share the original's text and voice, and for talking to a guard while wanted.
+- **Talking to a guard while wanted:** the guard's first line, a blocking topic, asks CnP for an encounter with that guard (`RequestEncounter`), and once
+  it is said the player chooses among the encounter's responses. The engine opens a conversation only when the player has a line to choose, and it
+  looks before that first line's fragment runs, so never mind also has a line for a guard that isn't the enforcer: when the law begins no encounter, the
+  player can only end the conversation.
+- **Starting:** the enforcer alias carries a package that walks the enforcer up to the player and forces a greeting. When the encounter begins, the quest's
   script sets the globals its topics use in conditions and text.
 - **Refreshing:** the engine builds the list of lines again after each answer, and checks the conditions each time. Dynamic Dialogue Replacer keeps a line's
   text while the same response repeats, so each step of the conversation uses a response of its own.
 - **Ending:** its fragments call CnP (`SubmitTo`, `CancelEncounter`) at the end of the enforcer's answer.
 - **Submitting:** the line for coming quietly calls `SubmitTo`. CnP clears the encounter's alias and fills the presenter's with the guard, and the next topic presents the
-  sentence: the conversation goes on †.
-- **The attack:** `guards:attack` has a quest of its own, without responses. Its enforcer alias carries a combat package against the player †. The quest
-  brings the other guards of the enforcer's crime faction who see the player into the fight with a reference collection alias of its own, filled again
-  while the fight goes on †. When the enforcer dies, it puts another attacker in the alias. When the player yields by sheathing their weapons †, it calls
-  `SubmitTo` with the nearest attacker and stops the fight. When no attacker is left, it cancels the encounter.
+  sentence: the conversation goes on.
+- **The attack:** `guards:attack` has a quest of its own, without responses. Its script has the enforcer fight the player (`StartCombat`). Each second, a
+  finder quest of its own fills aliases with the nearest guards who see the player, and those of the enforcer's crime faction join the fight. When the
+  enforcer dies, it puts another attacker in the alias. When the player yields, putting their weapons away for two seconds (SKSE's actor
+  action events), it stops the fight and calls `SubmitTo` with the nearest attacker. When no attacker is left, it cancels the encounter.
 - **Responses:** its scripts carry them out, and say that the player submits to an NPC or cancel the encounter. The persuasion check, the Thane's favor
   and which guards were already bribed or persuaded are Vanilla Guard Scenes' own.
 
@@ -242,21 +251,21 @@ Its definitions are in
   | `guards:persuade` | to a guard not bribed or persuaded before | runs the persuasion, and cancels the encounter if it works |
   | `guards:influence` | to a Thane with the favor unused in that hold | uses the favor, pardons the hold's crimes, clears its punishments due and cancels the encounter |
   | `guards:never_mind` | when the player started the conversation | cancels the encounter; the law's enforcement rules let it go for a day |
-- **Yielding:** when the player yields by sheathing their weapons to a guard who fights them outside an encounter †, it calls `SubmitTo` with that guard
-  and stops the fight. While Cidhna Mine's ambush waits, a Reach guard takes the player into its story instead (below).
+- **Yielding:** when the player yields in the same way outside an encounter, the guards in sight who fight them stop, and it calls `SubmitTo` with the
+  nearest. While Cidhna Mine's ambush waits, a Reach guard takes the player into its story instead (below).
 - **Paying:** when a guard came for the player and the sentence is accepted with a fine, Vanilla Guard Scenes moves the player to the jail's release
   marker if the param `moveAfterPaying` is true, as the original does, unless the guild's payoff was used.
 - **The original game's scripts** work as they are, except those that add a bounty for a crime, of which the Starter Pack ships versions (§5.3). The
   quests that clear a bounty pardon (§3.4); `MS02` starts and ends Cidhna Mine's jail in its story itself. In `WIDeadBody01`, a guard asks the player
   about a body, adds a bounty when they refuse, and then arrests them and sends them to the engine's jail. Vanilla Guard Scenes' version of its quest
   script, `QF_WIDeadBody01_0003833C`, reports `skyrim:obstruction` when the player refuses (stage 10), and at the arrest (stage 20) has the player
-  submit to the guard (`SubmitTo`) †.
+  submit to the guard (`SubmitTo`).
 - **Cidhna Mine's frame:** the guards' ambush in `MS01` is its story's. The frame's crime gold does nothing, and no crime is reported. When the player
   runs, the ambush waits (`MS01GuardAmbushQuest` stage 10 done, 100 not), and in the original game every arrest by a Reach guard then leads into the
   story. Vanilla Guard Scenes carries that case outside the law: while the ambush waits, and no encounter or custody runs, a Reach guard who sees the
-  player comes to them † with the original's two answers. Coming quietly sets the ambush's stage 100, and `MS02` takes the player to the mine; resisting
+  player comes to them with the original's two answers. Coming quietly sets the ambush's stage 100, and `MS02` takes the player to the mine; resisting
   starts a fight with the Reach's guards, as the original does (`SetPlayerResistingArrest`). The Reach's charges stay due until `MS02` ends by clearing
-  the Reach's crime gold, which pardons it (§3.4).
+  the prison, which pardons the Reach (§3.4).
 - **Jail:** when it accepts a sentence with jail, it runs the Thieves Guild's check and, in the Reach, sets up Cidhna Mine, as the original jail lines do.
 - **A HUD line naming the crime** is shown by its script on CnP's event when an incident is recorded; the engine's own bounty lines are hidden (§3.4).
 - **Any NPC:** its topics are conditioned on the alias (`GetIsAliasRef`), so an enforcement rule can give `guards:arrest` to Vigilants or a mod's hunters.
@@ -302,8 +311,9 @@ game.
 ## 7. Tests in game
 
 The plugin CnP Game Tests ([`tests/game`](../../tests/game)), which isn't shipped, holds these tests as Catch2 test cases, a file per feature. Each is
-tagged with its feature, `[reports]`, `[guards]`, `[crime-gold]`, `[punishments]`, `[events]`, `[definitions]`, `[saves]`, `[console]`, `[menu]` or
-`[shadow]`, and named for what the player or a mod does and what follows. Its framework, the
+tagged with its feature, `[reports]`, `[guards]`, `[scenes]` (Vanilla Guard Scenes), `[crime-gold]`, `[punishments]`, `[events]`,
+`[definitions]`, `[saves]`, `[console]`, `[menu]` or `[shadow]`, and named for what the player or a mod does and what follows. A test that
+changes the game's story is disabled and tagged `[story]`, and runs alone in a run of the game. Its framework, the
 [Skyrim Test Framework](../../extern/SkyrimTestFramework), runs them in the game when the SKSE log folder holds a request for them, and writes the
 results there. † marks a test still to be written.
 
@@ -331,17 +341,21 @@ Vanilla Reports reports the crimes the engine reports (§5.3); scripts report th
 - A guard that would arrest the player on sight begins the encounter that the law's enforcement rules give it, in place of the engine's arrest.
 - Without an enforcement rule for them, guards come after a witnessed crime as in the original game, and the one that reaches the player ends its alarm
   without an arrest; the engine's bounty line isn't shown (H12).
+- Guards who come for the player after a witnessed crime shout the original game's chase lines, which Vanilla Guard Scenes brings.
 - After a crime no guard saw, CnP begins the law's encounter with a loaded guard that an enforcement rule matches, and ends it when the hold pardons.
-- † An NPC that the DLL forces into Vanilla Guard Scenes' alias walks up and greets with its lines, their text showing CnP's current answers, such as
-  the bribe's price; the alias is cleared and filled again; when the player submits, the NPC moves to the presenter's alias and the conversation goes on.
-- † With the arrest quests stopped, guards still chase and speak, also with Guard Dialogue Overhaul; the Orc strongholds' guards pass `IsGuard`.
-- † The alias works for an NPC held by another quest's alias with packages, and for one a mod requests while it is in a scene or in combat.
-- † `guards:attack` brings the guards of the enforcer's crime faction in sight into the fight while others in the area stay calm; another attacker
-  takes the alias when the enforcer dies; yielding ends the fight with all of them. Yielding to a guard who fights the player outside an encounter
-  is noticed, and the fight stops.
-- † With a law that charges nothing in the Reach, running from Cidhna Mine's ambush and then coming quietly to a Reach guard, or yielding to one,
-  starts `MS02`; with the Vanilla law file, no encounter with a Reach guard begins while the ambush waits. Refusing the guard in `WIDeadBody01`
-  reports `skyrim:obstruction` and ends in custody.
+- A guard the law's enforcement rules choose walks up to the player and greets with Vanilla Guard Scenes' lines.
+- Coming quietly to a guard and paying, the player pays the fine and is moved to the jail's release marker; coming quietly and going to jail, the
+  player is taken to the hold's jail.
+- Talking to a guard while wanted, the guard asks CnP for an encounter; never mind cancels it, and the law lets it go for a day.
+- † The lines' text shows CnP's current answers, such as the bribe's price; the alias is cleared and filled again.
+- † With Guard Dialogue Overhaul, guards still chase and speak; the Orc strongholds' guards pass `IsGuard`.
+- The alias works for an NPC held by another quest's alias with packages. † It works for one a mod requests while it is in a scene or in combat.
+- Resisting a guard, the guards of its hold in sight attack; when the player yields, putting their weapon away, the fight ends in custody.
+- Outside an encounter, the player yields to a guard who fights them, putting their weapon away: the fight ends in custody.
+- When the attack's enforcer dies, another attacker takes its place; when no attacker is left, the encounter ends.
+- Running from Cidhna Mine's ambush, coming quietly to a Reach guard leads into its story, while the Vanilla law's rules for the Reach wait.
+- Running from Cidhna Mine's ambush and resisting a Reach guard, yielding to it, putting the weapon away, leads into its story too.
+- Refusing the guard's questions over a body in `WIDeadBody01`, the player is charged with obstruction, and at the arrest submits to the guard.
 
 ### 7.3 Crime gold
 
@@ -349,13 +363,13 @@ Vanilla Reports reports the crimes the engine reports (§5.3); scripts report th
 
 ### 7.4 Punishments
 
-- † CnP's fine, jail and serving time do what the original ones do: the gold, cell, belongings, outfit, days, skill progress, release, escape, Story
+- CnP's fine, jail and serving time do what the original ones do: the gold, cell, belongings, outfit, days, skill progress, release, escape, Story
   Manager events and statistics.
-- † A script's payment does nothing; its `ClearPrison`, and a release without a real jail, pardon the faction's jurisdiction and clear its punishments
+- A script's payment does nothing; its `ClearPrison`, and a release without a real jail, pardon the faction's jurisdiction and clear its punishments
   due, a running jail punishment included.
-- † A jail a script starts runs as in the original game: serving it leaves everything due, an escape from it is reported, and enforcement waits while
+- A jail a script starts runs as in the original game: serving it leaves everything due, an escape from it is reported, and enforcement waits while
   the player is in it. During a jail punishment, a script's `ServeTime` serves only that punishment and its `SendPlayerToJail` does nothing.
-- † A cleared jail punishment leaves the player where they are, out of the prison faction.
+- A cleared jail punishment leaves the player where they are, out of the prison faction.
 
 ### 7.5 Events
 
@@ -364,7 +378,8 @@ Vanilla Reports reports the crimes the engine reports (§5.3); scripts report th
 ### 7.6 Definitions and saves
 
 - A handler's alias is found on its quest by its name, whatever its case; a name its quest has no alias by isn't.
-- A form created in play is saved by its ID; once the game has deleted it, it is read as none, and the incident that names it stays.
+- A form created in play is saved by its ID; once the game has deleted it, the law reads it as none, also after a load, and the incident that names it
+  stays.
 
 ### 7.7 The console command
 

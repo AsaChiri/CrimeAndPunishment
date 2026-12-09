@@ -3,7 +3,7 @@
 // that guard, and CnP also begins encounters itself with a loaded guard that a rule matches (docs/design/03 §3.2).
 #include "CnP.h"
 #include "CrimeHelpers.h"
-#include "Hud.h"
+#include "Scenes.h"
 
 #include <SkyrimTestFramework/SkyrimTestFramework.h>
 
@@ -15,6 +15,8 @@ using namespace cnp_game_tests;
 namespace
 {
 	constexpr auto kOwnHudLine = "CnP Game Tests: a line on the HUD";
+	// The original game's arrest conversation, which Vanilla Guard Scenes stops.
+	constexpr RE::FormID kGameArrestQuest = 0x267EB;  // DialogueCrimeGuards
 
 	struct ActorSeen
 	{
@@ -109,14 +111,6 @@ namespace
 		std::jthread _thread;
 	};
 
-	std::string GameSetting(const char* a_name)
-	{
-		auto* settings = RE::GameSettingCollection::GetSingleton();
-		const auto* setting = settings ? settings->GetSetting(a_name) : nullptr;
-		const char* text = setting ? setting->GetString() : nullptr;
-		return text ? text : "";
-	}
-
 	RE::BGSRefAlias* EnforcerAlias()
 	{
 		auto* quest = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(0x800, "VanillaGuardScenes.esp");  // guards:arrest
@@ -137,7 +131,7 @@ namespace
 		Committed crime;
 		Seen seen;
 		bool until = false;
-		std::vector<std::pair<bool, bool>> inCombatAndTalking;  // per guard, at the end: in combat, speaking to the player
+		std::vector<std::pair<bool, bool>> inCombatAndTalking;  // per guard, at the end: in combat, speaking the original game's arrest lines
 		std::vector<bool> alarmed;                              // per guard, at the end
 		std::vector<RE::FormID> guardIds;
 		RE::FormID enforcer = 0;  // in guards:arrest's alias
@@ -178,7 +172,9 @@ namespace
 				arrest.inCombatAndTalking.push_back(OnMain([guard] {
 					const auto* actor = ActorOf(guard);
 					const auto* topics = RE::MenuTopicManager::GetSingleton();
-					return std::pair{ actor && actor->IsInCombat(), topics && topics->speaker == guard };
+					const auto* line = topics ? (topics->currentTopicInfo ? topics->currentTopicInfo : topics->lastTopicInfo) : nullptr;
+					const auto* quest = line && line->parentTopic ? line->parentTopic->ownerQuest : nullptr;
+					return std::pair{ actor && actor->IsInCombat(), topics && topics->speaker == guard && quest && quest->GetFormID() == kGameArrestQuest };
 				}));
 				arrest.alarmed.push_back(OnMain([guard] {
 					const auto* actor = ActorOf(guard);
@@ -193,12 +189,9 @@ namespace
 			});
 		});
 		Pardon(a_hold.hold.crimeFaction);
-		OnMain([guards] {
-			for (const auto& guard : guards) {
-				Remove(guard);
-			}
-			return true;
-		});
+		for (const auto& guard : guards) {
+			Remove(guard);
+		}
 		return arrest;
 	}
 
@@ -270,11 +263,11 @@ TEST_CASE("a guard that would arrest the player on sight begins the encounter th
 
 	Pardon(faction);
 	CHECK(WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kEncounterEnded, "guards:arrest").empty(); }, 30s));
-	OnMain([faction, guard] {
+	OnMain([faction] {
 		CallPapyrus(Faction(faction), "Faction", "SetPlayerEnemy", false);
-		Remove(guard);
 		return true;
 	});
+	Remove(guard);
 }
 
 TEST_CASE("without an enforcement rule for them, guards come after a witnessed crime as in the original game, and the one that reaches the player "
@@ -287,7 +280,7 @@ TEST_CASE("without an enforcement rule for them, guards come after a witnessed c
 	UNSCOPED_INFO(std::format("{} ({:X})", hold.hold.name, faction));
 	SetLaw("/enforcement/vanilla:winterhold", "{}");
 	Pardon(faction);
-	const auto addCrimeGold = GameSetting("sAddCrimeGold");
+	const auto addCrimeGold = OnMain([] { return std::string(GameSetting("sAddCrimeGold")->GetString()); });
 	const auto hiddenBefore = CountInLog("hid the engine's bounty line");
 	constexpr auto kReached = "would arrest the player on reaching them";
 	const auto arrestsBefore = CountInLog(kReached);
@@ -327,6 +320,31 @@ TEST_CASE("without an enforcement rule for them, guards come after a witnessed c
 	CHECK(std::ranges::none_of(lines, [&](const std::string& a_line) { return a_line.contains(addCrimeGold); }));
 	CHECK(CountInLog("hid the engine's bounty line") > hiddenBefore);
 	CheckHooksSee({ "H1 StartAlarm", "H5 arrest on sight", "H7 ConfrontAlarmTarget", "H12 DebugNotification" });
+}
+
+// An alarmed guard who pursues the player shouts the pursue topic (docs/research/vanilla-crime-system.md §4), which the original game has in the arrest
+// quest that Vanilla Guard Scenes stops: the lines are Vanilla Guard Scenes', which share the original's. In this cell, alarmed guards more than
+// 500 units away pursue without coming to the player: Whiterun's do; Winterhold's first, a College Guard, loses sight of the player and walks off.
+TEST_CASE("guards who come for the player after a witnessed crime shout the original game's chase lines, which Vanilla Guard Scenes brings", "[guards]")
+{
+	constexpr RE::FormID kChaseTopic = 0x857;  // Vanilla Guard Scenes' VGS_ArrestChase
+	const auto holds = WithTheVanillaLaw();
+	const auto& hold = holds[0];
+	const auto faction = hold.hold.crimeFaction;
+	SetLaw("/enforcement/vanilla:whiterun", "{}");  // no encounter begins: the guards come as in the original game
+	Pardon(faction);
+	const auto said = SaidMark();
+	const auto topic = Vgs(kChaseTopic);
+	// Who said a line of the topic first; 0 if no one has.
+	const auto speaker = [&] {
+		const auto lines = SaidSince(said);
+		const auto line = std::ranges::find(lines, topic, &Said::topic);
+		return line != lines.end() ? line->speaker : 0;
+	};
+	const auto arrest = PickpocketBeforeGuards(hold, 1200.0f, [&] { return speaker() != 0; });
+	INFO(Text(SaidSince(said)));
+	CHECK(arrest.until);
+	CHECK(std::ranges::contains(arrest.guardIds, speaker()));
 }
 
 // The enforcer stands in Vanilla Guard Scenes' alias.
@@ -370,8 +388,6 @@ TEST_CASE("after a crime no guard saw, CnP begins the law's encounter with a loa
 		},
 		5s);
 	CHECK(aliasCleared);
-	OnMain([guard] {
-		Remove(guard);
-		return true;
-	});
+	EndConversation();
+	Remove(guard);
 }

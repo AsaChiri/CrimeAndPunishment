@@ -400,6 +400,15 @@ namespace cnp
 		_queue.push_back({ .id = a_incident });
 	}
 
+	void Core::FormDeleted(FormID a_form)
+	{
+		if (_stopped || a_form == 0) {
+			return;
+		}
+		const std::lock_guard lock(_queueLock);
+		_queue.push_back({ .deleted = a_form });
+	}
+
 	std::uint32_t Core::ReportNow(const Report& a_report)
 	{
 		if (_stopped || !Registered(a_report.crime)) {
@@ -424,9 +433,87 @@ namespace cnp
 				if (item.counted) {
 					_recorded.push_back(item.report->jurisdiction);
 				}
+			} else if (item.deleted) {
+				ClearForm(item.deleted);
 			} else {
 				PardonNow(item.id);
 			}
+		}
+	}
+
+	bool Core::IsFormField(const Id& a_crime, std::string_view a_field) const
+	{
+		const auto* crime = _definitions.Crime(a_crime);
+		return crime && std::ranges::any_of(crime->fields, [&](const auto& a_entry) { return a_entry.first == a_field && a_entry.second == ValueType::kForm; });
+	}
+
+	bool Core::IsFormParam(const Id& a_punishment, std::string_view a_param) const
+	{
+		const auto* punishment = _definitions.Punishment(a_punishment);
+		const auto* param = punishment ? punishment->Param(a_param) : nullptr;
+		return param && param->type == ValueType::kForm;
+	}
+
+	void Core::ClearForm(FormID a_form)
+	{
+		bool cleared = false;
+		const auto clearId = [&](FormID& a_held) {
+			if (a_held == a_form) {
+				a_held = 0;
+				cleared = true;
+			}
+		};
+		const Value named(static_cast<double>(a_form));
+		const auto clear = [&](Params& a_params, const auto& a_isForm) {
+			std::vector<std::string> names;
+			for (const auto& [name, value] : a_params.Entries()) {
+				if (value == named && a_isForm(name)) {
+					names.push_back(name);
+				}
+			}
+			for (const auto& name : names) {
+				a_params.Set(name, 0.0);
+				cleared = true;
+			}
+		};
+		const auto clearFields = [&](Params& a_fields, const Id& a_crime) {
+			clear(a_fields, [&](const std::string& a_name) { return IsFormField(a_crime, a_name); });
+		};
+		const auto clearParams = [&](Params& a_params, const Id& a_punishment) {
+			clear(a_params, [&](const std::string& a_name) { return IsFormParam(a_punishment, a_name); });
+		};
+		const auto clearPart = [&](Part& a_part) {
+			for (auto* params : { &a_part.original, &a_part.converted }) {
+				if (*params) {
+					clearParams(**params, a_part.punishment);
+				}
+			}
+		};
+		for (auto& [id, incident] : _incidents) {
+			clearId(incident.victim);
+			clearFields(incident.fields, incident.crime);
+		}
+		for (auto& [faction, state] : _states) {
+			for (auto& due : state.due) {
+				clearPart(due.part);
+			}
+		}
+		for (auto& [id, sentence] : _sentences) {
+			for (auto& charge : sentence->charges) {
+				clearFields(charge.fields, charge.crime);
+				for (auto& item : charge.items) {
+					clearParams(item.params, item.punishment);
+				}
+			}
+			for (auto& part : sentence->parts) {
+				clearPart(part);
+			}
+		}
+		if (_custody) {
+			clearId(_custody->enforcer);
+		}
+		if (cleared) {
+			Invalidate();
 		}
 	}
 

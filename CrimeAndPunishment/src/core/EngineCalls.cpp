@@ -16,14 +16,20 @@ namespace cnp
 		return due && HasHandler(due->part.punishment, "cnp:jail") ? due : nullptr;
 	}
 
-	void Core::Escaped()
+	void Core::Escaped(FormID a_prisonFaction)
 	{
-		const auto* jail = _stopped ? nullptr : RunningJail();
-		if (!jail) {
+		if (_stopped) {
 			return;
 		}
-		const FormID jurisdiction = _stage->jurisdiction;
-		FinishRunningPunishment(jail->id, false);
-		ReportNow({ .crime = "skyrim:jail_escape", .jurisdiction = jurisdiction });
+		if (const auto* jail = RunningJail()) {
+			FinishRunningPunishment(jail->id, false);
+		}
+		ReportNow({ .crime = "skyrim:jail_escape", .jurisdiction = a_prisonFaction });
+	}
+
+	void Core::ClearedByScript(FormID a_faction)
+	{
+		Pardon(a_faction, {});
+		ClearPunishmentsDue(a_faction);
 	}
 }

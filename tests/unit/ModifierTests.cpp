@@ -60,9 +60,9 @@ TEST_CASE("only the modifiers the presenter passes apply: a trial's modifier, av
 	SpecWorld w(R"({ "modifiers": { "m:trial": { "label": "$Trial_Won", "effects": { "acquit": { "remove": { "punishment": "skyrim:fine" } } } } } })");
 	w.Steal(kWhiterun, 150);
 	REQUIRE(w.Modifiers(kWhiterun) == std::vector<Id>{ "m:trial" });
-	const auto lost = w.core.GetSentence({});
+	const auto lost = w.core.GetSentence();
 	CHECK(w.Value(lost, "skyrim:fine", "gold") == 150);
-	const auto won = w.core.GetSentence({ "m:trial" });
+	const auto won = w.core.ApplyModifier(lost, "m:trial");
 	CHECK_FALSE(Has(w.core.GetPunishments(won), "skyrim:fine"));
 }
 
@@ -223,20 +223,42 @@ TEST_CASE("scaling or removing a punishment the sentence doesn't have changes no
 	    "no_labor": { "remove": { "punishment": "labor:service" } } } } } })");
 	w.Steal(kWhiterun, 150);
 	const auto plain = w.Sentence(kWhiterun);
-	const auto modified = w.core.GetSentence({ "m:jail" });
+	const auto modified = w.core.ApplyModifier(plain, "m:jail");
 	CHECK(w.core.GetPunishments(modified) == w.core.GetPunishments(plain));
 	CHECK(w.Value(modified, "skyrim:fine", "gold") == 150);
 	CHECK(w.Value(modified, "skyrim:jail", "days") == 0);
 }
 
-TEST_CASE("GetSentence leaves out modifiers that aren't available or don't exist", "[modifiers]")
+TEST_CASE("ApplyModifier gives a new sentence with the modifier as well, and 0 for one that isn't available or doesn't exist; one applied again changes nothing", "[modifiers]")
 {
 	SpecWorld w(R"x({ "modifiers": {
 	    "m:half":  { "label": "$Half", "effects": { "a": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } } } },
 	    "m:favor": { "label": "$Favor", "when": "=global('0x801~Favor.esp') == 1", "effects": { "a": { "remove": { "punishment": "skyrim:fine" } } } } } })x");
 	w.Steal(kWhiterun, 150);
-	const auto sentence = w.Sentence(kWhiterun, { "m:favor", "m:nothing", "m:half" });
-	REQUIRE(sentence != 0);
-	CHECK(w.core.FindSentence(sentence)->modifiers == std::vector<Id>{ "m:half" });
-	CHECK(w.Value(sentence, "skyrim:fine", "gold") == 75);
+	const auto plain = w.Sentence(kWhiterun);
+	REQUIRE(plain != 0);
+	CHECK(w.core.ApplyModifier(plain, "m:favor") == 0);
+	CHECK(w.core.ApplyModifier(plain, "m:nothing") == 0);
+	const auto halved = w.core.ApplyModifier(plain, "M:Half");
+	REQUIRE(halved != 0);
+	CHECK(halved != plain);
+	CHECK(w.core.FindSentence(halved)->modifiers == std::vector<Id>{ "m:half" });
+	CHECK(w.Value(halved, "skyrim:fine", "gold") == 75);
+	CHECK(w.Value(plain, "skyrim:fine", "gold") == 150);
+	const auto again = w.core.ApplyModifier(halved, "m:half");
+	CHECK(w.core.FindSentence(again)->modifiers == std::vector<Id>{ "m:half" });
+	CHECK(w.Value(again, "skyrim:fine", "gold") == 75);
+}
+
+TEST_CASE("a modifier applied to a converted sentence applies before its conversions: halving a fine of 150 that is served gives the jail of a fine of 75", "[modifiers]")
+{
+	SpecWorld w(R"({ "modifiers": { "m:half": { "label": "$Half", "effects": { "a": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } } } } } })");
+	w.Steal(kWhiterun, 150);
+	const auto served = w.core.Convert(w.Sentence(kWhiterun), "skyrim:fine", "serve", 0.0);
+	REQUIRE(served != 0);
+	const auto halved = w.core.ApplyModifier(served, "m:half");
+	REQUIRE(halved != 0);
+	CHECK(w.core.FindSentence(halved)->conversions.size() == 1);
+	CHECK(w.Value(halved, "skyrim:jail", "skillLoss") == 7);
+	CHECK(w.Value(served, "skyrim:jail", "skillLoss") == 15);
 }

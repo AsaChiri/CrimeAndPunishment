@@ -1,7 +1,8 @@
 # Research — Vanilla crime system
 
 > As of 2026-12-07. **[D]** read in the decompiled code of 1.7.104, matched by Address Library ID. **[P]** name and address agree between the 1.6.1170 PDB (Nexus 59818) and
-> Address Library. **[E]** read in Skyrim.esm or Dragonborn.esm. **[C]** read in the source named. **[R]** reported elsewhere, not re-checked. IDs are for AE.
+> Address Library. **[E]** read in Skyrim.esm or Dragonborn.esm. **[C]** read in the source named. **[R]** reported elsewhere, not re-checked.
+> **[T]** seen in the in-game tests. IDs are for AE.
 
 Sources: CommonLibSSE-NG v16.11.1 · [SkyrimCoop notes](https://github.com/blockheads/SkyrimCoop/blob/HEAD/docs/re/systems/crime.md) ·
 [vanilla scripts](https://github.com/digital-apple/TESVScripts) · [UESP](https://en.uesp.net/wiki/Skyrim:Crime) · the game's data files.
@@ -59,13 +60,20 @@ The amount is written by 37679 and, for an owner who isn't found, by the trespas
 | `TESForm::GetGoldValue` | 14978 | [P] |
 | `SetPlayerIsResistingArrestFromMyFaction` | 37430 | [D] |
 | bounty event: source, send; jail escape event: source, send | 41061, 41036; 41065, 41040 | [D] |
-| `BGSStoryEventManager::AddEvent`; escape event constructor | 32359; 32311 | [C]; [D] |
+| events of Fines Paid, Times Jailed, Days Jailed: source, send | 41063, 41038; 41066, 41041; 41062, 41037 | [D] |
+| `BGSStoryEventManager::AddEvent`; Story Manager events of paying a fine, the jail, serving time, escaping: constructors; paying a fine's index | 32359; 32308–32311; 380089 | [C]; [D] |
+| take gold from an actor (with the player's HUD line) | 37511 | [D] |
+| the jail's belongings, lockpick and outfit; skill loss; the skill with the least progress above 0 | 40746; 41568; 41583 | [D] |
+| stop combat and alarms on an actor; is an actor in a paired animation (manager 401100) | 41340; 32808 | [D] |
+| Papyrus `SendPlayerToJail`'s call of `GoToPrison`, which the game makes later (`SendPlayerToJailFunctor`) | 55790 | [D] |
 
 37474 differs by 6 bytes between the two versions; CnP doesn't hook it.
 
 ## 3. From crime to arrest
 
 1. An alarm function finds the owner or witnesses. Detection results up to 2 seconds old count. **[C]**
+   A witness in a faction that ignores the crime doesn't report it: the patients of Whiterun's temple, in `WhiterunWounded`, which ignores stealing, trespass
+   and pickpocketing, report no theft. **[E] [T]**
 2. The first two noticed thefts only lead to a warning. Unnoticed theft only adds to the unwitnessed stolen value. **[C]**
 3. A witnessed crime goes through 37679, which fills in the record, adds crime gold, shows the HUD line and, for violent crimes, makes the faction an enemy. Theft, pickpocket,
    assault, murder, trespass and werewolf all do; so do a kept item after a warning (37474) and a late witness (39631). `SetEscaping` adds its own bounty. **[D]**
@@ -102,7 +110,7 @@ The amount is written by 37679 and, for an owner who isn't found, by the trespas
 
 ## 4. The arrest conversation
 
-Quest `DialogueCrimeGuards` (267EB, priority 90, starts with the game) **[E]**. The only other record that names it is the quest MS02, for a function. Dragonborn has
+Quest `DialogueCrimeGuards` (267EB, priority 90, starts with the game) **[E]**. Its lines need `IsGuard` and `GuardDialogueFaction` (2BE3B). The only other record that names it is the quest MS02, for a function. Dragonborn has
 `DLC2DialogueCrimeGuards`, which its quest DLC2MQ04 starts again.
 
 | Topic | Conditions |
@@ -117,7 +125,7 @@ Quest `DialogueCrimeGuards` (267EB, priority 90, starts with the game) **[E]**. 
 | influence | Thane's favor unused in that hold, crime gold below 2000: sets crime gold to 0, uses the favor |
 | guild payoff | Reach, Rift, Haafingar, Eastmarch, Whiterun, once unlocked: halves the bounty, pays without confiscation |
 | never mind | offered when not alarmed and crime gold 100 or less: the guard's `Variable03` is set to tomorrow |
-| chasing | lines for guards who pursue the player |
+| chasing | the pursue topic (02C15F): four lines a guard shouts while it pursues the player, such as "Stop, in the name of the Jarl!", and four to a criminal nearby while it arrests (`GetArrestingActor`) |
 
 - Bribing and persuading mark the guard as bribed and call `StopCombatAlarm()`. Crime gold stays.
 - **Conditions in detail [E].** "Not trespassing" is `IsTrespassing` on the player now, not a trespass on the record. The guild bribe needs crime gold below 999
@@ -132,7 +140,8 @@ Quest `DialogueCrimeGuards` (267EB, priority 90, starts with the game) **[E]**. 
 - **MS01's ambush [E][C].** `MS01GuardAmbushQuest` (210CD) has topics of its own. Its guard's forced greeting, in the shrine once MS01 is at stage 90,
   adds 1000 violent crime gold in the Reach. Coming quietly sets stage 100, which sets MS02's stage 5, the jail of its story; refusing sets stage 10, which
   calls `SetPlayerResistingArrest()` on the guard and puts two guards in `PlayerEnemyFaction`. While stage 10 is done and 100 isn't, the Reach's arrest
-  lines refuse the fine and the Thane's favor, and its jail line sets stage 100. MS02's two escape endings set the Reach's crime gold to 0.
+  lines refuse the fine and the Thane's favor, and its jail line sets stage 100. MS02's stage 5 calls `SendPlayerToJail()`, then sets the ambush's
+  stage 100. MS02's two endings, stages 100 and 250, complete it and call `ClearPrison()`; their lines that set the Reach's crime gold to 0 are commented out.
 - `GetCrimeGold` is a condition on 41 dialogue lines, 9 Story Manager nodes and 1 quest; `GetAlarmed` on 20 lines.
 - **Other callers [C]:** `SendPlayerToJail` in MS02 and WIDeadBody01, `ClearPrison` in MS02, `SetCrimeGold(0)` in quests, `SetPlayerEnemy` in the vampire, werewolf and Dark
   Brotherhood scripts. No vanilla script lowers a bounty partly, except the guild line; mods do. Mods also call `SendPlayerToJail` with `abRealJail` off to release the
@@ -156,16 +165,17 @@ Effects on crime state are in bold.
 | Routine | Effects |
 | --- | --- |
 | confiscate | moves owned, non-quest items to a container |
-| `PayFine` | Story Manager event and statistic, takes gold without checking the player has it, **sets the prison faction**, can confiscate, **clears crime gold**, then queues the trip to the release marker or **clears enemy flag, sentence and prison faction**; stops combat and alarms |
-| `GoToPrison` | **sets the prison faction**, stops combat and alarms, dispels magic, Story Manager event and statistic. With a jail marker: **sentence** = clamp(gold / 100, 1, 7), optionally confiscates, stores belongings and dresses the player; queues the trip to the cell. With `realJail` off it **clears enemy flag, sentence, crime gold and prison faction** instead. During a paired animation the call is delayed |
-| `ServePrisonTime` | needs the prison faction. The first call opens the loading menu; the game's idle loop calls it again. Then: Story Manager event and statistic, autosave, passes the days, skill loss (one skill's progress per 10 gold), returns belongings, then the release: travel, stops combat, **clears enemy flag, sentence, crime gold and prison faction** |
+| `PayFine` | reads crime gold once; Story Manager event (the player, the NPC the player talks to, the faction, the gold) and Fines Paid; takes that gold without checking the player has it, **sets the prison faction**, ends sneaking; with `removeStolenItems` and an evidence chest, confiscates; **clears crime gold**; then, with `goToJail`, queues the trip to the release marker and leaves the sentence as it was, else `ClearPrison`; stops combat and alarms |
+| `GoToPrison` | during a paired animation, the call is kept and made again from the player's update. Clears escaping, stops combat and alarms, **sets the prison faction**, dispels magic, Story Manager event (the guard, the faction, the location, the gold) and Times Jailed, also without a jail marker. With a jail marker that has a teleport: **sentence** = clamp(gold / `iCrimeDaysInPrisonMod`, 1, `iCrimeMaxNumberofDaysinJail`); with `removeInventory`, moves stolen goods to the evidence chest if the faction has one, stores belongings in the jail's chest, adds a lockpick and dresses the player; queues the trip to the cell. With `realJail` off, all of this runs, then `ClearPrison` |
+| `ServePrisonTime` | needs the prison faction. The first call opens the loading menu; the game's idle loop calls it again. Then: Story Manager event (the location, the faction, the gold, the days) and Days Jailed, autosave when `bSaveOnWait` is on, passes the days, skill loss: floor(gold × `fCrimeGoldSkillPenaltyMult`) times, the skill with the least progress above 0 loses its progress; returns belongings, then the release (40661): the trip to the release marker, stops combat, **clears enemy flag, sentence, crime gold and prison faction** |
 | `SetEscaping` | not escaped: only sets a flag. Escaped: **adds the escape bounty (non-violent)**, HUD line, Story Manager event, escape event and statistic, **enemy flag** if fighting a guard, **clears prison faction and sentence**. Nothing happens if the faction's escape value is 0. Mods start quests from its Story Manager event. Called by doors (trying, and passing through), lockpicking, 39651 and when alarms stop |
-| `Game.ClearPrison` | **clears enemy flag, sentence, crime gold and prison faction** |
+| `ClearPrison` (`Game.ClearPrison`) | **clears enemy flag, sentence, crime gold and prison faction**, and the queued trip. Only `Game.ClearPrison`, `PayFine` and `GoToPrison` call it |
 
 The queued trip goes to the cell if the sentence isn't 0, else to the release marker.
 
 **Jails [E]:** the nine hold factions and Raven Rock's have a jail marker. Winterhold has no chests; the Reach has its own outfit. A few Dark Brotherhood contract
-factions have one too. The Imperial, Stormcloak, Orc and guild factions have none.
+factions have one too. The Imperial, Stormcloak, Orc and guild factions have none. The marker's teleport leads to a hidden door without a name in the jail's
+cell (`PrisonMarker`), where `GoToPrison` puts the player; no actor can activate a door without a name (`TESObjectREFR::Activate`, 19796).
 
 ## 6. Locations [E]
 

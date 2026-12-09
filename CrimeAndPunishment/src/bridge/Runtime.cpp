@@ -43,6 +43,7 @@ namespace cnp::bridge
 	Runtime::Runtime() :
 		_api(_core, kFolder / "Laws")
 	{
+		_game.SetBuiltinHandlers(_builtin);
 		// CnP's own settings, read when the game starts; without the file, the defaults.
 		CSimpleIniA settings;
 		settings.SetUnicode();
@@ -61,6 +62,7 @@ namespace cnp::bridge
 
 	void Runtime::OnDataLoaded()
 	{
+		RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESFormDeleteEvent>(this);
 		Problems problems;
 		_core.GetDefinitions().LoadDirectory(kFolder / "Definitions", problems);
 		_game.FindStoryEventKeywords();
@@ -76,6 +78,7 @@ namespace cnp::bridge
 		}
 		_core.NewGame();
 		_loaded = true;
+		_builtin.Resume();
 		ShowErrors();
 	}
 
@@ -87,6 +90,7 @@ namespace cnp::bridge
 			_core.Load(Json::object(), problems);
 			_loaded = true;
 		}
+		_builtin.Resume();
 		ShowErrors();
 	}
 
@@ -131,6 +135,14 @@ namespace cnp::bridge
 		Problems problems;
 		_core.Load(saved, problems);
 		_loaded = true;
+	}
+
+	RE::BSEventNotifyControl Runtime::ProcessEvent(const RE::TESFormDeleteEvent* a_event, RE::BSTEventSource<RE::TESFormDeleteEvent>*)
+	{
+		if (a_event && (a_event->formID >> 24) == 0xFF) {
+			_core.FormDeleted(a_event->formID);
+		}
+		return RE::BSEventNotifyControl::kContinue;
 	}
 
 	void Runtime::Tick(float a_seconds)

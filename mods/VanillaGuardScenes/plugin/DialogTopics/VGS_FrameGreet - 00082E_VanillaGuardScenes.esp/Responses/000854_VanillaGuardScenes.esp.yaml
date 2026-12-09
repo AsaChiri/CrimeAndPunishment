@@ -1,0 +1,15 @@
+FormKey: 000854:VanillaGuardScenes.esp
+Flags:
+  Flags:
+  - WalkAway
+FavorLevel: None
+LinkTo:
+- 00082F:VanillaGuardScenes.esp
+- 000830:VanillaGuardScenes.esp
+ResponseData: 02A37C:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+WalkAwayTopic: 000830:VanillaGuardScenes.esp

@@ -1,0 +1,9 @@
+FormKey: 000823:CnPGameTests.esp
+EditorID: CnPGT_ServedTimeNode
+Parent: 000820:CnPGameTests.esp
+PreviousSibling: Null
+QuestFlags:
+- SharesEvent
+MaxConcurrentQuests: 0
+Quests:
+- Quest: 00081D:CnPGameTests.esp

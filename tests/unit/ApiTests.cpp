@@ -39,8 +39,10 @@ namespace
 			}
 		}
 
-		SpecWorld papyrus;
-		SpecWorld cpp;
+		// A modifier, for sentencing.
+		static constexpr std::string_view kHalf = R"({ "modifiers": { "m:half": { "label": "$Half", "effects": { "halve": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } } } } } })";
+		SpecWorld papyrus{ kHalf };
+		SpecWorld cpp{ kHalf };
 		cnp::Api api{ cpp.core };
 	};
 }
@@ -111,11 +113,13 @@ TEST_CASE("the C++ API has each call of the Papyrus API, whose functions call it
 		REQUIRE(api.SubmitTo(kGuard));
 		const auto modifiers = core.GetModifiers();
 		CHECK(ui::NamesOf([&](auto& a_names) { api.GetModifiers(a_names); }) == modifiers);
-		std::vector<const char*> chosen;
-		std::ranges::transform(modifiers, std::back_inserter(chosen), [](const auto& a_modifier) { return a_modifier.c_str(); });
-		const auto sentence = core.GetSentence(modifiers);
+		REQUIRE_FALSE(modifiers.empty());
+		const auto plain = core.GetSentence();
+		REQUIRE(plain != 0);
+		CHECK(api.GetSentence() == plain);
+		const auto sentence = core.ApplyModifier(plain, modifiers.front());
 		REQUIRE(sentence != 0);
-		CHECK(api.GetSentence(chosen.data(), static_cast<std::uint32_t>(chosen.size())) == sentence);
+		CHECK(api.ApplyModifier(plain, modifiers.front().c_str()) == sentence);
 
 		const auto punishments = core.GetPunishments(sentence);
 		REQUIRE(std::ranges::contains(punishments, "skyrim:fine"));

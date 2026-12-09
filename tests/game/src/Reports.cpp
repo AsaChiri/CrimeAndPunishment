@@ -141,10 +141,7 @@ TEST_CASE("an act no one witnesses isn't reported", "[reports]")
 	});
 	std::this_thread::sleep_for(10s);
 	CHECK(EventsSince(mark, CnP::API::EventType::kIncidentRecorded).empty());
-	OnMain([item] {
-		Remove(item);
-		return true;
-	});
+	Remove(item);
 	Pardon(faction);
 }
 
@@ -172,6 +169,7 @@ TEST_CASE("a stolen item kept after the owner's warning is reported as the warni
 			return true;
 		});
 		const auto warned = OnMain([owner] { return WarnedRecords(ActorOf(owner)); });
+		INFO(std::format("the owner: {}", OnMain([owner] { return Sight(owner); })));
 		REQUIRE(warned.size() == 1);
 		// The warning ends by itself, as the owner turns to the player; otherwise, the test ends it.
 		if (!WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kIncidentRecorded).empty(); }, 10s)) {
@@ -191,10 +189,7 @@ TEST_CASE("a stolen item kept after the owner's warning is reported as the warni
 		CHECK(incidents.front().sender == faction);
 		crime.incident = static_cast<std::uint32_t>(incidents.front().number);
 		CHECK(ReadLog("VanillaReports.log").contains(std::format("skyrim:theft record {} reported to CnP as incident {}", record.front().number, crime.incident)));
-		OnMain([item] {
-			Remove(item);
-			return true;
-		});
+		Remove(item);
 	});
 	CheckReportedOnce({ crime });
 	Pardon(faction);
@@ -221,10 +216,7 @@ TEST_CASE("a stolen horse is reported as horse theft, with the horse and its own
 			"skyrim:horse_theft", CrimeType::kSteal, hold, witness,
 			[mount, horse, witness] { Player()->StealAlarm(mount.get().get(), horse, 1, 0, ActorOf(witness)->GetActorBase(), false); },
 			std::format("horse {}, owner {}", horse->GetFormID(), owner));
-		OnMain([mount] {
-			Remove(mount);
-			return true;
-		});
+		Remove(mount);
 	});
 	CheckReportedOnce({ crime });
 	Pardon(faction);
@@ -283,13 +275,10 @@ TEST_CASE("a crime is reported once, whatever bounty the game's settings give it
 		const auto kept = OnMain([&] { return HasRecord(CrimeType::kPickpocket, record->number); });
 		REQUIRE(kept);
 		CHECK_FALSE(reportedAgain());
-		OnMain([witness = witnessId] {
-			if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(witness)) {
-				actor->Disable();
-				actor->SetDelete(true);
-			}
-			return true;
-		});
+		Remove(OnMain([witness = witnessId] {
+			auto* actor = RE::TESForm::LookupByID<RE::Actor>(witness);
+			return actor ? actor->CreateRefHandle() : RE::ObjectRefHandle();
+		}));
 	});
 	CheckReportedOnce({ crime });
 	Pardon(faction);
@@ -407,10 +396,7 @@ TEST_CASE("a crime the law turns off isn't recorded, and the engine taking it ba
 			return true;
 		});
 		withdrawn = WaitOnMain([number = record->number] { return !HasRecord(CrimeType::kSteal, number); }, 1min);
-		OnMain([item] {
-			Remove(item);
-			return true;
-		});
+		Remove(item);
 	});
 	CHECK(withdrawn);
 	const auto log = ReadLog("VanillaReports.log");

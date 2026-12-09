@@ -46,7 +46,7 @@ namespace
 		int attempts = 0;
 		bool done = false;
 		while (!done && a_world.core.GetCustody() == "magistrate:court" && attempts < 5) {
-			const auto sentence = a_world.core.Convert(a_world.core.GetSentence(granted), "skyrim:fine", "serve", 0.0);
+			const auto sentence = a_world.core.Convert(a_world.SentenceWith(granted), "skyrim:fine", "serve", 0.0);
 			REQUIRE(sentence != 0);
 			if (attempts++ == 0) {
 				a_meanwhile();
@@ -137,7 +137,7 @@ TEST_CASE("the original game with the Vanilla law: the Necklace, the nearest gua
 
 	// The guild's payoff isn't unlocked in Whiterun.
 	CHECK(w.core.GetModifiers().empty());
-	const auto sentence = w.core.GetSentence({});
+	const auto sentence = w.core.GetSentence();
 	CHECK(w.core.GetPunishments(sentence) == std::vector<Id>{ "skyrim:confiscation", "skyrim:fine" });
 	CHECK(w.core.GetSentenceValue(sentence, "skyrim:fine", "gold") == 150);
 	const auto conversions = w.core.GetConversions(sentence, "skyrim:fine");

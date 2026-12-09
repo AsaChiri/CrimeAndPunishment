@@ -2,7 +2,7 @@
 # are found through the paths of this machine, which a CMakeUserPresets.json sets (README, Building). Without them the scripts aren't built.
 set(CNP_SKYRIM_DIR "" CACHE PATH "Skyrim Special Edition's folder, with the Creation Kit's Papyrus compiler")
 set(CNP_PAPYRUS_SOURCES "" CACHE PATH "The game's script sources, from the Creation Kit's Scripts.zip (default: Data/Source/Scripts of CNP_SKYRIM_DIR)")
-set(CNP_SKSE_SCRIPT_SOURCES "" CACHE PATH "SKSE's script sources, which the in-game tests' scripts import (default: Data/Scripts/Source of CNP_SKYRIM_DIR)")
+set(CNP_SKSE_SCRIPT_SOURCES "" CACHE PATH "SKSE's script sources, which the scripts that call SKSE's functions import (default: Data/Scripts/Source of CNP_SKYRIM_DIR)")
 if(CNP_SKYRIM_DIR AND NOT CNP_PAPYRUS_SOURCES)
 	set(CNP_PAPYRUS_SOURCES "${CNP_SKYRIM_DIR}/Data/Source/Scripts")
 endif()
@@ -16,6 +16,8 @@ if(NOT CNP_PAPYRUS_COMPILER)
 	message(WARNING "The Creation Kit's Papyrus compiler isn't found (CNP_SKYRIM_DIR): the scripts aren't built")
 elseif(NOT EXISTS "${CNP_PAPYRUS_FLAGS}")
 	message(FATAL_ERROR "The game's script sources aren't in ${CNP_PAPYRUS_SOURCES}: extract Source/Scripts from the game's Data/Scripts.zip and set CNP_PAPYRUS_SOURCES to it")
+elseif(NOT EXISTS "${CNP_SKSE_SCRIPT_SOURCES}/SKSE.psc")
+	message(FATAL_ERROR "SKSE's script sources aren't in '${CNP_SKSE_SCRIPT_SOURCES}': set CNP_SKSE_SCRIPT_SOURCES to Scripts/Source of SKSE's download")
 endif()
 
 # cnp_mod_scripts(<mod> <folder> [IMPORTS <folder>...]): compiles the scripts of <folder> into Scripts of the current binary folder, against

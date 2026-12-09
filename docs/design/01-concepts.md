@@ -212,12 +212,12 @@ sequenceDiagram
     participant C as CnP
     P->>C: which modifiers are available?
     C-->>P: modifiers
-    Note over P: chooses none, one or several
-    P->>C: what is the sentence with these?
+    P->>C: what is the sentence?
     C-->>P: charges, statutes, punishments,<br/>and which can be converted
-    Note over P: presents it
-    P->>C: what is it with this conversion?
+    Note over P: chooses modifiers and conversions
+    P->>C: what is it with this modifier, or this conversion?
     C-->>P: the changed sentence
+    Note over P: presents it
     P->>C: accepted
     Note over C: if still valid: incidents are<br/>sentenced, punishments are due
 ```

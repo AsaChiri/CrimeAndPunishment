@@ -17,6 +17,8 @@ target_compile_options(cnp_conditions PRIVATE /permissive- /utf-8 /Zc:__cplusplu
 target_compile_definitions(cnp_conditions PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 
 add_library(cnp_bridge STATIC
+	BuiltinHandlers.cpp
+	BuiltinHandlers.h
 	Game.cpp
 	Game.h
 	Hooks.cpp

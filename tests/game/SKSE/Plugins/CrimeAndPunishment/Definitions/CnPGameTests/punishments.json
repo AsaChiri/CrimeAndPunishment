@@ -1,0 +1,7 @@
+// CnP Game Tests: a punishment that the tests carry out themselves, which lasts until a test reports it done (PunishmentDone).
+{
+  "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
+  "punishments": {
+    "cnpgt:manual": { "title": "Carried out by the test", "handler": "0x826~CnPGameTests.esp" }
+  }
+}

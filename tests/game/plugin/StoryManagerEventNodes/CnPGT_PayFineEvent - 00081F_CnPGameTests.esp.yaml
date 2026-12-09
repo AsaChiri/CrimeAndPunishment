@@ -1,0 +1,7 @@
+FormKey: 00081F:CnPGameTests.esp
+EditorID: CnPGT_PayFineEvent
+Parent: 00005B:Skyrim.esm
+PreviousSibling: Null
+Flags: []
+MaxConcurrentQuests: 0
+Type: PayFineEvent
