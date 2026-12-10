@@ -50,8 +50,8 @@ TEST_CASE("handlers are told one at a time, lowest order first, then by ID", "[p
 
 	SECTION("confiscation (10), fine (20), labor (30), jail (40), then a punishment without an order")
 	{
-		world.Law(R"({ "statutes": { "realism:mixed": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } } },
-		               "codes": { "realism:whiterun": { "statutes": { "realism:mixed": {} } } } })",
+		world.Law(R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": {
+		               "realism:mixed": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } } } } } })",
 			true);
 		Vandalism(world, kWhiterun, 1);
 		world.ReportCrime("skyrim:murder", kWhiterun);
@@ -62,9 +62,9 @@ TEST_CASE("handlers are told one at a time, lowest order first, then by ID", "[p
 	SECTION("a:fine and b:labor, both at 20: a:fine first, though the law and the sentence list b:labor first")
 	{
 		world.Law(R"({ "punishments": { "b:labor": { "order": 20 }, "a:fine": { "order": 20 } },
-		               "statutes": { "realism:b": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "labor": { "punishment": "b:labor" } } },
-		                             "realism:a": { "match": { "crimes": ["test:gold"] }, "punishments": { "fine": { "punishment": "a:fine" } } } },
-		               "codes": { "realism:whiterun": { "statutes": { "realism:b": {}, "realism:a": {} } } } })",
+		               "jurisdictions": { "skyrim:whiterun": { "statutes": {
+		                 "realism:b": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "labor": { "punishment": "b:labor" } } },
+		                 "realism:a": { "match": { "crimes": ["test:gold"] }, "punishments": { "fine": { "punishment": "a:fine" } } } } } } })",
 			true);
 		Vandalism(world, kWhiterun, 1);
 		world.ReportCrime("test:gold", kWhiterun);
@@ -72,9 +72,9 @@ TEST_CASE("handlers are told one at a time, lowest order first, then by ID", "[p
 	}
 	SECTION("test:execution and test:mixed, both without an order: test:execution first, though listed and reported last")
 	{
-		world.Law(R"({ "statutes": { "realism:mixed": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } },
-		                             "realism:death": { "match": { "crimes": ["test:gold"] }, "punishments": { "death": { "punishment": "test:execution" } } } },
-		               "codes": { "realism:whiterun": { "statutes": { "realism:mixed": {}, "realism:death": {} } } } })",
+		world.Law(R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": {
+		               "realism:mixed": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } },
+		               "realism:death": { "match": { "crimes": ["test:gold"] }, "punishments": { "death": { "punishment": "test:execution" } } } } } } })",
 			true);
 		Vandalism(world, kWhiterun, 1);
 		world.ReportCrime("test:gold", kWhiterun);
@@ -98,10 +98,9 @@ TEST_CASE("the next handler is told only after the current one's PunishmentDone"
 TEST_CASE("the handler is told, and reads the accepted terms with GetParamFloat, GetParamString and GetParamForm", "[punishments]")
 {
 	World world(LawFile::kRealism);
-	world.Law(R"({ "statutes": { "realism:works": { "match": { "crimes": ["test:vandalism"] }, "punishments": {
+	world.Law(R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "realism:works": { "match": { "crimes": ["test:vandalism"] }, "punishments": {
 	                   "labor": { "punishment": "labor:service", "params": { "days": "=incident.damage" } },
-	                   "m": { "punishment": "test:mixed", "params": { "x": 2.5, "text": "abc", "item": "0x58F72~Skyrim.esm" } } } } },
-	               "codes": { "realism:whiterun": { "statutes": { "realism:works": {} } } } })",
+	                   "m": { "punishment": "test:mixed", "params": { "x": 2.5, "text": "abc", "item": "0x58F72~Skyrim.esm" } } } } } } } })",
 		true);
 	Vandalism(world, kWhiterun, 3);
 	Vandalism(world, kWhiterun, 4);
@@ -178,7 +177,7 @@ TEST_CASE("the stage is over when every punishment is done; each stage sends CnP
 
 TEST_CASE("an accepted sentence with no punishments ends the stage at once, done", "[punishments]")
 {
-	SpecWorld world(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "when": "=false" }, "goods": { "when": "=false" } } } } })");
+	SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "when": "=false" }, "goods": { "when": "=false" } } } } } } })");
 	world.Steal(kWhiterun, 10);
 	REQUIRE(world.core.AcceptSentence(world.Sentence(kWhiterun)));
 	CHECK_FALSE(world.core.GetStage());
@@ -261,7 +260,7 @@ TEST_CASE("punishments due join a later sentence with their terms, merge, are ca
 	SECTION("a fine due: it keeps its 25, merges with the new fine, and can be served")
 	{
 		world.DueFine(kWhiterun, 25);
-		REQUIRE(world.core.SetLaw("/statutes/s:theft/punishments/fine/params/gold", R"("=incident.unitValue * 2")").empty());
+		REQUIRE(world.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/punishments/fine/params/gold", R"("=incident.unitValue * 2")").empty());
 		REQUIRE(world.core.SetLaw("/punishments/skyrim:fine/order", "5").empty());
 		world.Steal(kWhiterun, 100);
 		const auto sentence = world.Sentence(kWhiterun);

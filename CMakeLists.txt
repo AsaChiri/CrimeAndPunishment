@@ -34,14 +34,14 @@ set(COMMONLIB_ENABLE_IPO OFF CACHE BOOL "" FORCE)
 add_subdirectory(extern/CommonLibSSE-NG EXCLUDE_FROM_ALL SYSTEM)
 include(extern/CommonLibSSE-NG/cmake/CommonLibSSE.cmake)
 
-# Microsoft Detours, for the hooks (03 §4); the vcpkg port has no CMake package.
+# Microsoft Detours, for the hooks; the vcpkg port has no CMake package.
 find_path(DETOURS_INCLUDE_DIRS "detours/detours.h" REQUIRED)
 find_library(DETOURS_LIBRARY detours REQUIRED)
 
-# Boost.Regex, for the condition parser built from extern/DynamicStringDistributor (06 §2).
+# Boost.Regex, for the condition parser built from extern/DynamicStringDistributor.
 find_package(boost_regex CONFIG REQUIRED)
 
-# CnP, the CnP Starter Pack and the example mods, each a mod of its own (02 §2).
+# CnP, the CnP Starter Pack and the example mods, each a mod of its own.
 add_subdirectory(CrimeAndPunishment)
 add_subdirectory(mods/VanillaReports)
 add_subdirectory(mods/VanillaScenes)

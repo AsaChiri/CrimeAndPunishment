@@ -1,0 +1,3 @@
+$Magistrate_Court	有法官的法庭
+$Magistrate_Flight	逃离法庭
+$Magistrate_Mercy	法庭的宽恕

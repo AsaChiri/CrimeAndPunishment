@@ -2,7 +2,11 @@ FormKey: 00080D:CnPExampleMagistrate.esp
 EditorID: CnPExampleMagistrateAccept
 Name:
   TargetLanguage: English
-  Value: I accept the court's sentence.
+  Values:
+  - Language: Chinese
+    String: "我接受法庭的判决。"
+  - Language: English
+    String: I accept the court's sentence.
 Branch: 00080A:CnPExampleMagistrate.esp
 Quest: 000800:CnPExampleMagistrate.esp
 SubtypeName: CUST

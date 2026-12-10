@@ -10,8 +10,8 @@ using namespace cnp::test;
 
 namespace
 {
-	constexpr std::string_view kAssaultJail5Fine100 = R"({ "statutes": { "realism:assault": { "punishments": {
-	    "fine": { "params": { "gold": 100 } }, "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } } } } })";
+	constexpr std::string_view kAssaultJail5Fine100 = R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "realism:assault": { "punishments": {
+	    "fine": { "params": { "gold": 100 } }, "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } } } } } } })";
 
 	std::uint32_t AssaultSentence(World& a_world, std::string_view a_patch)
 	{
@@ -31,9 +31,8 @@ namespace
 TEST_CASE("GetConversions gives a punishment's conversions, and nothing for one without", "[conversions]")
 {
 	PunishmentWorld world;
-	world.Law(R"({ "statutes": { "realism:vandalism": { "match": { "crimes": ["test:vandalism"] }, "punishments": {
-	                   "m": { "punishment": "test:mixed" }, "death": { "punishment": "test:execution" } } } },
-	               "codes": { "realism:whiterun": { "statutes": { "realism:vandalism": {} } } },
+	world.Law(R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "realism:vandalism": { "match": { "crimes": ["test:vandalism"] }, "punishments": {
+	                   "m": { "punishment": "test:mixed" }, "death": { "punishment": "test:execution" } } } } } },
 	               "punishments": { "test:execution": { "order": 50 } } })",
 		true);
 	world.Necklace();
@@ -131,8 +130,8 @@ TEST_CASE("modifiers apply before conversions: the guild halves the fine to 75, 
 TEST_CASE("a partial conversion splits params merged by sum in proportion, and keeps the others whole on both sides", "[conversions]")
 {
 	World world(LawFile::kRealism);
-	constexpr std::string_view kPatch = R"({ "statutes": { "realism:assault": { "punishments": {
-	                                         "fine": null, "cell": { "punishment": "skyrim:jail", "params": { "days": 5, "skillLoss": 10 } } } } },
+	constexpr std::string_view kPatch = R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "realism:assault": { "punishments": {
+	                                         "fine": null, "cell": { "punishment": "skyrim:jail", "params": { "days": 5, "skillLoss": 10 } } } } } } },
 	                                     "punishments": { "skyrim:jail": { "conversions": { "buy_off": { "params": { "gold": "=from.skillLoss" } } } } } })";
 
 	SECTION("skillLoss merged by sum: 6 stays, and from.skillLoss is 4")

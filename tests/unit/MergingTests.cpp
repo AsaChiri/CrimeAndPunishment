@@ -18,9 +18,8 @@ namespace
 
 	double MergedOverDamages(std::string_view a_lawPatch, std::string_view a_punishment, std::string_view a_param, std::initializer_list<double> a_damages)
 	{
-		SpecWorld w(std::format(R"x({{ "statutes": {{ "s:damage": {{ "match": {{ "crimes": ["test:vandalism"] }},
-		                           "punishments": {{ "p": {{ "punishment": "{}", "params": {{ "{}": "=incident.damage" }} }} }} }} }},
-		                           "codes": {{ "s:code": {{ "statutes": {{ "s:damage": {{}} }} }} }} }})x",
+		SpecWorld w(std::format(R"x({{ "jurisdictions": {{ "s:whiterun": {{ "statutes": {{ "s:damage": {{ "match": {{ "crimes": ["test:vandalism"] }},
+		                           "punishments": {{ "p": {{ "punishment": "{}", "params": {{ "{}": "=incident.damage" }} }} }} }} }} }} }} }})x",
 			a_punishment, a_param));
 		if (!a_lawPatch.empty()) {
 			w.Law(a_lawPatch, true);
@@ -31,14 +30,13 @@ namespace
 		return w.Value(w.Sentence(kWhiterun), a_punishment, a_param);
 	}
 
-	constexpr std::string_view kMixed = R"x({ "statutes": {
+	constexpr std::string_view kMixed = R"x({ "jurisdictions": { "s:whiterun": { "statutes": {
 	    "s:first": { "match": { "crimes": ["test:vandalism"] }, "when": "=incident.damage == 1",
 	                 "punishments": { "m": { "punishment": "test:mixed",
 	                   "params": { "n": "=incident.damage", "flag": "=incident.public", "text": "first", "item": "0x58F72~Skyrim.esm" } } } },
 	    "s:later": { "match": { "crimes": ["test:vandalism"] }, "when": "=incident.damage != 1",
 	                 "punishments": { "m": { "punishment": "test:mixed",
-	                   "params": { "n": "=incident.damage", "flag": "=incident.public", "text": "later", "item": "0xF759C~Skyrim.esm" } } } } },
-	  "codes": { "s:code": { "statutes": { "s:first": {}, "s:later": {} } } },
+	                   "params": { "n": "=incident.damage", "flag": "=incident.public", "text": "later", "item": "0xF759C~Skyrim.esm" } } } } } } },
 	  "punishments": { "test:mixed": { "merge": { "n": "=total * 10 + next" } } } })x";
 
 	const Params& MixedOf(const World& a_world, std::uint32_t a_sentence)
@@ -76,9 +74,8 @@ TEST_CASE("a param with no merge rule takes the largest value: 3 and 5 give 5", 
 
 TEST_CASE("each param merges by its own rule: skyrim:jail sums days and skillLoss, so 2 days/10 and 3 days/5 give 5 days/15", "[merging]")
 {
-	SpecWorld w(R"({ "statutes": { "s:damage": { "match": { "crimes": ["test:vandalism"] },
-	                 "punishments": { "jail": { "punishment": "skyrim:jail", "params": { "days": 3, "skillLoss": 5 } } } } },
-	                 "codes": { "s:code": { "statutes": { "s:damage": {} } } } })");
+	SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:damage": { "match": { "crimes": ["test:vandalism"] },
+	                 "punishments": { "jail": { "punishment": "skyrim:jail", "params": { "days": 3, "skillLoss": 5 } } } } } } } })");
 	w.ReportCrime("skyrim:assault", kWhiterun);
 	ReportVandalism(w, 0);
 	const auto sentence = w.Sentence(kWhiterun);

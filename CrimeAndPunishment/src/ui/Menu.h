@@ -4,6 +4,7 @@
 #include "ui/Client.h"
 #include "ui/Debug.h"
 #include "ui/LawView.h"
+#include "ui/Text.h"
 
 #include <atomic>
 #include <functional>
@@ -12,14 +13,27 @@
 
 namespace cnp::ui
 {
-	// A change the menu made, and its error if it was refused: then the law stayed as it was.
+	// What a change of the menu does.
+	enum class Change
+	{
+		kSet,
+		kRemove,
+		kRemoveDraft,
+		kAdd,
+		kImport,
+		kMerge,
+		kExport
+	};
+
+	// A change the menu made, to the part of the law at a path or with a law file, and its error if it was refused: then the law stayed as it was.
 	struct Outcome
 	{
-		std::string change;
+		Change change = Change::kSet;
+		std::string subject;  // the path or the law file
 		std::string error;
 	};
 
-	// CnP's pages in SKSE Menu Framework (02 §10).
+	// CnP's pages in SKSE Menu Framework.
 	enum class Page
 	{
 		kInstalled,
@@ -37,7 +51,7 @@ namespace cnp::ui
 	};
 
 	// CnP's menu without its drawing: what its pages show and what its edits send. It reads the law, the definitions and what the Status
-	// page shows, and changes the law, through the public API on the main thread (02 §7), where Post runs its tasks in order; its own
+	// page shows, and changes the law, through the public API on the main thread, where Post runs its tasks in order; its own
 	// functions can be called from any thread.
 	class Menu
 	{
@@ -62,14 +76,17 @@ namespace cnp::ui
 		bool CanChange() const;
 		bool Busy() const { return _pending > 0; }
 		std::optional<Outcome> LastOutcome() const;
+		// Player-visible text: a $KEY in the player's language, its {} filled by a_args.
+		std::string Tr(std::string_view a_key, const std::vector<std::string>& a_args = {}) const;
+		std::string Tr(const Words& a_words) const;
 
-		// The edits. Each is checked as any change of the law (04 §5.1); one that fails changes nothing, and LastOutcome has its error.
+		// The edits. Each is checked as any change of the law; one that fails changes nothing, and LastOutcome has its error.
 		// A new entry that fails is kept as a draft, which each edit of it tries again, until it passes, it or the entry holding it is removed, or
 		// an import replaces the law.
 		void Set(std::string_view a_path, const Json& a_value);  // null removes it
 		void Edit(const Field& a_field, std::string_view a_text);
 		void SetJson(std::string_view a_path, std::string_view a_json);
-		// A new entry of a_map named a_name: a_start, with a_choice as its chosenBy, and what its schema requires (02 §10).
+		// A new entry of a_map named a_name: a_start, with a_choice as its chosenBy, and what its schema requires.
 		void Add(const Node& a_map, std::string_view a_name, std::string_view a_choice = {}, Json a_start = Json::object());
 		void Import(std::string_view a_file, bool a_merge);
 		void Export(std::string_view a_file);
@@ -97,10 +114,10 @@ namespace cnp::ui
 			std::string error;
 		};
 
-		void Change(std::string a_what, std::function<std::string(const Client&)> a_change);
-		void Commit(std::string a_path, Json a_entry, std::string a_what);
+		void Send(Change a_change, std::string a_subject, std::function<std::string(const Client&)> a_send);
+		void Commit(Change a_change, std::string a_path, Json a_entry, std::string a_subject);
 		void Read();
-		void Refused(std::string a_what, std::string a_error);
+		void Refused(Change a_change, std::string a_subject, std::string a_error);
 
 		Client _client;
 		Post _post;

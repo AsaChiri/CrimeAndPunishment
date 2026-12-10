@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Crime gold is an answer CnP gives: what scripts and the engine read, and what a script's changes do (docs/design/03 §3.3, §3.4).
+// Crime gold is an answer CnP gives: what scripts and the engine read, and what a script's changes do.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 

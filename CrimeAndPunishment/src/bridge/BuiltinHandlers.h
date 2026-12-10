@@ -10,7 +10,7 @@ namespace cnp
 
 namespace cnp::bridge
 {
-	// The built-in handlers cnp:fine, cnp:confiscation and cnp:jail (03 §3.5): the engine's own fine, confiscation and jail carry out the
+	// The built-in handlers cnp:fine, cnp:confiscation and cnp:jail: the engine's own fine, confiscation and jail carry out the
 	// punishment, as CnP's own calls (bridge/Hooks.h). On the main thread.
 	class BuiltinHandlers
 	{

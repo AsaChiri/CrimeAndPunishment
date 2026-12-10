@@ -1,4 +1,4 @@
-# CnP Example - Cpp: a DLL that uses CnP's C++ API (docs/design/05 §6). It reports raising a hold's dead, gives the law an expression function,
+# CnP Example - Cpp: a DLL that uses CnP's C++ API. It reports raising a hold's dead, gives the law an expression function,
 # and listens for the sentences the player accepts.
 add_commonlibsse_plugin(CnPExampleCpp
 	NAME "CnP Example - Cpp"
@@ -12,4 +12,4 @@ target_include_directories(CnPExampleCpp PRIVATE src "${PROJECT_SOURCE_DIR}/Crim
 target_compile_options(CnPExampleCpp PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
 
 cnp_mod(ExampleCpp FOLDER "CnP Example - Cpp" DLL CnPExampleCpp)
-install(DIRECTORY SKSE DESTINATION . COMPONENT ExampleCpp)
+install(DIRECTORY SKSE Interface DESTINATION . COMPONENT ExampleCpp)

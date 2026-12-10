@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tests that change the game's story, so that each runs on its own, alone in a run of the game (docs/design/03 §7): Cidhna Mine's frame
-// (docs/design/03 §5.2).
+// Tests that change the game's story, so that each runs on its own, alone in a run of the game: Cidhna Mine's frame.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 #include "Scenes.h"

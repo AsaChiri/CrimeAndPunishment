@@ -12,7 +12,11 @@ Responses:
   Unknown3: 0x000000
   Text:
     TargetLanguage: English
-    Value: The court has heard the charges against you, and fines you <Global=CnPExampleMagistrateFine> gold.
+    Values:
+    - Language: Chinese
+      String: "本庭已听取对你的指控，判处你罚金<Global=CnPExampleMagistrateFine>金币。"
+    - Language: English
+      String: The court has heard the charges against you, and fines you <Global=CnPExampleMagistrateFine> gold.
   ScriptNotes: ''
   Edits: ''
 Conditions:

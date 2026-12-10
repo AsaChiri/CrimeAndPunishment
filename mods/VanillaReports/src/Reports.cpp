@@ -7,7 +7,6 @@
 
 #include <detours/detours.h>
 
-// The engine's Crime record and the functions used here are described in docs/research/vanilla-crime-system.md §1 and §9.
 namespace vr
 {
 	namespace

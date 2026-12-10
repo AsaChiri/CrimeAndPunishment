@@ -1,4 +1,4 @@
-// The lines of Vanilla Scenes that say the original game's lines of a quest that never runs, which they can't share (docs/design/03 §5.2): each
+// The lines of Vanilla Scenes that say the original game's lines of a quest that never runs, which they can't share: each
 // says the line given, with its words and, copied by the build from the game's archives, its voice (cmake/VoiceFiles).
 {
   // The bounty collector (WEBountyCollectorQST): his greeting, the line for each hold and for another jurisdiction, paid and refused.

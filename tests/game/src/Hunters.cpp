@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// example-hunters (docs/design/05 §6): its bounty hunters come while an enforcement rule of the law names their faction. The rule here is
+// example-hunters: its bounty hunters come while an enforcement rule of the law names their faction. The rule here is
 // Winterhold's, for a murder, with the guards' arrest; the collector's rules are taken out of Winterhold's set. The player stands in the woods
 // near Falkreath, as for the bounty collector (Collector.cpp), 2268 units from the wilderness-encounter center 0x8F640.
 #include "CnP.h"
@@ -45,9 +45,9 @@ TEST_CASE("with a rule of the law naming them, example-hunters' bounty hunters c
 {
 	WithTheVanillaLaw();
 	Pardon(kWinterhold);
-	SetLaw("/enforcement/vanilla:winterhold/collector", "null");
-	SetLaw("/enforcement/vanilla:winterhold/collector_attack", "null");
-	SetLaw("/enforcement/vanilla:winterhold/hunters",
+	SetLaw("/jurisdictions/skyrim:winterhold/enforcement/collector", "null");
+	SetLaw("/jurisdictions/skyrim:winterhold/enforcement/collector_attack", "null");
+	SetLaw("/jurisdictions/skyrim:winterhold/enforcement/hunters",
 		R"({ "order": 5, "match": { "crimes": ["skyrim:murder"] }, "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "guards:arrest" })");
 	REQUIRE(OnMain([] { return std::ranges::all_of(HuntersNow(), [](RE::Actor* a_hunter) { return a_hunter && a_hunter->IsDisabled(); }); }));
 

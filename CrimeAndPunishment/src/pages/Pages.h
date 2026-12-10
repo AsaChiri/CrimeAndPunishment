@@ -8,6 +8,6 @@ namespace cnp::ui
 
 namespace cnp::pages
 {
-	// Adds CnP's pages to SKSE Menu Framework (02 §10), drawn over a_menu for the session. False if the framework's DLL isn't loaded.
+	// Adds CnP's pages to SKSE Menu Framework, drawn over a_menu for the session. False if the framework's DLL isn't loaded.
 	bool Install(ui::Menu& a_menu);
 }

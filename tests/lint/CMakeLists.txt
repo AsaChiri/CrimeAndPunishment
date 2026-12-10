@@ -46,15 +46,19 @@ if(CNP_NODE_EXE AND CNP_NPM_EXE)
 	add_test(NAME lint.links
 		COMMAND "${CNP_NODE_EXE}" node_modules/remark-cli/cli.js --no-config --no-ignore --quiet --frail --no-stdout
 			--use "remark-validate-links=repository:false,root:'${PROJECT_SOURCE_DIR}'"
-			"${PROJECT_SOURCE_DIR}/docs" "${PROJECT_SOURCE_DIR}/README.md"
+			"${PROJECT_SOURCE_DIR}/docs" "${PROJECT_SOURCE_DIR}/README.md" "${PROJECT_SOURCE_DIR}/README.zh-CN.md" "${PROJECT_SOURCE_DIR}/CONTRIBUTING.md"
 		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 	# Next to the packages, so that it finds them.
 	configure_file(check-console.mjs check-console.mjs COPYONLY)
 	add_test(NAME lint.console
 		COMMAND "${CNP_NODE_EXE}" check-console.mjs "${PROJECT_SOURCE_DIR}"
 		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+	configure_file(check-translations.mjs check-translations.mjs COPYONLY)
+	add_test(NAME lint.translations
+		COMMAND "${CNP_NODE_EXE}" check-translations.mjs "${PROJECT_SOURCE_DIR}"
+		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 	set_tests_properties(lint.packages PROPERTIES LABELS lint FIXTURES_SETUP lint_packages)
-	set_tests_properties(lint.links lint.console PROPERTIES LABELS lint FIXTURES_REQUIRED lint_packages)
+	set_tests_properties(lint.links lint.console lint.translations PROPERTIES LABELS lint FIXTURES_REQUIRED lint_packages)
 elseif(CNP_NODE_EXE)
 	message(WARNING "npm not found: lint.links doesn't run")
 endif()

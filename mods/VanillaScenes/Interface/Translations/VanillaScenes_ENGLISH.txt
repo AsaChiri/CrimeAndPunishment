@@ -1,0 +1,22 @@
+$Guards_Arrest	A guard's arrest
+$Guards_Resist	Resist
+$Guards_Resist_Desc	"I'd rather die than go to prison!" The arrest ends, and the law's enforcement rules say what follows, such as the guards' attack.
+$Guards_Bribe	Bribe
+$Guards_Bribe_Desc	"How about you look the other way?" The player pays the price, and the guard lets them go. A guard takes a bribe once.
+$Guards_Persuade	Persuade
+$Guards_Persuade_Desc	"Any chance I could talk you into overlooking this?" The guard is persuaded and lets the player go.
+$Guards_Influence	A Thane's influence
+$Guards_Influence_Desc	"I'm the Jarl's Thane." Once, as the hold's Thane: the hold pardons the player's crimes and clears the punishments due.
+$Guards_NeverMind	Never mind
+$Guards_NeverMind_Desc	"I don't have time for this. Do you?" When the player started the conversation: the arrest ends.
+$Guards_Attack	The guards attack
+$Guards_Conversation	The arrest conversation
+$Collector_Demand	The bounty collector
+$Collector_Pay	Pay
+$Collector_Pay_Desc	The player pays his price, and the hold pardons the player's crimes.
+$Collector_Refuse	Refuse
+$Collector_Refuse_Desc	"I don't have the gold." The demand ends, and the law's enforcement rules say what follows, such as his attack.
+$Companions_Confront	The Companions want their due
+$Companions_Refuse	Refuse
+$Companions_Refuse_Desc	"I'm not paying anything." The confrontation ends, and the law's enforcement rules say what follows.
+$Companions_Payment	Paying the Companions

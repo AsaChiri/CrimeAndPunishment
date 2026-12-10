@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Shadow mode (docs/design/02 §11). Its test is hidden: game-tests.ps1 -Shadow (tests/game/game-tests.ps1.in) turns shadow mode on for a run and runs it.
+// Shadow mode. Its test is hidden: game-tests.ps1 -Shadow (tests/game/game-tests.ps1.in) turns shadow mode on for a run and runs it.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 

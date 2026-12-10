@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CnP/API.h"
+#include "ui/Text.h"
 
 #include <array>
 #include <functional>
@@ -18,11 +19,11 @@ namespace cnp::ui
 {
 	using Json = nlohmann::ordered_json;
 
-	// The kinds of definitions on the Installed page, a tab each, in the order a crime goes through them (02 §10).
+	// The kinds of definitions on the Installed page, a tab each, in the order a crime goes through them.
 	inline constexpr std::array<std::string_view, 4> kInstalled{ "crimes", "encounters", "presenters", "punishments" };
 	// The parts of the law on the Law page, a tab each, each after what it names. The other part, crimes, is the Installed page's
 	// checkboxes.
-	inline constexpr std::array<std::string_view, 7> kLaw{ "statutes", "codes", "enforcement", "encounters", "jurisdictions", "modifiers", "punishments" };
+	inline constexpr std::array<std::string_view, 4> kLaw{ "jurisdictions", "encounters", "modifiers", "punishments" };
 
 	// What a place in the law holds, as the law's schema says.
 	enum class Kind
@@ -62,7 +63,7 @@ namespace cnp::ui
 		Json value;  // null when it isn't set
 		std::string description;
 		std::vector<Choice> choices;
-		bool closed = false;  // only one of the choices resolves (04 §5.2)
+		bool closed = false;  // only one of the choices resolves
 		std::string draft;    // an entry of a map that isn't in the law yet: why its checks refuse it
 	};
 
@@ -90,7 +91,7 @@ namespace cnp::ui
 		Json turnOff;
 	};
 
-	// A definition a mod installed, as the Installed page shows it (02 §10).
+	// A definition a mod installed, as the Installed page shows it.
 	struct Definition
 	{
 		std::string id;
@@ -179,11 +180,12 @@ namespace cnp::ui
 		Node Describe(std::string_view a_path) const;
 		// A new entry at a_path: a_start, with what its schema requires.
 		Json Template(std::string_view a_path, const Json& a_start = Json::object()) const;
-		// The installed definitions at a_pointer, such as "/crimes", and the entries of the law, such as "/statutes", with their labels and
-		// titles; the installed crimes' tags.
+		// The installed definitions at a_pointer, such as "/crimes", and the entries of the law, such as "/modifiers", with their labels and
+		// titles; the installed crimes' tags; the statutes of every jurisdiction, each ID once.
 		std::vector<Choice> DefinitionChoices(std::string_view a_pointer) const;
 		std::vector<Choice> LawChoices(std::string_view a_pointer) const;
 		std::vector<Choice> TagChoices() const;
+		std::vector<Choice> StatuteChoices() const;
 		// The game's crime factions that no jurisdiction names, its drafts' included.
 		std::vector<Choice> FactionsWithoutJurisdiction() const;
 
@@ -209,12 +211,12 @@ namespace cnp::ui
 	// The text a field shows, and the value an edit of it sends: nullopt and a_error if the text stands for none. Empty text
 	// removes an optional field.
 	std::string TextOf(const Field& a_field);
-	std::optional<Json> ValueOf(const Field& a_field, std::string_view a_text, std::string& a_error);
+	std::optional<Json> ValueOf(const Field& a_field, std::string_view a_text, Words& a_error);
 
 	// A new entry of a map whose names are the player's: the name it gets when it starts from a_choice, the choice's own name made
-	// free; and why a_name can't name one, or "".
+	// free; and why a_name can't name one, or none.
 	std::string NameFor(const Node& a_map, std::string_view a_choice);
-	std::string NameError(const Node& a_map, std::string_view a_name);
+	Words NameError(const Node& a_map, std::string_view a_name);
 
 	// JSON Pointers (RFC 6901).
 	std::vector<std::string> SplitPath(std::string_view a_path);

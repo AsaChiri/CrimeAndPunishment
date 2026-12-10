@@ -63,7 +63,7 @@ namespace cnp
 		_entries.emplace_back(Lower(a_name), std::move(a_value));
 	}
 
-	std::string Describe(const Problems& a_problems)
+	std::string Describe(const Problems& a_problems, const MessageText& a_text)
 	{
 		std::string result;
 		for (const auto& problem : a_problems) {
@@ -74,7 +74,7 @@ namespace cnp
 				result += problem.where;
 				result += ": ";
 			}
-			result += problem.what;
+			result += a_text(problem.what);
 		}
 		return result;
 	}

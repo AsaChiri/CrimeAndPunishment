@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: MIT
-; CnP Example - Ambush (docs/design/05 §6): the encounter ambush:roadside. The NPC an enforcement rule gives it, such as a hunter of
+; CnP Example - Ambush: the encounter ambush:roadside. The NPC an enforcement rule gives it, such as a hunter of
 ; example-hunters, comes to the player with the rest of a gang, as many as the rule's param gang, and asks them to give up. The player fights,
 ; runs or surrenders, and the law says whether fighting and running can be chosen. Surrendering, or losing the fight, is submitting to the
 ; ambusher: the jurisdiction's presenter takes the player into custody. Bringing the ambusher down, or getting away, cancels the encounter, and

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CnP's menu pages, drawn and used as in the game (docs/design/02 §10). Items are named by the law's path, as the pages give their IDs.
+// CnP's menu pages, drawn and used as in the game. Items are named by the law's path, as the pages give their IDs.
 #include "Harness.h"
 #include "MenuWorld.h"
 
@@ -18,11 +18,11 @@ using cnp::menu_tests::Harness;
 
 namespace
 {
-	// CnP's pages in the stand-in framework, over a menu with the Vanilla law or none.
+	// CnP's pages in the stand-in framework, in English, over a menu with the Vanilla law or none.
 	struct Pages
 	{
 		explicit Pages(LawFile a_law = LawFile::kVanilla) :
-			world(a_law, {}, [this](std::function<void()> a_task) { harness.Post(std::move(a_task)); })
+			world(a_law, EnglishTexts(), [this](std::function<void()> a_task) { harness.Post(std::move(a_task)); })
 		{
 			harness.Install(world.menu);
 		}
@@ -79,6 +79,19 @@ namespace
 
 	// Picks a choice of the combo or popup that is open.
 	void Pick(ImGuiTestContext* a_context, std::string_view a_id) { a_context->ItemClick(("//$FOCUSED/###" + std::string(a_id)).c_str()); }
+
+	// Opens Whiterun's entry on the Law page's Jurisdictions tab, and a_parts of it, each inside the one before; returns the path of the last.
+	std::string OpenWhiterun(ImGuiTestContext* a_context, std::initializer_list<std::string_view> a_parts = {})
+	{
+		Open(a_context, "Law", "law", "Jurisdictions");
+		std::string path = "skyrim:whiterun";
+		a_context->ItemOpen(path.c_str());
+		for (const auto part : a_parts) {
+			path += "/" + std::string(part);
+			a_context->ItemOpen(path.c_str());
+		}
+		return path;
+	}
 
 	std::string TitleOf(std::string_view a_name)
 	{
@@ -149,22 +162,20 @@ TEST_CASE("a statute's punishment and crimes are chosen from what is installed",
 {
 	Pages pages;
 	pages.Run("choose", [&](ImGuiTestContext* a_context) {
-		Open(a_context, "Law", "law", "Statutes");
-		a_context->ItemOpen("vanilla:theft");
-		a_context->ItemOpen("vanilla:theft/punishments");
-		a_context->ItemClick("vanilla:theft/punishments/New...");
+		const auto theft = OpenWhiterun(a_context, { "statutes", "vanilla:theft", "punishments" });
+		a_context->ItemClick((theft + "/New...").c_str());
 		a_context->ItemClick("//$FOCUSED/##choice");
 		Pick(a_context, "skyrim:jail");
 		Capture(a_context, "Law - a new punishment of a statute", true);
 		a_context->ItemClick("//$FOCUSED/Create");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/statutes/vanilla:theft/punishments/jail").c_str(), R"({"punishment":"skyrim:jail"})");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/punishments/jail").c_str(), R"({"punishment":"skyrim:jail"})");
 
-		a_context->ItemOpen("vanilla:theft/match");
-		a_context->ItemClick("vanilla:theft/match/crimes/##add");
+		a_context->ItemOpen("skyrim:whiterun/statutes/vanilla:theft/match");
+		a_context->ItemClick("skyrim:whiterun/statutes/vanilla:theft/match/crimes/##add");
 		Pick(a_context, "skyrim:pickpocket");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/statutes/vanilla:theft/match/crimes").c_str(), R"(["skyrim:theft","skyrim:pickpocket"])");
-		a_context->ItemClick("vanilla:theft/match/crimes/skyrim:theft/x");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/statutes/vanilla:theft/match/crimes").c_str(), R"(["skyrim:pickpocket"])");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/match/crimes").c_str(), R"(["skyrim:theft","skyrim:pickpocket"])");
+		a_context->ItemClick("skyrim:whiterun/statutes/vanilla:theft/match/crimes/skyrim:theft/x");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/match/crimes").c_str(), R"(["skyrim:pickpocket"])");
 	});
 }
 
@@ -172,15 +183,14 @@ TEST_CASE("a part that isn't set is added from a list, and shown once it is", "[
 {
 	Pages pages;
 	pages.Run("part", [&](ImGuiTestContext* a_context) {
-		Open(a_context, "Law", "law", "Statutes");
-		a_context->ItemOpen("vanilla:theft");
-		IM_CHECK(a_context->ItemExists("vanilla:theft/when/##value") == false);
-		a_context->ItemClick("vanilla:theft/Add...");
+		const auto theft = OpenWhiterun(a_context, { "statutes", "vanilla:theft" });
+		IM_CHECK(a_context->ItemExists((theft + "/when/##value").c_str()) == false);
+		a_context->ItemClick((theft + "/Add...").c_str());
 		a_context->ItemClick("//$FOCUSED/when");
-		a_context->ItemInputValue("vanilla:theft/when/##value", "=1");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/statutes/vanilla:theft/when").c_str(), R"("=1")");
-		a_context->ItemClick("vanilla:theft/when/x");
-		IM_CHECK(pages.Law(a_context, "/statutes/vanilla:theft/when").empty());
+		a_context->ItemInputValue((theft + "/when/##value").c_str(), "=1");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/when").c_str(), R"("=1")");
+		a_context->ItemClick((theft + "/when/x").c_str());
+		IM_CHECK(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/when").empty());
 	});
 }
 
@@ -204,20 +214,19 @@ TEST_CASE("a new enforcement rule starts from its encounter, and stays a draft u
 {
 	Pages pages;
 	pages.Run("draft", [&](ImGuiTestContext* a_context) {
-		Open(a_context, "Law", "law", "Enforcement");
-		a_context->ItemOpen("vanilla:whiterun");
-		a_context->ItemClick("vanilla:whiterun/New...");
+		const auto rules = OpenWhiterun(a_context, { "enforcement" });
+		a_context->ItemClick((rules + "/New...").c_str());
 		a_context->ItemClick("//$FOCUSED/##choice");
 		Pick(a_context, "ambush:roadside");
 		a_context->ItemClick("//$FOCUSED/Create");
-		IM_CHECK(pages.Law(a_context, "/enforcement/vanilla:whiterun/roadside").empty());
-		a_context->ItemOpen("vanilla:whiterun/roadside/who");
+		IM_CHECK(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/enforcement/roadside").empty());
+		a_context->ItemOpen((rules + "/roadside/who").c_str());
 		Capture(a_context, "Law - a draft");
-		a_context->ItemClick("vanilla:whiterun/roadside/who/conditions/##value");
+		a_context->ItemClick((rules + "/roadside/who/conditions/##value").c_str());
 		a_context->KeyCharsAppend("Self IsGuard NONE == 1");
 		a_context->KeyPress(ImGuiKey_Tab);
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/enforcement/vanilla:whiterun/roadside/who/conditions").c_str(), R"(["Self IsGuard NONE == 1"])");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/enforcement/vanilla:whiterun/roadside/encounter").c_str(), R"("ambush:roadside")");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/enforcement/roadside/who/conditions").c_str(), R"(["Self IsGuard NONE == 1"])");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/enforcement/roadside/encounter").c_str(), R"("ambush:roadside")");
 	});
 }
 
@@ -248,11 +257,12 @@ TEST_CASE("the Law page says when an encounter's responses can be used, and a pu
 TEST_CASE("while the law is empty, the Law page offers the law files; one imports, replacing the law or merged into it; the law exports to a file", "[pages]")
 {
 	Pages pages(LawFile::kNone);
-	pages.world.laws.Write("Dearer.json", R"({ "statutes": { "vanilla:theft": { "punishments": { "fine": { "params": { "gold": 1000 } } } } } })");
+	pages.world.laws.Write("Dearer.json",
+		R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "vanilla:theft": { "punishments": { "fine": { "params": { "gold": 1000 } } } } } } } })");
 	pages.world.menu.Refresh();
 	pages.Run("files", [&](ImGuiTestContext* a_context) {
 		Open(a_context, "Law");
-		IM_CHECK(!a_context->ItemExists("law/Statutes"));
+		IM_CHECK(!a_context->ItemExists("law/Jurisdictions"));
 		Capture(a_context, "Law - the law empty");
 		a_context->ItemClick("##file");
 		a_context->ItemClick("//$FOCUSED/Vanilla");
@@ -264,7 +274,7 @@ TEST_CASE("while the law is empty, the Law page offers the law files; one import
 		a_context->ItemClick("//$FOCUSED/Dearer");
 		a_context->ItemCheck("Merge into the law");
 		a_context->ItemClick("Import");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/statutes/vanilla:theft/punishments/fine/params/gold").c_str(), "1000");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/punishments/fine/params/gold").c_str(), "1000");
 		IM_CHECK(!pages.Law(a_context, "/jurisdictions/skyrim:whiterun").empty());
 
 		a_context->ItemInputValue("##export", "Mine");
@@ -288,26 +298,25 @@ TEST_CASE("when CnP stopped at load, each page shows why, and nothing that chang
 		IM_CHECK(!a_context->ItemExists("installed/Crimes"));
 		Capture(a_context, "CnP stopped");
 		Open(a_context, "Law");
-		IM_CHECK(!a_context->ItemExists("law/Statutes"));
+		IM_CHECK(!a_context->ItemExists("law/Jurisdictions"));
 		IM_CHECK(!a_context->ItemExists("Import"));
 		Open(a_context, "Import and export");
 		IM_CHECK(!a_context->ItemExists("Import"));
 	});
 }
 
-TEST_CASE("a crime no statute charges gets a new statute from the Installed page, named in a popup that checks the name", "[pages]")
+TEST_CASE("a new statute of a jurisdiction is named in a popup that checks the name", "[pages]")
 {
 	Pages pages;
 	pages.Run("new statute", [&](ImGuiTestContext* a_context) {
-		Open(a_context, "Installed", "installed", "Crimes");
-		a_context->ItemOpen("talos:worship");
-		a_context->ItemClick("talos:worship/New statute for it");
+		const auto statutes = OpenWhiterun(a_context, { "statutes" });
+		a_context->ItemClick((statutes + "/New...").c_str());
 		a_context->ItemInputValue("//$FOCUSED/##name", "heresy");
 		IM_CHECK((a_context->ItemInfo("//$FOCUSED/Create").InFlags & ImGuiItemFlags_Disabled) != 0);
-		Capture(a_context, "Installed - a new statute, misnamed", true);
+		Capture(a_context, "Law - a new statute, misnamed", true);
 		a_context->ItemInputValue("//$FOCUSED/##name", "talos:heresy");
 		a_context->ItemClick("//$FOCUSED/Create");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/statutes/talos:heresy").c_str(), R"({"match":{"crimes":["talos:worship"]}})");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/talos:heresy").c_str(), "{}");
 	});
 }
 
@@ -315,11 +324,16 @@ TEST_CASE("a part that names a definition or an entry is chosen in a list; a par
 {
 	Pages pages;
 	pages.Run("choices", [&](ImGuiTestContext* a_context) {
-		Open(a_context, "Law", "law", "Jurisdictions");
-		a_context->ItemOpen("skyrim:whiterun");
-		a_context->ItemClick("skyrim:whiterun/code/##value");
-		Pick(a_context, "vanilla:reach");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/code").c_str(), R"("vanilla:reach")");
+		const auto onSight = OpenWhiterun(a_context, { "enforcement", "on_sight" });
+		a_context->ItemClick((onSight + "/encounter/##value").c_str());
+		Pick(a_context, "guards:attack");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/enforcement/on_sight/encounter").c_str(), R"("guards:attack")");
+		a_context->ItemOpen((onSight + "/match").c_str());
+		a_context->ItemClick((onSight + "/match/Add...").c_str());
+		a_context->ItemClick("//$FOCUSED/statutes");
+		a_context->ItemClick((onSight + "/match/statutes/##add").c_str());
+		Pick(a_context, "vanilla:murder");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/enforcement/on_sight/match/statutes").c_str(), R"(["vanilla:murder"])");
 
 		Open(a_context, "Law", "law", "Punishments");
 		a_context->ItemOpen("skyrim:fine");
@@ -339,28 +353,25 @@ TEST_CASE("a part is typed as its kind: a number, a text, a value; a tag is chos
 {
 	Pages pages;
 	pages.Run("kinds", [&](ImGuiTestContext* a_context) {
-		Open(a_context, "Law", "law", "Enforcement");
-		a_context->ItemOpen("vanilla:whiterun");
-		a_context->ItemOpen("vanilla:whiterun/on_sight");
-		a_context->ItemInputValue("vanilla:whiterun/on_sight/order/##value", "25");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/enforcement/vanilla:whiterun/on_sight/order").c_str(), "25.0");
+		const auto onSight = OpenWhiterun(a_context, { "enforcement", "on_sight" });
+		a_context->ItemInputValue((onSight + "/order/##value").c_str(), "25");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/enforcement/on_sight/order").c_str(), "25.0");
 
-		Open(a_context, "Law", "law", "Statutes");
-		a_context->ItemOpen("vanilla:theft");
-		a_context->ItemInputValue("vanilla:theft/title/##value", "Stealing");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/statutes/vanilla:theft/title").c_str(), R"("Stealing")");
-		a_context->ItemOpen("vanilla:theft/punishments");
-		a_context->ItemOpen("vanilla:theft/punishments/fine");
-		a_context->ItemOpen("vanilla:theft/punishments/fine/params");
-		a_context->ItemInputValue("vanilla:theft/punishments/fine/params/gold/##value", "100");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/statutes/vanilla:theft/punishments/fine/params/gold").c_str(), "100.0");
+		const auto theft = OpenWhiterun(a_context, { "statutes", "vanilla:theft" });
+		a_context->ItemInputValue((theft + "/title/##value").c_str(), "Stealing");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/title").c_str(), R"("Stealing")");
+		a_context->ItemOpen((theft + "/punishments").c_str());
+		a_context->ItemOpen((theft + "/punishments/fine").c_str());
+		a_context->ItemOpen((theft + "/punishments/fine/params").c_str());
+		a_context->ItemInputValue((theft + "/punishments/fine/params/gold/##value").c_str(), "100");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/punishments/fine/params/gold").c_str(), "100.0");
 
-		a_context->ItemOpen("vanilla:theft/match");
-		a_context->ItemClick("vanilla:theft/match/Add...");
+		a_context->ItemOpen((theft + "/match").c_str());
+		a_context->ItemClick((theft + "/match/Add...").c_str());
 		a_context->ItemClick("//$FOCUSED/tags");
-		a_context->ItemClick("vanilla:theft/match/tags/##add");
+		a_context->ItemClick((theft + "/match/tags/##add").c_str());
 		Pick(a_context, "property");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/statutes/vanilla:theft/match/tags").c_str(), R"(["property"])");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/match/tags").c_str(), R"(["property"])");
 		Capture(a_context, "Law - parts of each kind");
 	});
 }
@@ -369,11 +380,9 @@ TEST_CASE("a change the law refuses shows why, and changes nothing", "[pages]")
 {
 	Pages pages;
 	pages.Run("refused", [&](ImGuiTestContext* a_context) {
-		Open(a_context, "Law", "law", "Enforcement");
-		a_context->ItemOpen("vanilla:whiterun");
-		a_context->ItemOpen("vanilla:whiterun/on_sight");
-		a_context->ItemInputValue("vanilla:whiterun/on_sight/order/##value", "soon");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/enforcement/vanilla:whiterun/on_sight/order").c_str(), "20");
+		const auto onSight = OpenWhiterun(a_context, { "enforcement", "on_sight" });
+		a_context->ItemInputValue((onSight + "/order/##value").c_str(), "soon");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/skyrim:whiterun/enforcement/on_sight/order").c_str(), "20");
 		const auto outcome = pages.world.menu.LastOutcome();
 		IM_CHECK(outcome && outcome->error == "'soon' isn't a number");
 		Capture(a_context, "Law - a refused change");

@@ -10,15 +10,16 @@ namespace
 {
 	constexpr FormID kVictimWithoutCrimeFaction = 0x999;
 
-	constexpr std::string_view kAwayStatute = R"x({
-	  "statutes": { "t:away": { "match": { "crimes": ["test:vandalism"] },
-	                            "punishments": { "m": { "punishment": "test:mixed", "params": { "x": "=away()" } } } } },
-	  "codes": { "realism:hold": { "statutes": { "t:away": {} } }, "realism:whiterun": { "statutes": { "t:away": {} } } } })x";
+	constexpr std::string_view kAwayStatute = R"x({ "jurisdictions": {
+	  "skyrim:whiterun": { "statutes": { "t:away": { "match": { "crimes": ["test:vandalism"] },
+	                                                 "punishments": { "m": { "punishment": "test:mixed", "params": { "x": "=away()" } } } } } },
+	  "skyrim:raven_rock": { "statutes": { "t:away": { "match": { "crimes": ["test:vandalism"] },
+	                                                   "punishments": { "m": { "punishment": "test:mixed", "params": { "x": "=away()" } } } } } } } })x";
 
 	std::string NewJurisdiction(std::string_view a_id, std::string_view a_faction)
 	{
 		const auto faction = a_faction.empty() ? std::string() : std::format(R"("faction": "{}", )", a_faction);
-		return std::format(R"({{ "jurisdictions": {{ "{}": {{ {}"code": "s:code", "presenter": "guards:conversation" }} }} }})", a_id, faction);
+		return std::format(R"({{ "jurisdictions": {{ "{}": {{ {}"presenter": "guards:conversation" }} }} }})", a_id, faction);
 	}
 }
 
@@ -145,16 +146,18 @@ TEST_CASE("a change that leaves a crime faction its jurisdiction keeps what it k
 	World world(LawFile::kRealism);
 	const auto theft = world.ReportCrime("skyrim:theft", kFalkreath, Theft(1, 300));
 	REQUIRE(world.Fine(kFalkreath) == 150);
-	world.Law(R"({ "codes": { "t:lenient": { "statutes": { "realism:theft": { "punishments": { "fine": { "params": { "gold": 1 } } } } } } } })", true);
 
-	SECTION("its code changed")
+	SECTION("its statutes changed")
 	{
-		world.Law(R"({ "jurisdictions": { "skyrim:falkreath": { "code": "t:lenient" } } })", true);
+		world.Law(R"({ "jurisdictions": { "skyrim:falkreath": { "statutes": { "realism:theft": null,
+		               "t:theft": { "match": { "crimes": ["skyrim:theft"] }, "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } } } } } })",
+			true);
 	}
-	SECTION("renamed in the same change, with another code")
+	SECTION("renamed in the same change, with other statutes")
 	{
 		world.Law(R"({ "jurisdictions": { "skyrim:falkreath": null,
-		               "t:falkreath": { "faction": "CrimeFactionFalkreath", "code": "t:lenient", "presenter": "guards:conversation" } } })",
+		               "t:falkreath": { "faction": "CrimeFactionFalkreath", "presenter": "guards:conversation", "statutes": {
+		                 "t:theft": { "match": { "crimes": ["skyrim:theft"] }, "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } } } } } })",
 			true);
 	}
 	CHECK(world.Knows(kFalkreath, theft));

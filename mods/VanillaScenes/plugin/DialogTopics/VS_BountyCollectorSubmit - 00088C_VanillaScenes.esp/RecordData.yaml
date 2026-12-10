@@ -2,7 +2,11 @@ FormKey: 00088C:VanillaScenes.esp
 EditorID: VS_BountyCollectorSubmit
 Name:
   TargetLanguage: English
-  Value: I'll come with you.
+  Values:
+  - Language: Chinese
+    String: "我跟你走。"
+  - Language: English
+    String: I'll come with you.
 Branch: 000887:VanillaScenes.esp
 Quest: 000880:VanillaScenes.esp
 SubtypeName: CUST

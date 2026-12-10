@@ -2,59 +2,37 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/CrimeAndPunishment/schemas/law.schema.json",
   "title": "Crime and Punishment law",
-  "description": "The player's law, or a law file (docs/design/04 §4). The names it holds are resolved when it is compiled (04 §5.2).",
+  "description": "The player's law, or a law file",
   "type": "object",
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
     "crimes": {
-      "description": "Per installed crime: whether it is registered, so that its reports are taken (04 §4.1)",
+      "description": "Per installed crime: whether it is registered, so that its reports are taken",
       "type": "object",
       "propertyNames": { "$ref": "#/definitions/id" },
       "additionalProperties": { "$ref": "#/definitions/crime" }
     },
     "jurisdictions": {
-      "description": "Faction → code, enforcement rules, presenter, what it forgets and shares, territory (04 §4.2)",
+      "description": "Per crime faction: its statutes, enforcement rules, presenter, what it forgets and shares, and its territory",
       "type": "object",
       "propertyNames": { "$ref": "#/definitions/id" },
       "additionalProperties": { "$ref": "#/definitions/jurisdiction" }
     },
-    "codes": {
-      "description": "Which statutes apply together (04 §4.2)",
-      "type": "object",
-      "propertyNames": { "$ref": "#/definitions/id" },
-      "additionalProperties": { "$ref": "#/definitions/code" }
-    },
-    "statutes": {
-      "description": "Incident → charge, with punishments (04 §4.1)",
-      "type": "object",
-      "propertyNames": { "$ref": "#/definitions/id" },
-      "additionalProperties": { "$ref": "#/definitions/statute" }
-    },
-    "enforcement": {
-      "description": "Named sets of enforcement rules: in which case, which NPCs start which encounter (04 §4.3)",
-      "type": "object",
-      "propertyNames": { "$ref": "#/definitions/id" },
-      "additionalProperties": {
-        "type": "object",
-        "propertyNames": { "$ref": "#/definitions/key" },
-        "additionalProperties": { "$ref": "#/definitions/rule" }
-      }
-    },
     "encounters": {
-      "description": "Per encounter: which of its responses can be used, and when (04 §4.4)",
+      "description": "Per encounter: which of its responses can be used, and when",
       "type": "object",
       "propertyNames": { "$ref": "#/definitions/id" },
       "additionalProperties": { "$ref": "#/definitions/encounter" }
     },
     "modifiers": {
-      "description": "What can change a sentence, and when it is available (04 §4.5)",
+      "description": "What can change a sentence, and when it is available",
       "type": "object",
       "propertyNames": { "$ref": "#/definitions/id" },
       "additionalProperties": { "$ref": "#/definitions/modifier" }
     },
     "punishments": {
-      "description": "Per punishment: order, merging, conversions (04 §4.5)",
+      "description": "Per punishment: order, merging, conversions",
       "type": "object",
       "propertyNames": { "$ref": "#/definitions/id" },
       "additionalProperties": { "$ref": "#/definitions/punishment" }
@@ -62,27 +40,27 @@
   },
   "definitions": {
     "id": {
-      "description": "namespace:name; case is ignored",
+      "description": "A prefix and a name, such as my:theft; case is ignored",
       "type": "string",
       "pattern": "^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$"
     },
     "name": {
-      "description": "A plain name: a tag, a field, a parameter",
+      "description": "A plain name: a tag, a field, a param",
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
     },
     "key": {
-      "description": "The key of an entry inside a top-level entry: a plain name or an ID",
+      "description": "A plain name or an ID",
       "type": "string",
       "pattern": "^([A-Za-z_][A-Za-z0-9_]*|[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+)$"
     },
     "ids": { "type": "array", "items": { "$ref": "#/definitions/id" }, "uniqueItems": true },
     "names": { "type": "array", "items": { "$ref": "#/definitions/name" }, "uniqueItems": true },
-    "text": { "description": "Player-visible text, or a $KEY from a translation file", "type": "string", "minLength": 1 },
-    "form": { "description": "0x123~Plugin.esp, the form's ID within its plugin, or an editor ID", "type": "string", "minLength": 1 },
+    "text": { "description": "Text the player sees", "type": "string", "minLength": 1 },
+    "form": { "description": "A form: 0x123~Plugin.esp, its ID within its plugin, or its editor ID", "type": "string", "minLength": 1 },
     "expression": { "description": "An expression: text starting with =", "type": "string", "pattern": "^=" },
     "conditions": {
-      "description": "Creation Kit conditions, all of which must hold, each Subject Function Param [Param] Op Value [AND|OR] with NONE for a parameter the function doesn't take: checked on the player with the enforcer, if any, as target",
+      "description": "Creation Kit conditions, which must all hold: each is Subject Function Param [Param] Op Value [AND|OR], with NONE for a parameter the function doesn't take. They are checked on the player, with the enforcer, if any, as target",
       "type": "array",
       "items": { "type": "string", "minLength": 1 }
     },
@@ -93,7 +71,7 @@
       "type": ["number", "boolean", "string"]
     },
     "params": {
-      "description": "The values of a definition's params, by name",
+      "description": "The values of its params",
       "type": "object",
       "propertyNames": { "$ref": "#/definitions/name" },
       "additionalProperties": { "$ref": "#/definitions/term" }
@@ -119,7 +97,7 @@
       }
     },
     "ruleMatch": {
-      "description": "The charges (crimes, tags, statutes, punishments) and punishments due (due) it is about. Without it: every charge and punishment due",
+      "description": "The charges and punishments due it is about. Without it: every charge and punishment due",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -158,83 +136,24 @@
       }
     },
 
-    "code": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "statutes": {
-          "description": "Every statute the code applies, by ID",
-          "type": "object",
-          "propertyNames": { "$ref": "#/definitions/id" },
-          "additionalProperties": { "$ref": "#/definitions/statutePatch" }
-        }
-      }
-    },
-    "statutePatch": {
-      "description": "{} applies the statute as it is; any other value is a JSON Merge Patch (RFC 7396) of the statute that applies in this code only, in which null removes a key",
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "title": { "anyOf": [{ "$ref": "#/definitions/text" }, { "type": "null" }] },
-        "match": {
-          "anyOf": [
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "crimes": { "anyOf": [{ "$ref": "#/definitions/ids" }, { "type": "null" }] },
-                "tags": { "anyOf": [{ "$ref": "#/definitions/names" }, { "type": "null" }] }
-              }
-            },
-            { "type": "null" }
-          ]
-        },
-        "when": { "anyOf": [{ "$ref": "#/definitions/expression" }, { "type": "null" }] },
-        "conditions": { "anyOf": [{ "$ref": "#/definitions/conditions" }, { "type": "null" }] },
-        "punishments": {
-          "anyOf": [
-            {
-              "type": "object",
-              "propertyNames": { "$ref": "#/definitions/key" },
-              "additionalProperties": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                      "punishment": { "$ref": "#/definitions/id" },
-                      "params": {
-                        "anyOf": [
-                          {
-                            "type": "object",
-                            "propertyNames": { "$ref": "#/definitions/name" },
-                            "additionalProperties": { "anyOf": [{ "$ref": "#/definitions/term" }, { "type": "null" }] }
-                          },
-                          { "type": "null" }
-                        ]
-                      },
-                      "when": { "anyOf": [{ "$ref": "#/definitions/expression" }, { "type": "null" }] },
-                      "conditions": { "anyOf": [{ "$ref": "#/definitions/conditions" }, { "type": "null" }] }
-                    }
-                  },
-                  { "type": "null" }
-                ]
-              }
-            },
-            { "type": "null" }
-          ]
-        }
-      }
-    },
-
     "jurisdiction": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["faction", "code", "presenter"],
+      "required": ["faction", "presenter"],
       "properties": {
         "faction": { "$ref": "#/definitions/form", "description": "Its crime faction, which no other jurisdiction has. A crime faction without a jurisdiction holds no crimes" },
-        "code": { "$ref": "#/definitions/id" },
-        "enforcement": { "$ref": "#/definitions/id", "description": "The set of enforcement rules it uses. Without it, no NPC comes for its charges" },
+        "statutes": {
+          "description": "Which incidents it charges, and with which punishments",
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/id" },
+          "additionalProperties": { "$ref": "#/definitions/statute" }
+        },
+        "enforcement": {
+          "description": "Its enforcement rules: in which case, which NPCs start which encounter. Without them, no NPC comes for its charges",
+          "type": "object",
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": { "$ref": "#/definitions/rule" }
+        },
         "presenter": { "$ref": "#/definitions/id" },
         "presenterParams": { "$ref": "#/definitions/params", "description": "The values of its presenter's params" },
         "forget": {
@@ -310,7 +229,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "off": { "type": "boolean", "description": "The crime isn't registered: its reports are refused. True to replace a mod's crime with another mod's" }
+        "off": { "type": "boolean", "description": "The crime isn't registered: its reports are refused, such as when another mod's crime replaces it" }
       }
     },
     "encounter": {
@@ -394,7 +313,7 @@
       "properties": {
         "order": { "$ref": "#/definitions/order" },
         "merge": {
-          "description": "How each parameter merges. A parameter without merge keeps the largest number, true if any is true, and the first text or form",
+          "description": "How each param merges. A param without merge keeps the largest number, true if any is true, and the first text or form",
           "type": "object",
           "propertyNames": { "$ref": "#/definitions/name" },
           "additionalProperties": { "anyOf": [{ "enum": ["sum", "max"] }, { "$ref": "#/definitions/expression" }] }
@@ -413,7 +332,7 @@
       "properties": {
         "label": { "$ref": "#/definitions/text" },
         "to": { "$ref": "#/definitions/id" },
-        "partial": { "$ref": "#/definitions/name", "description": "The parameter that can be converted in part. Without it: all or nothing" },
+        "partial": { "$ref": "#/definitions/name", "description": "The param that can be converted in part. Without it: all or nothing" },
         "when": { "$ref": "#/definitions/expression" },
         "conditions": { "$ref": "#/definitions/conditions" },
         "params": { "$ref": "#/definitions/params", "description": "The values of the punishment it converts into" }

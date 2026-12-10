@@ -1,0 +1,12 @@
+$Vanilla_Theft	Theft
+$Vanilla_HorseTheft	Horse theft
+$Vanilla_Pickpocket	Pickpocketing
+$Vanilla_Trespass	Trespassing
+$Vanilla_Assault	Assault
+$Vanilla_Murder	Murder
+$Vanilla_Werewolf	Lycanthropy
+$Vanilla_DisturbingThePeace	Disturbing the peace
+$Vanilla_Obstruction	Obstruction
+$Vanilla_JailEscape	Escaping from jail
+$Vanilla_Guild	The Thieves Guild's influence
+$Vanilla_Serve	Serve it in jail

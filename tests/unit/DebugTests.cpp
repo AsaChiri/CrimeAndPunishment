@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The menu's Debug page: the console command's commands, which call CnP's API (docs/design/02 §10, §11).
+// The menu's Debug page: the console command's commands, which call CnP's API.
 #include "MenuWorld.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -62,7 +62,7 @@ TEST_CASE("the Debug page has the console command's commands, from its file, in 
 
 TEST_CASE("an argument is chosen among the law's jurisdictions, the installed crimes and punishments, the crimes, tags and statutes, or the open incidents", "[debug]")
 {
-	MenuWorld w;
+	MenuWorld w(LawFile::kVanilla, EnglishTexts());
 	const auto necklace = w.world.Necklace();
 	w.menu.Refresh();
 	const auto view = w.View();
@@ -76,7 +76,7 @@ TEST_CASE("an argument is chosen among the law's jurisdictions, the installed cr
 	const auto names = choices("pardon", 1);
 	CHECK(Has(names, "skyrim:theft"));
 	CHECK(Has(names, "violent"));
-	CHECK(Has(names, "vanilla:theft"));
+	CHECK(std::ranges::count(names, std::string("vanilla:theft")) == 1);  // once, though every jurisdiction has it
 	CHECK(Has(choices("clearpunishments", 1), "skyrim:fine"));
 	CHECK(choices("pardonincident", 0) == std::vector<std::string>{ std::to_string(necklace) });
 	CHECK(choices("report", 1).empty());
@@ -84,7 +84,7 @@ TEST_CASE("an argument is chosen among the law's jurisdictions, the installed cr
 
 TEST_CASE("a command calls the function of the API it names, as the console does, and the page shows what it returned", "[debug]")
 {
-	MenuWorld w;
+	MenuWorld w(LawFile::kVanilla, EnglishTexts());
 	w.menu.Listen();
 
 	SECTION("report, against the console's selected reference or a form typed; incidents and charges")

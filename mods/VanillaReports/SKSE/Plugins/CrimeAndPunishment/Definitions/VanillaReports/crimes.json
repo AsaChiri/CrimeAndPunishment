@@ -1,5 +1,5 @@
 // CnP Starter Pack - Vanilla Reports: the crimes the engine reports, which Vanilla Reports reports when the engine does, and those the original
-// game's scripts add a bounty for (docs/design/03 §5.3, 04 §3.4). Escaping from jail, skyrim:jail_escape, is CnP's own.
+// game's scripts add a bounty for. Escaping from jail, skyrim:jail_escape, is CnP's own.
 {
   "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "crimes": {

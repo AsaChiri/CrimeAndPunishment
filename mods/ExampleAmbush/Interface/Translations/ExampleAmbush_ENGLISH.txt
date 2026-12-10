@@ -1,0 +1,5 @@
+$Ambush_Roadside	An ambush on the road
+$Ambush_Fight	Fight
+$Ambush_Fight_Desc	The player fights the ambusher and the gang: bringing the ambusher down ends the ambush, and losing is surrendering.
+$Ambush_Run	Run
+$Ambush_Run_Desc	The player runs from the gang, and gets away 4000 units from the ambusher.

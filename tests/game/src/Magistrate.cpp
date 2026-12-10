@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// example-magistrate (docs/design/05 §6): its law file, merged into the Vanilla law, makes its court Whiterun's presenter. Here the courtroom is
+// example-magistrate: its law file, merged into the Vanilla law, makes its court Whiterun's presenter. Here the courtroom is
 // a room piece of the test cell on its navmesh (0x32AF1, 400 units west of where the player stands), and the player, charged with an assault,
 // comes quietly to a Whiterun guard, who walks them there.
 #include "CnP.h"

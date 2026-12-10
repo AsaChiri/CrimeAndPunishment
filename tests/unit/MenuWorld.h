@@ -6,11 +6,14 @@
 
 #include "core/Api.h"
 #include "ui/Menu.h"
+#include "ui/Text.h"
 
 #include <chrono>
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <iterator>
+#include <memory>
 
 namespace cnp::test
 {
@@ -36,6 +39,20 @@ namespace cnp::test
 
 		std::filesystem::path path;
 	};
+
+	// CnP's texts from its English translation file, as the menu shows them in a game in English.
+	inline ui::Translate EnglishTexts()
+	{
+		auto texts = std::make_shared<ui::Text>();
+		std::ifstream file(Data("CrimeAndPunishment/Interface/Translations/CrimeAndPunishment_ENGLISH.txt"), std::ios::binary);
+		texts->Add(std::string(std::istreambuf_iterator<char>(file), {}));
+		return [texts](std::string_view a_key) { return (*texts)(a_key); };
+	}
+
+	inline std::string EnglishOf(const ui::Words& a_words)
+	{
+		return English({ a_words.key, a_words.args });
+	}
 
 	// CnP's menu over the C++ API, as the DLL builds it. Its tasks run at once, as on the main thread, unless a_post runs them.
 	struct MenuWorld

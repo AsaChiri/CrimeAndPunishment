@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; CnP Starter Pack - Vanilla Scenes: Cidhna Mine's frame (docs/design/03 §5.2). While the guards' ambush of MS01 waits for the player who ran
+; CnP Starter Pack - Vanilla Scenes: Cidhna Mine's frame. While the guards' ambush of MS01 waits for the player who ran
 ; from it, and no encounter or custody runs, the nearest Reach guard who sees the player comes to them with the original's two answers: coming
 ; quietly leads into MS02, which takes the player to the mine, and resisting into a fight with the Reach's guards. Yielding to a Reach guard is
 ; coming quietly.

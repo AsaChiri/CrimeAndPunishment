@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The engine's fine, confiscation and jail as CnP's built-in handlers carry them out, and the engine's jail as scripts use it (docs/design/03 §3.4,
-// §3.5). The player is charged with an assault in Whiterun, whose jail is in Dragonsreach, and accepts the sentence of the Vanilla law: confiscation,
+// The engine's fine, confiscation and jail as CnP's built-in handlers carry them out, and the engine's jail as scripts use it. The
+// player is charged with an assault in Whiterun, whose jail is in Dragonsreach, and accepts the sentence of the Vanilla law: confiscation,
 // and a fine of 40 gold, or, served, a day in jail that takes the progress of 4 skills.
 #include "CnP.h"
 #include "CrimeHelpers.h"
@@ -500,7 +500,7 @@ TEST_CASE("a jail a script starts runs as in the original game: serving it leave
 		CallPapyrusGlobalAndWait(kScriptCalls, "SendPlayerToJail", Faction(kWhiterun), true, true);
 		InJail();
 		// Any NPC of Whiterun's crime faction comes for the player.
-		SetLaw("/enforcement/vanilla:whiterun/anyone", R"({ "order": 5, "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" })");
+		SetLaw("/jurisdictions/skyrim:whiterun/enforcement/anyone", R"({ "order": 5, "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" })");
 		const auto running = [cnp] { return OnMain([cnp] { return cnp::ui::Client(*cnp).GetRunningEncounter(); }); };
 		const auto inJail = PlaceNpc(whiterun, 0.0f);
 		const auto inJailId = OnMain([inJail] { return ActorOf(inJail)->GetFormID(); });

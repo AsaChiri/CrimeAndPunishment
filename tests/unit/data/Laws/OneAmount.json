@@ -1,2 +1,2 @@
-// Changes one amount of the Vanilla law: the theft fine is the whole value stolen.
-{ "statutes": { "vanilla:theft": { "punishments": { "fine": { "params": { "gold": "=incident.count * incident.unitValue" } } } } } }
+// Changes one amount of the Vanilla law: in Whiterun, the theft fine is the whole value stolen.
+{ "jurisdictions": { "skyrim:whiterun": { "statutes": { "vanilla:theft": { "punishments": { "fine": { "params": { "gold": "=incident.count * incident.unitValue" } } } } } } } }

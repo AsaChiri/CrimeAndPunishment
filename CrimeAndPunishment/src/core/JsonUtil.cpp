@@ -5,12 +5,20 @@
 
 namespace cnp::json
 {
-	std::optional<Json> Parse(std::string_view a_text, std::string& a_error)
+	std::optional<Json> Parse(std::string_view a_text, Message& a_error)
 	{
 		try {
 			return Json::parse(a_text.begin(), a_text.end(), nullptr, true, true);
+		} catch (const Json::parse_error& e) {
+			// The line and column of the byte where it stops, as the player counts them.
+			const auto before = a_text.substr(0, std::min<std::size_t>(e.byte > 0 ? e.byte - 1 : 0, a_text.size()));
+			const auto line = std::ranges::count(before, '\n') + 1;
+			const auto lineStart = before.rfind('\n');
+			const auto column = before.size() - (lineStart == std::string_view::npos ? 0 : lineStart + 1) + 1;
+			a_error = { "$CnP_Error_NotJson", { std::to_string(line), std::to_string(column) }, e.what() };
+			return std::nullopt;
 		} catch (const Json::exception& e) {
-			a_error = e.what();
+			a_error = { "$CnP_Error_NotJson", { "1", "1" }, e.what() };
 			return std::nullopt;
 		}
 	}
@@ -104,7 +112,7 @@ namespace cnp::json
 
 	namespace
 	{
-		Json* Parent(Json& a_root, const std::vector<std::string>& a_tokens, bool a_create, std::string& a_error)
+		Json* Parent(Json& a_root, const std::vector<std::string>& a_tokens, bool a_create, Message& a_error)
 		{
 			Json* current = &a_root;
 			for (std::size_t i = 0; i + 1 < a_tokens.size(); ++i) {
@@ -112,7 +120,7 @@ namespace cnp::json
 					*current = Json::object();
 				}
 				if (!current->is_object()) {
-					a_error = "'" + JoinPointer({ a_tokens.begin(), a_tokens.begin() + static_cast<std::ptrdiff_t>(i) }) + "' is not an object";
+					a_error = { "$CnP_Error_NotAnObject", { JoinPointer({ a_tokens.begin(), a_tokens.begin() + static_cast<std::ptrdiff_t>(i) }) } };
 					return nullptr;
 				}
 				Json* next = FindKey(*current, a_tokens[i]);
@@ -129,18 +137,18 @@ namespace cnp::json
 				*current = Json::object();
 			}
 			if (!current->is_object()) {
-				a_error = "the parent of '" + JoinPointer(a_tokens) + "' is not an object";
+				a_error = { "$CnP_Error_ParentNotAnObject", { JoinPointer(a_tokens) } };
 				return nullptr;
 			}
 			return current;
 		}
 	}
 
-	bool Set(Json& a_root, std::string_view a_pointer, const Json& a_value, std::string& a_error)
+	bool Set(Json& a_root, std::string_view a_pointer, const Json& a_value, Message& a_error)
 	{
 		const auto tokens = SplitPointer(a_pointer);
 		if (!tokens) {
-			a_error = "'" + std::string(a_pointer) + "' is not a JSON Pointer";
+			a_error = { "$CnP_Error_NotAPointer", { std::string(a_pointer) } };
 			return false;
 		}
 		if (tokens->empty()) {
@@ -148,7 +156,7 @@ namespace cnp::json
 			return true;
 		}
 		if (a_value.is_null()) {
-			std::string error;
+			Message error;
 			Json* parent = Parent(a_root, *tokens, false, error);
 			if (parent) {
 				parent->erase(StoredKey(*parent, tokens->back()));
@@ -182,11 +190,11 @@ namespace cnp::json
 		}
 	}
 
-	bool Patch(Json& a_root, std::string_view a_pointer, const Json& a_patch, std::string& a_error)
+	bool Patch(Json& a_root, std::string_view a_pointer, const Json& a_patch, Message& a_error)
 	{
 		const auto tokens = SplitPointer(a_pointer);
 		if (!tokens) {
-			a_error = "'" + std::string(a_pointer) + "' is not a JSON Pointer";
+			a_error = { "$CnP_Error_NotAPointer", { std::string(a_pointer) } };
 			return false;
 		}
 		if (tokens->empty()) {
@@ -215,7 +223,7 @@ namespace cnp::json
 			std::set<std::string> seen;
 			for (const auto& [key, value] : a_value.items()) {
 				if (!seen.insert(Lower(key)).second) {
-					a_problems.push_back({ a_path, "'" + key + "' is given twice, in different case" });
+					a_problems.push_back({ a_path, { "$CnP_Error_KeyTwice", { key } } });
 				}
 				FindDuplicateKeys(value, a_path + "/" + key, a_problems);
 			}

@@ -29,6 +29,7 @@ namespace cnp::pages
 		constexpr ImGui::ImVec4 kGrey{ 0.65f, 0.65f, 0.65f, 1.0f };
 		constexpr float kLabelWidth = 170.0f;
 
+		// The pages' text is by its key in CnP's translation files.
 		struct InstalledTab
 		{
 			std::string_view title;
@@ -37,27 +38,30 @@ namespace cnp::pages
 		};
 
 		constexpr std::array<InstalledTab, ui::kInstalled.size()> kInstalledTabs{
-			InstalledTab{ "Crimes", "What a report carries", "Charged by" },
-			InstalledTab{ "Encounters", "Params, which each rule that starts it sets", "Started by the rules of" },
-			InstalledTab{ "Presenters", "Params, which each jurisdiction that uses it sets", "Used by" },
-			InstalledTab{ "Punishments", "Params", "Given by" },
+			InstalledTab{ "$CnP_Crimes", "$CnP_CrimeParams", "$CnP_ChargedBy" },
+			InstalledTab{ "$CnP_Encounters", "$CnP_EncounterParams", "$CnP_StartedByRulesOf" },
+			InstalledTab{ "$CnP_Presenters", "$CnP_PresenterParams", "$CnP_UsedBy" },
+			InstalledTab{ "$CnP_Punishments", "$CnP_Params", "$CnP_GivenBy" },
 		};
 
 		struct Tab
 		{
 			std::string_view title;
-			std::string_view one;  // what a new one is called; none for a part whose entries are installed definitions
+			std::string_view create;  // the button that creates a new one; none for a part whose entries are installed definitions
 		};
 
 		constexpr std::array<Tab, ui::kLaw.size()> kLawTabs{
-			Tab{ "Statutes", "statute" },
-			Tab{ "Codes", "code" },
-			Tab{ "Enforcement", "set of rules" },
-			Tab{ "Encounters", {} },
-			Tab{ "Jurisdictions", "jurisdiction" },
-			Tab{ "Modifiers", "modifier" },
-			Tab{ "Punishments", {} },
+			Tab{ "$CnP_Jurisdictions", "$CnP_NewJurisdiction" },
+			Tab{ "$CnP_Encounters", {} },
+			Tab{ "$CnP_Modifiers", "$CnP_NewModifier" },
+			Tab{ "$CnP_Punishments", {} },
 		};
+
+		// What each change of the menu is called.
+		constexpr std::array kChanges{ std::pair{ ui::Change::kSet, "$CnP_ChangeSet" }, std::pair{ ui::Change::kRemove, "$CnP_ChangeRemove" },
+			std::pair{ ui::Change::kRemoveDraft, "$CnP_ChangeRemoveDraft" }, std::pair{ ui::Change::kAdd, "$CnP_ChangeAdd" },
+			std::pair{ ui::Change::kImport, "$CnP_ChangeImport" }, std::pair{ ui::Change::kMerge, "$CnP_ChangeMerge" },
+			std::pair{ ui::Change::kExport, "$CnP_ChangeExport" } };
 
 		// What the player is typing, by field; the render thread's only.
 		struct Draft
@@ -108,6 +112,8 @@ namespace cnp::pages
 		}
 
 		ui::Menu& TheMenu() { return *Get().menu; }
+
+		std::string Tr(std::string_view a_key, const std::vector<std::string>& a_args = {}) { return TheMenu().Tr(a_key, a_args); }
 
 		bool IEquals(std::string_view a_left, std::string_view a_right)
 		{
@@ -196,19 +202,20 @@ namespace cnp::pages
 		{
 			auto& menu = TheMenu();
 			if (!menu.CanChange()) {
-				ImGui::TextColored(kRed, "CnP stopped at load. Fix the cause and load again; until then, the law can't be changed.");
+				ImGui::TextColored(kRed, "%s", Tr("$CnP_StoppedAtLoad").c_str());
 				for (const auto& error : menu.Current()->errors) {
 					ImGui::BulletText("%s", error.c_str());
 				}
 				return false;
 			}
 			if (menu.Busy()) {
-				ImGui::TextColored(kGrey, "Changing the law...");
+				ImGui::TextColored(kGrey, "%s", Tr("$CnP_Changing").c_str());
 			} else if (const auto outcome = menu.LastOutcome()) {
+				const auto change = Tr(std::ranges::find_if(kChanges, [&](const auto& a_named) { return a_named.first == outcome->change; })->second, { outcome->subject });
 				if (outcome->error.empty()) {
-					ImGui::TextColored(kGreen, "Done: %s", outcome->change.c_str());
+					ImGui::TextColored(kGreen, "%s", Tr("$CnP_Done", { change }).c_str());
 				} else {
-					ImGui::TextColored(kRed, "Refused, nothing changed: %s", outcome->change.c_str());
+					ImGui::TextColored(kRed, "%s", Tr("$CnP_Refused", { change }).c_str());
 					ImGui::PushTextWrapPos(0.0f);
 					ImGui::TextColored(kRed, "%s", outcome->error.c_str());
 					ImGui::PopTextWrapPos();
@@ -271,7 +278,7 @@ namespace cnp::pages
 					ImGui::TextUnformatted(LabelOf(*choice).c_str());
 					Tooltip(choice->description);
 				} else {
-					ImGui::TextColored(kRed, "%s (not installed)", item.c_str());
+					ImGui::TextColored(kRed, "%s", Tr("$CnP_NotInstalled", { item }).c_str());
 				}
 				ImGui::SameLine();
 				if (ImGui::SmallButton("x")) {
@@ -286,7 +293,7 @@ namespace cnp::pages
 				[&](const auto& a_choice) { return std::ranges::none_of(items, [&](const auto& a_item) { return IEquals(a_item, a_choice.id); }); });
 			if (!others.empty()) {
 				ImGui::SetNextItemWidth(a_width);
-				if (ImGui::BeginCombo("##add", items.empty() ? "Choose..." : "Add...", ImGui::ImGuiComboFlags_HeightLarge)) {
+				if (ImGui::BeginCombo("##add", Tr(items.empty() ? "$CnP_Choose" : "$CnP_Add").c_str(), ImGui::ImGuiComboFlags_HeightLarge)) {
 					for (const auto& choice : others) {
 						if (Choose(choice)) {
 							auto more = items;
@@ -305,8 +312,9 @@ namespace cnp::pages
 		{
 			const auto current = ui::TextOf(a_field);
 			const auto chosen = std::ranges::find_if(a_field.choices, [&](const auto& a_choice) { return IEquals(a_choice.id, current); });
-			const auto preview = current.empty() ? std::string("Choose...") : chosen == a_field.choices.end() ? current + " (not installed)"
-																											  : LabelOf(*chosen);
+			const auto preview = current.empty()                   ? Tr("$CnP_Choose")
+								 : chosen == a_field.choices.end() ? Tr("$CnP_NotInstalled", { current })
+																   : LabelOf(*chosen);
 			ImGui::SetNextItemWidth(a_width);
 			if (ImGui::BeginCombo("##value", preview.c_str(), ImGui::ImGuiComboFlags_HeightLarge)) {
 				for (const auto& choice : a_field.choices) {
@@ -324,15 +332,16 @@ namespace cnp::pages
 			auto& expressions = Get().expressions;
 			const auto current = ui::TextOf(a_field);
 			const bool expression = current.starts_with('=') || expressions.contains(a_field.path);
+			const auto anExpression = Tr("$CnP_AnExpression");
 			ImGui::SetNextItemWidth(a_width);
-			if (ImGui::BeginCombo("##merge", expression ? "an expression" : current.c_str())) {
+			if (ImGui::BeginCombo("##merge", expression ? anExpression.c_str() : current.c_str())) {
 				for (const auto* option : { "sum", "max" }) {
 					if (ImGui::Selectable(option, current == option)) {
 						expressions.erase(a_field.path);
 						TheMenu().Set(a_field.path, option);
 					}
 				}
-				if (ImGui::Selectable("an expression", expression)) {
+				if (ImGui::Selectable(anExpression.c_str(), expression)) {
 					expressions.insert(a_field.path);
 					Get().focus = a_field.path;
 				}
@@ -409,7 +418,7 @@ namespace cnp::pages
 			}
 			if (!a_draft.empty()) {
 				ImGui::SameLine();
-				ImGui::TextColored(kRed, "draft, not in the law yet");
+				ImGui::TextColored(kRed, "%s", Tr("$CnP_Draft").c_str());
 			}
 			if (!a_removes.empty()) {
 				// Under the entry's own ID, as what is in it: an open tree node has pushed it.
@@ -420,7 +429,7 @@ namespace cnp::pages
 				if (ImGui::SmallButton("x")) {
 					AskToRemove(a_removes, a_key);
 				}
-				Tooltip("Remove it");
+				Tooltip(Tr("$CnP_RemoveIt"));
 				if (!open) {
 					ImGui::PopID();
 				}
@@ -456,7 +465,7 @@ namespace cnp::pages
 				if (ImGui::SmallButton("x")) {
 					Remove(a_field);
 				}
-				Tooltip("Take it out");
+				Tooltip(Tr("$CnP_TakeItOut"));
 			}
 			ImGui::PopID();
 		}
@@ -487,7 +496,7 @@ namespace cnp::pages
 			if (unset.empty()) {
 				return;
 			}
-			if (ImGui::SmallButton("Add...")) {
+			if (ImGui::SmallButton(Tr("$CnP_Add").c_str())) {
 				ImGui::OpenPopup("parts");
 			}
 			if (ImGui::BeginPopup("parts")) {
@@ -508,15 +517,15 @@ namespace cnp::pages
 		}
 
 		// A map's entries, and how to add one: choosing its name, or naming it in a popup, starting from a choice when it names one.
-		// a_one is what a new entry of a part of the law is called.
-		void DrawMap(const ui::LawView& a_view, const ui::Node& a_node, std::string_view a_one = {})
+		// a_create is the key of the button that creates a new entry of a part of the law.
+		void DrawMap(const ui::LawView& a_view, const ui::Node& a_node, std::string_view a_create = {})
 		{
 			for (const auto& field : a_node.fields) {
 				DrawField(a_view, field);
 			}
 			if (!a_node.addable.empty()) {
 				ImGui::SetNextItemWidth(-1.0f);
-				if (ImGui::BeginCombo("##add", "Add...", ImGui::ImGuiComboFlags_HeightLarge)) {
+				if (ImGui::BeginCombo("##add", Tr("$CnP_Add").c_str(), ImGui::ImGuiComboFlags_HeightLarge)) {
 					for (const auto& name : a_node.addable) {
 						if (Choose(name)) {
 							const auto path = ui::Append(a_node.path, name.id);
@@ -527,20 +536,20 @@ namespace cnp::pages
 				}
 			} else if (a_node.closed) {
 				return;
-			} else if (!a_one.empty()) {
-				const auto title = "New " + std::string(a_one);
+			} else if (!a_create.empty()) {
+				const auto title = Tr(a_create);
 				if (ImGui::Button(title.c_str())) {
 					Create(a_node.path, title);
 				}
-			} else if (ImGui::SmallButton("New...")) {
-				Create(a_node.path, "Add to " + ui::SplitPath(a_node.path).back());
+			} else if (ImGui::SmallButton(Tr("$CnP_New").c_str())) {
+				Create(a_node.path, Tr("$CnP_AddTo", { ui::SplitPath(a_node.path).back() }));
 			}
 		}
 
 		void DrawNode(const ui::LawView& a_view, const std::string& a_path)
 		{
 			const auto node = a_view.Describe(a_path);
-			// An object whose one part holds entries, such as a code's statutes or an encounter's responses, shows them in its place.
+			// An object whose one part holds entries, such as an encounter's responses, shows them in its place.
 			if (node.kind == Kind::kObject && node.fields.size() == 1 && node.fields.front().kind == Kind::kMap) {
 				DrawNode(a_view, node.fields.front().path);
 			} else if (node.kind == Kind::kObject) {
@@ -567,7 +576,7 @@ namespace cnp::pages
 					ImGui::TextUnformatted(map.chosenBy->key.c_str());
 					const auto chosen = std::ranges::find(map.chosenBy->choices, creating.choice, &ui::Choice::id);
 					ImGui::SetNextItemWidth(420.0f);
-					if (ImGui::BeginCombo("##choice", chosen == map.chosenBy->choices.end() ? "Choose..." : LabelOf(*chosen).c_str(), ImGui::ImGuiComboFlags_HeightLarge)) {
+					if (ImGui::BeginCombo("##choice", (chosen == map.chosenBy->choices.end() ? Tr("$CnP_Choose") : LabelOf(*chosen)).c_str(), ImGui::ImGuiComboFlags_HeightLarge)) {
 						for (const auto& choice : map.chosenBy->choices) {
 							if (Choose(choice, choice.id == creating.choice)) {
 								creating.choice = choice.id;
@@ -577,24 +586,24 @@ namespace cnp::pages
 						ImGui::EndCombo();
 					}
 				}
-				ImGui::TextUnformatted(map.names == Kind::kId ? "Name (namespace:name)" : "Name");
+				ImGui::TextUnformatted(Tr(map.names == Kind::kId ? "$CnP_NameId" : "$CnP_Name").c_str());
 				if (ImGui::IsWindowAppearing() && !map.chosenBy) {
 					ImGui::SetKeyboardFocusHere();
 				}
 				TextBox("##name", creating.name, 420.0f);
-				const auto error = creating.name.empty() ? std::string() : ui::NameError(map, creating.name);
+				const auto error = creating.name.empty() ? std::string() : TheMenu().Tr(ui::NameError(map, creating.name));
 				if (!error.empty()) {
 					ImGui::TextColored(kRed, "%s", error.c_str());
 				}
 				const bool ready = !creating.name.empty() && error.empty() && (!map.chosenBy || !creating.choice.empty());
 				ImGui::BeginDisabled(!ready);
-				if (ImGui::Button("Create")) {
+				if (ImGui::Button(Tr("$CnP_Create").c_str())) {
 					TheMenu().Add(map, creating.name, creating.choice, creating.start);
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::EndDisabled();
 				ImGui::SameLine();
-				if (ImGui::Button("Cancel")) {
+				if (ImGui::Button(Tr("$CnP_Cancel").c_str())) {
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::EndPopup();
@@ -605,14 +614,14 @@ namespace cnp::pages
 				ImGui::OpenPopup("###remove");
 				removing.open = false;
 			}
-			if (ImGui::BeginPopupModal(("Remove " + removing.title + "?###remove").c_str(), nullptr, ImGui::ImGuiWindowFlags_AlwaysAutoResize)) {
-				ImGui::TextUnformatted("It is taken out of the law, with everything in it.");
-				if (ImGui::Button("Remove")) {
+			if (ImGui::BeginPopupModal((Tr("$CnP_RemoveQuestion", { removing.title }) + "###remove").c_str(), nullptr, ImGui::ImGuiWindowFlags_AlwaysAutoResize)) {
+				ImGui::TextUnformatted(Tr("$CnP_RemoveNote").c_str());
+				if (ImGui::Button(Tr("$CnP_Remove").c_str())) {
 					TheMenu().Set(removing.path, nullptr);
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::SameLine();
-				if (ImGui::Button("Cancel")) {
+				if (ImGui::Button(Tr("$CnP_Cancel").c_str())) {
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::EndPopup();
@@ -621,9 +630,10 @@ namespace cnp::pages
 
 		// ---- Installed ----
 
+		// a_count things, by the key of one and the key of many, whose {} is the count.
 		std::string Count(std::size_t a_count, std::string_view a_one, std::string_view a_many)
 		{
-			return std::format("{} {}", a_count, a_count == 1 ? a_one : a_many);
+			return a_count == 1 ? Tr(a_one) : Tr(a_many, { std::to_string(a_count) });
 		}
 
 		// How much of the law names a definition, beside its title.
@@ -631,30 +641,31 @@ namespace cnp::pages
 		{
 			const auto count = a_usedBy.size();
 			if (a_kind == "crimes") {
-				return count == 0 ? "no statute charges it" : "charged by " + Count(count, "statute", "statutes");
+				return count == 0 ? Tr("$CnP_ChargedByNone") : Tr("$CnP_ChargedByCount", { Count(count, "$CnP_OneJurisdiction", "$CnP_ManyJurisdictions") });
 			}
 			if (a_kind == "encounters") {
-				return count == 0 ? "no enforcement rule starts it" : "started by the rules of " + Count(count, "set", "sets");
+				return count == 0 ? Tr("$CnP_StartedByNone") : Tr("$CnP_StartedByCount", { Count(count, "$CnP_OneJurisdiction", "$CnP_ManyJurisdictions") });
 			}
 			if (a_kind == "presenters") {
-				return count == 0 ? "no jurisdiction uses it" : "used by " + Count(count, "jurisdiction", "jurisdictions");
+				return count == 0 ? Tr("$CnP_UsedByNone") : Tr("$CnP_UsedByCount", { Count(count, "$CnP_OneJurisdiction", "$CnP_ManyJurisdictions") });
 			}
 			if (count == 0) {
-				return "nothing in the law gives it";
+				return Tr("$CnP_GivenByNone");
 			}
 			// A punishment: by the statutes, conversions and modifiers that give it.
 			using Named = std::tuple<std::string_view, std::string_view, std::string_view>;
 			std::string given;
-			for (const auto& [section, one, many] : { Named{ "/statutes/", "statute", "statutes" }, Named{ "/punishments/", "conversion", "conversions" },
-					 Named{ "/modifiers/", "modifier", "modifiers" } }) {
+			for (const auto& [section, one, many] : { Named{ "/jurisdictions/", "$CnP_OneJurisdiction", "$CnP_ManyJurisdictions" },
+					 Named{ "/punishments/", "$CnP_OneConversion", "$CnP_ManyConversions" }, Named{ "/modifiers/", "$CnP_OneModifier", "$CnP_ManyModifiers" } }) {
 				if (const auto n = std::ranges::count_if(a_usedBy, [&](const auto& a_user) { return a_user.id.starts_with(section); }); n > 0) {
-					given += (given.empty() ? "given by " : " and ") + Count(static_cast<std::size_t>(n), one, many);
+					const auto counted = Count(static_cast<std::size_t>(n), one, many);
+					given = given.empty() ? counted : Tr("$CnP_And", { given, counted });
 				}
 			}
-			return given;
+			return Tr("$CnP_GivenByCount", { given });
 		}
 
-		void DrawParams(const char* a_title, const std::vector<ui::Choice>& a_params)
+		void DrawParams(const std::string& a_title, const std::vector<ui::Choice>& a_params)
 		{
 			if (a_params.empty()) {
 				return;
@@ -663,7 +674,7 @@ namespace cnp::pages
 			for (const auto& param : a_params) {
 				text += (text.empty() ? "" : ", ") + param.id + " (" + param.description + ")";
 			}
-			ImGui::TextWrapped("%s: %s", a_title, text.c_str());
+			ImGui::TextWrapped("%s", Tr("$CnP_Labeled", { a_title, text }).c_str());
 		}
 
 		// A switch's checkbox, labeled a_label.
@@ -680,9 +691,9 @@ namespace cnp::pages
 		{
 			ImGui::PushID(a_response.id.c_str());
 			DrawSwitch(LabelOf(a_response.label, a_response.id) + "###on", *a_response.on,
-				a_response.description.empty() ? "Whether the encounter offers it" : a_response.description);
+				a_response.description.empty() ? Tr("$CnP_Offered") : a_response.description);
 			ImGui::Indent();
-			DrawParams("Params", a_response.params);
+			DrawParams(Tr("$CnP_Params"), a_response.params);
 			ImGui::Unindent();
 			ImGui::PopID();
 		}
@@ -693,7 +704,7 @@ namespace cnp::pages
 			const auto& tab = kInstalledTabs[a_tab];
 			const bool off = a_definition.on && !a_definition.on->on;
 			if (a_definition.on) {
-				DrawSwitch("###" + a_definition.id, *a_definition.on, "Registered: its reports are taken");
+				DrawSwitch("###" + a_definition.id, *a_definition.on, Tr("$CnP_Registered"));
 				ImGui::SameLine();
 			}
 			if (off) {
@@ -704,7 +715,7 @@ namespace cnp::pages
 				ImGui::PopStyleColor();
 			}
 			ImGui::SameLine();
-			ImGui::TextColored(kGrey, "%s", off ? "off: its reports are refused" : Summary(kind, a_definition.usedBy).c_str());
+			ImGui::TextColored(kGrey, "%s", (off ? Tr("$CnP_Off") : Summary(kind, a_definition.usedBy)).c_str());
 			if (!open) {
 				return;
 			}
@@ -716,22 +727,19 @@ namespace cnp::pages
 				for (const auto& tag : a_definition.tags) {
 					tags += (tags.empty() ? "" : ", ") + tag;
 				}
-				ImGui::TextWrapped("Tags: %s", tags.c_str());
+				ImGui::TextWrapped("%s", Tr("$CnP_Labeled", { Tr("$CnP_Tags"), tags }).c_str());
 			}
-			DrawParams(std::string(tab.params).c_str(), a_definition.params);
+			DrawParams(Tr(tab.params), a_definition.params);
 			if (!a_definition.usedBy.empty()) {
-				ImGui::TextUnformatted((std::string(tab.usedBy) + ":").c_str());
+				ImGui::TextUnformatted(Tr("$CnP_Heading", { Tr(tab.usedBy) }).c_str());
 				for (const auto& user : a_definition.usedBy) {
 					ImGui::BulletText("%s", user.label.c_str());
 				}
 			}
-			if (kind == "crimes" && a_definition.usedBy.empty() && ImGui::SmallButton("New statute for it")) {
-				Create("/statutes", "New statute for " + a_definition.id, ui::Json{ { "match", { { "crimes", { a_definition.id } } } } });
-			}
 			if (kind == "encounters") {
-				ImGui::SeparatorText("Responses");
+				ImGui::SeparatorText(Tr("$CnP_Responses").c_str());
 				if (a_definition.responses.empty()) {
-					Note("It has no responses.");
+					Note(Tr("$CnP_NoResponses"));
 				}
 				for (const auto& response : a_definition.responses) {
 					DrawResponse(response);
@@ -748,10 +756,10 @@ namespace cnp::pages
 			const auto view = TheMenu().View();
 			if (ImGui::BeginTabBar("installed")) {
 				for (std::size_t i = 0; i < ui::kInstalled.size(); ++i) {
-					if (ImGui::BeginTabItem(std::string(kInstalledTabs[i].title).c_str())) {
+					if (ImGui::BeginTabItem(Tr(kInstalledTabs[i].title).c_str())) {
 						const auto definitions = view.Installed(ui::kInstalled[i]);
 						if (definitions.empty()) {
-							Note("No mod installs any.");
+							Note(Tr("$CnP_NoneInstalled"));
 						}
 						for (const auto& definition : definitions) {
 							DrawDefinition(i, definition);
@@ -770,9 +778,9 @@ namespace cnp::pages
 		{
 			auto& pages = Get();
 			const auto snapshot = TheMenu().Current();
-			ImGui::SeparatorText("Import");
+			ImGui::SeparatorText(Tr("$CnP_Import").c_str());
 			ImGui::SetNextItemWidth(-1.0f);
-			if (ImGui::BeginCombo("##file", pages.importFile.empty() ? "Choose a law file" : pages.importFile.c_str())) {
+			if (ImGui::BeginCombo("##file", pages.importFile.empty() ? Tr("$CnP_ChooseLawFile").c_str() : pages.importFile.c_str())) {
 				for (const auto& file : snapshot->files) {
 					if (ImGui::Selectable(file.c_str(), file == pages.importFile)) {
 						pages.importFile = file;
@@ -780,17 +788,17 @@ namespace cnp::pages
 				}
 				ImGui::EndCombo();
 			}
-			ImGui::Checkbox("Merge into the law", &pages.merge);
+			ImGui::Checkbox(Tr("$CnP_MergeIntoLaw").c_str(), &pages.merge);
 			ImGui::BeginDisabled(pages.importFile.empty());
-			if (ImGui::Button("Import")) {
+			if (ImGui::Button(Tr("$CnP_Import").c_str())) {
 				TheMenu().Import(pages.importFile, pages.merge);
 			}
 			ImGui::EndDisabled();
-			ImGui::SeparatorText("Export");
+			ImGui::SeparatorText(Tr("$CnP_Export").c_str());
 			TextBox("##export", pages.exportFile, 300.0f);
 			ImGui::SameLine();
 			ImGui::BeginDisabled(pages.exportFile.empty());
-			if (ImGui::Button("Export")) {
+			if (ImGui::Button(Tr("$CnP_Export").c_str())) {
 				// Writing over a law file asks first.
 				if (std::ranges::any_of(snapshot->files, [&](const auto& a_file) { return IEquals(a_file, pages.exportFile); })) {
 					ImGui::OpenPopup("###replace");
@@ -799,14 +807,14 @@ namespace cnp::pages
 				}
 			}
 			ImGui::EndDisabled();
-			if (ImGui::BeginPopupModal(("Replace " + pages.exportFile + "?###replace").c_str(), nullptr, ImGui::ImGuiWindowFlags_AlwaysAutoResize)) {
-				ImGui::TextUnformatted("The law file is written over with the law.");
-				if (ImGui::Button("Replace")) {
+			if (ImGui::BeginPopupModal((Tr("$CnP_ReplaceQuestion", { pages.exportFile }) + "###replace").c_str(), nullptr, ImGui::ImGuiWindowFlags_AlwaysAutoResize)) {
+				ImGui::TextUnformatted(Tr("$CnP_ReplaceNote").c_str());
+				if (ImGui::Button(Tr("$CnP_Replace").c_str())) {
 					TheMenu().Export(pages.exportFile);
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::SameLine();
-				if (ImGui::Button("Cancel")) {
+				if (ImGui::Button(Tr("$CnP_Cancel").c_str())) {
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::EndPopup();
@@ -820,15 +828,15 @@ namespace cnp::pages
 			if (factions.empty()) {
 				return;
 			}
-			ImGui::SeparatorText("Crime factions without a jurisdiction");
-			Note("Reports made to these crime factions are dropped.");
+			ImGui::SeparatorText(Tr("$CnP_FactionsWithoutJurisdiction").c_str());
+			Note(Tr("$CnP_FactionsDropped"));
 			for (const auto& faction : factions) {
 				ImGui::PushID(faction.id.c_str());
 				ImGui::AlignTextToFramePadding();
 				ImGui::TextUnformatted(faction.label.empty() ? faction.id.c_str() : LabelOf(faction.label, faction.id).c_str());
 				ImGui::SameLine();
-				if (ImGui::SmallButton("New jurisdiction for it")) {
-					Create("/jurisdictions", "New jurisdiction for " + (faction.label.empty() ? faction.id : faction.label), ui::Json{ { "faction", faction.id } });
+				if (ImGui::SmallButton(Tr("$CnP_NewJurisdictionForIt").c_str())) {
+					Create("/jurisdictions", Tr("$CnP_NewJurisdictionFor", { faction.label.empty() ? faction.id : faction.label }), ui::Json{ { "faction", faction.id } });
 				}
 				ImGui::PopID();
 			}
@@ -840,15 +848,15 @@ namespace cnp::pages
 				return;
 			}
 			if (TheMenu().Shown(ui::Page::kLaw) == ui::Page::kFiles) {
-				ImGui::TextUnformatted("The law is empty.");
+				ImGui::TextUnformatted(Tr("$CnP_LawEmpty").c_str());
 				DrawFiles();
 				return;
 			}
 			const auto view = TheMenu().View();
 			if (ImGui::BeginTabBar("law")) {
 				for (std::size_t i = 0; i < ui::kLaw.size(); ++i) {
-					if (ImGui::BeginTabItem(std::string(kLawTabs[i].title).c_str())) {
-						DrawMap(view, view.Describe(ui::Append("", ui::kLaw[i])), kLawTabs[i].one);
+					if (ImGui::BeginTabItem(Tr(kLawTabs[i].title).c_str())) {
+						DrawMap(view, view.Describe(ui::Append("", ui::kLaw[i])), kLawTabs[i].create);
 						if (ui::kLaw[i] == "jurisdictions") {
 							DrawFactionsWithoutJurisdiction(view);
 						}
@@ -880,14 +888,14 @@ namespace cnp::pages
 		}
 
 		// A row of what runs now: by its label, its jurisdiction and its enforcer; or none.
-		void DrawRunning(const char* a_title, const std::vector<ui::Choice>& a_choices, const ui::Running& a_running)
+		void DrawRunning(const std::string& a_title, const std::vector<ui::Choice>& a_choices, const ui::Running& a_running)
 		{
 			ImGui::TableNextRow();
 			ImGui::TableNextColumn();
-			ImGui::TextUnformatted(a_title);
+			ImGui::TextUnformatted(a_title.c_str());
 			ImGui::TableNextColumn();
 			if (a_running.id.empty()) {
-				ImGui::TextColored(kGrey, "none");
+				ImGui::TextColored(kGrey, "%s", Tr("$CnP_None").c_str());
 				return;
 			}
 			DrawLabeled(a_choices, a_running.id);
@@ -909,21 +917,21 @@ namespace cnp::pages
 			const auto view = TheMenu().View();
 			if (ImGui::BeginTable("running", 4, ImGui::ImGuiTableFlags_Borders | ImGui::ImGuiTableFlags_RowBg)) {
 				ImGui::TableSetupColumn("", ImGui::ImGuiTableColumnFlags_WidthFixed);
-				ImGui::TableSetupColumn("Running");
-				ImGui::TableSetupColumn("Jurisdiction");
-				ImGui::TableSetupColumn("Enforcer");
+				ImGui::TableSetupColumn(Tr("$CnP_Running").c_str());
+				ImGui::TableSetupColumn(Tr("$CnP_Jurisdiction").c_str());
+				ImGui::TableSetupColumn(Tr("$CnP_Enforcer").c_str());
 				ImGui::TableHeadersRow();
-				DrawRunning("Encounter", view.DefinitionChoices("/encounters"), status.encounter);
-				DrawRunning("Custody", view.DefinitionChoices("/presenters"), status.custody);
+				DrawRunning(Tr("$CnP_Encounter"), view.DefinitionChoices("/encounters"), status.encounter);
+				DrawRunning(Tr("$CnP_Custody"), view.DefinitionChoices("/presenters"), status.custody);
 				ImGui::EndTable();
 			}
 			ImGui::Spacing();
 			if (status.jurisdictions.empty()) {
-				Note("No open incidents.");
+				Note(Tr("$CnP_NoIncidents"));
 				return;
 			}
 			const auto crimes = view.DefinitionChoices("/crimes");
-			const auto statutes = view.LawChoices("/statutes");
+			const auto statutes = view.StatuteChoices();
 			for (const auto& jurisdiction : status.jurisdictions) {
 				const auto title = LabelOf(jurisdiction.name, jurisdiction.id) + "###" + jurisdiction.id;
 				if (!ImGui::CollapsingHeader(title.c_str(), ImGui::ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -931,9 +939,9 @@ namespace cnp::pages
 				}
 				ImGui::PushID(jurisdiction.id.c_str());
 				if (ImGui::BeginTable("incidents", 3, ImGui::ImGuiTableFlags_Borders | ImGui::ImGuiTableFlags_RowBg)) {
-					ImGui::TableSetupColumn("Incident", ImGui::ImGuiTableColumnFlags_WidthFixed);
-					ImGui::TableSetupColumn("Crime");
-					ImGui::TableSetupColumn("Charged by");
+					ImGui::TableSetupColumn(Tr("$CnP_Incident").c_str(), ImGui::ImGuiTableColumnFlags_WidthFixed);
+					ImGui::TableSetupColumn(Tr("$CnP_Crime").c_str());
+					ImGui::TableSetupColumn(Tr("$CnP_ChargedBy").c_str());
 					ImGui::TableHeadersRow();
 					for (const auto& incident : jurisdiction.incidents) {
 						ImGui::TableNextRow();
@@ -943,7 +951,7 @@ namespace cnp::pages
 						DrawLabeled(crimes, incident.crime);
 						ImGui::TableNextColumn();
 						if (incident.statutes.empty()) {
-							ImGui::TextColored(kGrey, "not charged");
+							ImGui::TextColored(kGrey, "%s", Tr("$CnP_NotCharged").c_str());
 						}
 						for (const auto& statute : incident.statutes) {
 							DrawLabeled(statutes, statute);
@@ -957,21 +965,31 @@ namespace cnp::pages
 
 		// ---- Debug ----
 
+		// The key of a command's help, or of its argument's, in CnP's translation files: the console command's file has them in English.
+		std::string HelpKey(const ui::Command& a_command, const ui::Arg* a_arg = nullptr)
+		{
+			return "$CnP_Command_" + a_command.name + (a_arg ? "_" + a_arg->name : "");
+		}
+
 		// An argument of a command: chosen among its choices, or typed.
-		void DrawArg(const ui::Arg& a_arg, const std::vector<ui::Choice>& a_choices, const ui::Snapshot& a_snapshot, std::string& a_value)
+		void DrawArg(const ui::Command& a_command, const ui::Arg& a_arg, const std::vector<ui::Choice>& a_choices, const ui::Snapshot& a_snapshot,
+			std::string& a_value)
 		{
 			ImGui::AlignTextToFramePadding();
 			ImGui::TextUnformatted((a_arg.name + (a_arg.required ? " *" : "")).c_str());
-			Tooltip(a_arg.help);
+			if (!a_arg.help.empty()) {
+				Tooltip(Tr(HelpKey(a_command, &a_arg)));
+			}
 			ImGui::SameLine(kLabelWidth);
 			ImGui::SetNextItemWidth(-1.0f);
 			const auto id = "##" + a_arg.name;
 			if (!a_choices.empty()) {
 				const auto chosen = std::ranges::find(a_choices, a_value, &ui::Choice::id);
-				const auto preview = a_value.empty() ? std::string(a_arg.required ? "Choose..." : "none") : chosen == a_choices.end() ? a_value
-																																	  : LabelOf(*chosen);
+				const auto preview = a_value.empty()             ? Tr(a_arg.required ? "$CnP_Choose" : "$CnP_None")
+									 : chosen == a_choices.end() ? a_value
+																 : LabelOf(*chosen);
 				if (ImGui::BeginCombo(id.c_str(), preview.c_str(), ImGui::ImGuiComboFlags_HeightLarge)) {
-					if (!a_arg.required && ImGui::Selectable("none###", a_value.empty())) {
+					if (!a_arg.required && ImGui::Selectable((Tr("$CnP_None") + "###").c_str(), a_value.empty())) {
 						a_value.clear();
 					}
 					for (const auto& choice : a_choices) {
@@ -984,8 +1002,8 @@ namespace cnp::pages
 				return;
 			}
 			const bool selected = a_arg.kind == ui::ArgKind::kReference && a_arg.selected && !a_snapshot.selected.empty();
-			TextBox(id.c_str(), a_value, -1.0f, selected ? "selected: " + a_snapshot.selected : a_arg.kind == ui::ArgKind::kReference ? "0x13BBF~Skyrim.esm"
-																																	  : "");
+			TextBox(id.c_str(), a_value, -1.0f, selected ? Tr("$CnP_Selected", { a_snapshot.selected }) : a_arg.kind == ui::ArgKind::kReference ? "0x13BBF~Skyrim.esm"
+																																				: "");
 		}
 
 		void __stdcall DrawDebugPage()
@@ -999,7 +1017,7 @@ namespace cnp::pages
 			const auto run = TheMenu().LastRun();
 			for (const auto& command : ui::ConsoleCommands()) {
 				const bool open = ImGui::CollapsingHeader(command.name.c_str());
-				Tooltip(command.help);
+				Tooltip(Tr(HelpKey(command)));
 				if (!open) {
 					continue;
 				}
@@ -1007,10 +1025,10 @@ namespace cnp::pages
 				auto& values = Get().debugValues[command.name];
 				values.resize(command.args.size());
 				for (std::size_t i = 0; i < command.args.size(); ++i) {
-					DrawArg(command.args[i], ui::ChoicesFor(view, *snapshot, command.args[i]), *snapshot, values[i]);
+					DrawArg(command, command.args[i], ui::ChoicesFor(view, *snapshot, command.args[i]), *snapshot, values[i]);
 				}
 				ImGui::BeginDisabled(!ui::CanRun(command) || TheMenu().Busy());
-				if (ImGui::Button("Run")) {
+				if (ImGui::Button(Tr("$CnP_Run").c_str())) {
 					TheMenu().Run(command, values);
 				}
 				ImGui::EndDisabled();
@@ -1035,12 +1053,12 @@ namespace cnp::pages
 			return false;
 		}
 		Get() = Pages{ .menu = &a_menu };
-		SKSEMenuFramework::SetSection("Crime and Punishment");
-		SKSEMenuFramework::AddSectionItem("Installed", DrawInstalledPage);
-		SKSEMenuFramework::AddSectionItem("Law", DrawLawPage);
-		SKSEMenuFramework::AddSectionItem("Import and export", DrawFilesPage);
-		SKSEMenuFramework::AddSectionItem("Status", DrawStatusPage);
-		SKSEMenuFramework::AddSectionItem("Debug", DrawDebugPage);
+		SKSEMenuFramework::SetSection(Tr("$CnP_Section"));
+		SKSEMenuFramework::AddSectionItem(Tr("$CnP_InstalledPage"), DrawInstalledPage);
+		SKSEMenuFramework::AddSectionItem(Tr("$CnP_LawPage"), DrawLawPage);
+		SKSEMenuFramework::AddSectionItem(Tr("$CnP_FilesPage"), DrawFilesPage);
+		SKSEMenuFramework::AddSectionItem(Tr("$CnP_StatusPage"), DrawStatusPage);
+		SKSEMenuFramework::AddSectionItem(Tr("$CnP_DebugPage"), DrawDebugPage);
 		SKSEMenuFramework::AddEvent(OnMenuEvent, 0.0f);
 		return true;
 	}

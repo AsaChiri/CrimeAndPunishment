@@ -1,4 +1,4 @@
-# CnP's menu pages, drawn with SKSE Menu Framework's ImGui over the menu in ui (docs/design/02 §3). Without the game, so the menu
+# CnP's menu pages, drawn with SKSE Menu Framework's ImGui over the menu in ui. Without the game, so the menu
 # tests draw them as the framework does.
 file(GLOB CNP_PAGES_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 

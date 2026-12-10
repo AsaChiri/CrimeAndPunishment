@@ -1,5 +1,4 @@
-// CnP Starter Pack - Vanilla Scenes: the bounty collector, who comes for the player in the wilderness while an enforcement rule asks for him
-// (docs/design/03 §5.2).
+// CnP Starter Pack - Vanilla Scenes: the bounty collector, who comes for the player in the wilderness while an enforcement rule asks for him.
 {
   "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "encounters": {

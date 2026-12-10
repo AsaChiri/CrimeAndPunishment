@@ -37,7 +37,7 @@ namespace cnp::ui
 		std::vector<Arg> args;
 	};
 
-	// The console command's commands (02 §11), from its file, in its order.
+	// The console command's commands, from its file, in its order.
 	const std::vector<Command>& ConsoleCommands();
 	// Whether the Debug page can call the function a command names.
 	bool CanRun(const Command& a_command);
@@ -45,6 +45,6 @@ namespace cnp::ui
 	// incidents the jurisdictions know of. None for a reference or text.
 	std::vector<Choice> ChoicesFor(const LawView& a_view, const Snapshot& a_snapshot, const Arg& a_arg);
 	// Main thread: runs a command with the values of its arguments, "" for one left out, and says what the call returned, as the
-	// console prints it.
-	std::string RunCommand(const Client& a_client, const Forms& a_forms, const Snapshot& a_snapshot, const Command& a_command, const std::vector<std::string>& a_values);
+	// console prints it, or why it can't run.
+	Words RunCommand(const Client& a_client, const Forms& a_forms, const Snapshot& a_snapshot, const Command& a_command, const std::vector<std::string>& a_values);
 }

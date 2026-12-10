@@ -1,5 +1,5 @@
-# The menu tests: CnP's pages drawn off the game as SKSE Menu Framework draws them, and driven with Dear ImGui Test Engine
-# (docs/design/06 §3). The pages find ImGui by name in the DLL named SKSEMenuFramework; here that is a stand-in built from Dear ImGui
+# The menu tests: CnP's pages drawn off the game as SKSE Menu Framework draws them, and driven with Dear ImGui Test Engine.
+# The pages find ImGui by name in the DLL named SKSEMenuFramework; here that is a stand-in built from Dear ImGui
 # and cimgui at the framework's version (1.90.8, docking), with the test engine at the same version.
 set(CNP_CIMGUI "${PROJECT_SOURCE_DIR}/extern/cimgui")
 set(CNP_IMGUI "${CNP_CIMGUI}/imgui")

@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; CnP Starter Pack - Vanilla Scenes: the bounty collector (docs/design/03 §5.2). The quest keeps him, disabled, in a faction of his own that the
+; CnP Starter Pack - Vanilla Scenes: the bounty collector. The quest keeps him, disabled, in a faction of his own that the
 ; Vanilla law's rules name. While an enforcement rule asks for him (IsEnforcerWanted) and the player is in the wilderness, it brings him to the
 ; nearest wilderness-encounter center, as the original game does, and CnP begins the rule's encounter with him. Once he isn't wanted, it sends him
 ; away.

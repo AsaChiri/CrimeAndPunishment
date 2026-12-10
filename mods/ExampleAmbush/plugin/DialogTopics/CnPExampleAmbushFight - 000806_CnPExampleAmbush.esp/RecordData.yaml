@@ -2,7 +2,11 @@ FormKey: 000806:CnPExampleAmbush.esp
 EditorID: CnPExampleAmbushFight
 Name:
   TargetLanguage: English
-  Value: You'll have to take me.
+  Values:
+  - Language: Chinese
+    String: "那你就来抓我吧。"
+  - Language: English
+    String: You'll have to take me.
 Branch: 000804:CnPExampleAmbush.esp
 Quest: 000800:CnPExampleAmbush.esp
 SubtypeName: CUST

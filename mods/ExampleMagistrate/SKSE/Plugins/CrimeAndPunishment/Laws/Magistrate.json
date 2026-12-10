@@ -1,22 +1,15 @@
-// Magistrate, an example (docs/design/05 §6): Whiterun's court, before the Jarl's throne in Dragonsreach, takes the player who submits into
+// Magistrate, an example: Whiterun's court, before the Jarl's throne in Dragonsreach, takes the player who submits into
 // custody. Merge it into the Vanilla law in CnP's menu, with CnP Example - Magistrate installed. Getting away from the bailiff is fined 100, as
 // escaping from jail is, and a player with a Speech of 50 can plead for half the fine.
 {
   "$schema": "../../../../../../CrimeAndPunishment/schemas/law.schema.json",
   "jurisdictions": {
     // At the foot of the throne. The court has no param moveAfterPaying.
-    "skyrim:whiterun": { "presenter": "magistrate:court", "presenterParams": { "moveAfterPaying": null, "courtroom": "0xDD050~Skyrim.esm" } }
-  },
-  "codes": {
-    "vanilla:hold": { "statutes": { "magistrate:fleeing": {} } },
-    "vanilla:reach": { "statutes": { "magistrate:fleeing": {} } }
-  },
-  "statutes": {
-    "magistrate:fleeing": {
-      "title": "$Magistrate_Flight",
-      "match": { "crimes": ["magistrate:flight"] },
-      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } } }
-    }
+    "skyrim:whiterun": {
+      "presenter": "magistrate:court", "presenterParams": { "moveAfterPaying": null, "courtroom": "0xDD050~Skyrim.esm" },
+      "statutes": {
+        "magistrate:fleeing": { "title": "$Magistrate_Flight", "match": { "crimes": ["magistrate:flight"] },
+          "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } } } } } }
   },
   "modifiers": {
     "magistrate:mercy": {

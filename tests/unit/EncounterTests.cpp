@@ -95,7 +95,7 @@ TEST_CASE("CnP cancels an encounter once its timeoutHours of game time have pass
 	}
 	SECTION("ambush:roadside: 72 hours")
 	{
-		SpecWorld w(R"({ "enforcement": { "s:rift_rules": { "arrest": { "who": { "faction": "0x805~CnPExampleHunters.esp", "conditions": null }, "encounter": "ambush:roadside" } } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:rift": { "enforcement": { "arrest": { "who": { "faction": "0x805~CnPExampleHunters.esp", "conditions": null }, "encounter": "ambush:roadside" } } } } })");
 		w.game.npcs.push_back(Npc{ .id = kHunter, .factions = { kHunters } });
 		w.Steal(kRift, 10);
 		REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");
@@ -133,7 +133,7 @@ TEST_CASE("CnP cancels an encounter when nothing is left to sentence in its juri
 	SECTION("a law change")
 	{
 		Arrest(w);
-		REQUIRE(w.core.SetLaw("/codes/s:code/statutes/s:theft", R"({ "when": "=false" })").empty());
+		REQUIRE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft", "null").empty());
 	}
 
 	CHECK(w.core.GetRunningEncounter().empty());

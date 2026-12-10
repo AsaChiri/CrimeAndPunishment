@@ -91,7 +91,7 @@ namespace cnp::ui
 		return errors.text.empty() ? std::string("refused") : std::move(errors.text);
 	}
 
-	// CnP's public API with standard types, as CnP's menu uses it (02 §3). Main thread only, as the API is.
+	// CnP's public API with standard types, as CnP's menu uses it. Main thread only, as the API is.
 	class Client
 	{
 	public:

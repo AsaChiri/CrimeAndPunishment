@@ -26,7 +26,7 @@ namespace
 		while (!a_world.core.CurrentPunishment().empty()) {
 			a_world.Done();
 		}
-		REQUIRE(a_world.core.SetLaw("/statutes/s:theft/title", R"("$Theft")").empty());
+		REQUIRE(a_world.core.SetLaw("/jurisdictions/s:rift/statutes/s:theft/title", R"("$Theft")").empty());
 		for (const auto type : kEveryEvent) {
 			INFO(EventName(type));
 			REQUIRE(a_world.game.CountEvents(type) > 0);
@@ -195,7 +195,7 @@ TEST_CASE("CnP_EnforcementChanged is sent when the rules that apply change, and 
 
 	SECTION("a law change")
 	{
-		CHECK(w.core.SetLaw("/enforcement/s:rules/arrest/when", R"("=false")").empty());
+		CHECK(w.core.SetLaw("/jurisdictions/s:whiterun/enforcement/arrest/when", R"("=false")").empty());
 		REQUIRE(w.Rules().empty());
 		CHECK(changes() > before);
 	}
@@ -265,14 +265,14 @@ TEST_CASE("charges and enforcement are worked out again when an incident or the 
 		SpecWorld w;
 		w.Steal(kWhiterun, 10);
 		REQUIRE(w.Applies("arrest"));
-		CHECK(w.core.SetLaw("/codes/s:code/statutes/s:theft", "null").empty());
+		CHECK(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft", "null").empty());
 		CHECK(w.Charged(kWhiterun) == 0);
 		CHECK(w.Rules().empty());
 	}
 
 	SECTION("a mod asks: for the charges, and for an encounter")
 	{
-		SpecWorld w(R"x({ "statutes": { "s:theft": { "when": "=global('TGCrimeWhiterunTaken') == 1" } } })x");
+		SpecWorld w(R"x({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": "=global('TGCrimeWhiterunTaken') == 1" } } } } })x");
 		w.game.AddGuard(kGuard, kWhiterun).available = false;
 		w.Steal(kWhiterun, 10);
 		REQUIRE(w.Charged(kWhiterun) == 0);
@@ -283,7 +283,7 @@ TEST_CASE("charges and enforcement are worked out again when an incident or the 
 
 	SECTION("on the tick: days_since(...) crossing 1")
 	{
-		SpecWorld w(R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=days_since('guards:arrest') >= 1" } } } })x");
+		SpecWorld w(R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "when": "=days_since('guards:arrest') >= 1" } } } } })x");
 		auto& guard = w.game.AddGuard(kGuard, kWhiterun);
 		w.Steal(kWhiterun, 10);
 		REQUIRE(w.core.GetRunningEncounter() == "guards:arrest");
@@ -298,7 +298,7 @@ TEST_CASE("charges and enforcement are worked out again when an incident or the 
 
 	SECTION("on the tick: away() turning true")
 	{
-		SpecWorld w(R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=away()" } } } })x");
+		SpecWorld w(R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "when": "=away()" } } } } })x");
 		w.game.present.insert(kWhiterun);
 		w.game.AddGuard(kGuard, kWhiterun);
 		w.Steal(kWhiterun, 10);
@@ -323,7 +323,7 @@ TEST_CASE("charges and enforcement are worked out again when an incident or the 
 	{
 		RegisterCppFunction();
 		g_cppFunctionValue = 0.0;
-		SpecWorld w(R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=eventtests.value() > 0" } } } })x");
+		SpecWorld w(R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "when": "=eventtests.value() > 0" } } } } })x");
 		w.game.AddGuard(kGuard, kWhiterun);
 		w.Steal(kWhiterun, 10);
 		REQUIRE(w.core.GetRunningEncounter().empty());
@@ -335,7 +335,7 @@ TEST_CASE("charges and enforcement are worked out again when an incident or the 
 
 	SECTION("on the tick: a global variable changing")
 	{
-		SpecWorld w(R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=global('TGCrimeWhiterunTaken') == 1" } } } })x");
+		SpecWorld w(R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "when": "=global('TGCrimeWhiterunTaken') == 1" } } } } })x");
 		w.game.AddGuard(kGuard, kWhiterun);
 		w.Steal(kWhiterun, 10);
 		REQUIRE(w.core.GetRunningEncounter().empty());

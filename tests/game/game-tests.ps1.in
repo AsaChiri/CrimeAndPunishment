@@ -1,7 +1,7 @@
-# Runs CnP's in-game tests (docs/design/03 §7) in Mod Organizer 2 with the Skyrim Test Framework's launcher, once it has built this build folder and deployed
+# Runs CnP's in-game tests in Mod Organizer 2 with the Skyrim Test Framework's launcher, once it has built this build folder and deployed
 # it. CMake writes it into the build folder from tests/game/game-tests.ps1.in, with this machine's paths. MO2 and the game must be closed.
 # Usage: pwsh game-tests.ps1 [-Tests <Catch2 test spec>[,<spec>]] [-Save <save name>] [-Resync] [-KeepOpen] [-Minutes 30] [-MemoryLimitGB 24] [-Shadow] [-Full]
-#   -Tests "[guards]"              the tests of a feature, by its tag (docs/design/03 §7)
+#   -Tests "[guards]"              the tests of a feature, by its tag
 #   -Tests "[reports]","~*horse*"  the tests tagged reports except those whose names hold "horse"
 #   -Tests "[.]"                   only the disabled (hidden) tests
 #   -Resync                        the test profile made again from the profile Default

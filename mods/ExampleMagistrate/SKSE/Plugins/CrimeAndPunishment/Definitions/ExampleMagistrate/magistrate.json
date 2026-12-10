@@ -1,5 +1,5 @@
-// CnP Example - Magistrate: a presenter of its own, with its enforcer alias and param, and the crime it reports when the player gets away
-// (docs/design/05 §6). The labels are in Interface/Translations/CnPExampleMagistrate_english.txt.
+// CnP Example - Magistrate: a presenter of its own, with its enforcer alias and param, and the crime it reports when the player gets away.
+// Its texts are in Interface/Translations/ExampleMagistrate_<LANGUAGE>.txt.
 {
   "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "crimes": {

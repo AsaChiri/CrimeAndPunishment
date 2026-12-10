@@ -19,15 +19,11 @@ namespace cnp
 			if (!law || law->enforcement.empty()) {
 				continue;
 			}
-			const auto rulesIt = _law->enforcement.find(law->enforcement);
-			if (rulesIt == _law->enforcement.end()) {
-				continue;
-			}
 			const auto& charges = Charges(faction);
 			if (charges.empty() && state.due.empty()) {
 				continue;
 			}
-			for (const auto& rule : rulesIt->second) {
+			for (const auto& rule : law->enforcement) {
 				const bool forCharges = rule.match.Empty() || rule.match.ForCharges();
 				const bool forDue = rule.match.Empty() || rule.match.ForDue();
 				bool applies = false;
@@ -121,7 +117,7 @@ namespace cnp
 		if (!_game.IsAliasFree(definition->handler) || !_game.FillAlias(definition->handler, a_npc)) {
 			return false;
 		}
-		_encounter = Encounter{ .definition = definition->id, .jurisdiction = a_jurisdiction, .began = Now(), .set = a_rule.set, .rule = a_rule.id };
+		_encounter = Encounter{ .definition = definition->id, .jurisdiction = a_jurisdiction, .began = Now(), .rule = a_rule.id };
 		_game.BeginEncounter(definition->handler, definition->id, a_npc);
 		Send(EventType::kEncounterBegan, a_jurisdiction, definition->id);
 		if (!_wasWaiting) {
@@ -254,7 +250,7 @@ namespace cnp
 			auto context = Context(_encounter->jurisdiction);
 			context.enforcer = GetEnforcer(_encounter->definition);
 			if (of == encounter->id) {
-				const auto* rule = _law ? _law->FindRule(_encounter->set, _encounter->rule) : nullptr;
+				const auto* rule = _law ? _law->FindRule(_encounter->jurisdiction, _encounter->rule) : nullptr;
 				const bool ruleStillBeginsIt = rule && rule->encounter == encounter->id;
 				return EvaluateTerms(encounter->params, ruleStillBeginsIt ? &rule->params : nullptr, context);
 			}

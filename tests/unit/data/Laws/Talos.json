@@ -1,19 +1,17 @@
-// example-talos's law file (docs/design/05 §3, §6), merged into the player's law: a jurisdiction for the Thalmor, with its code, its
-// statute for talos:worship and its enforcement rules.
+// example-talos's law file, merged into the player's law: a jurisdiction for the Thalmor, with its statute for talos:worship and its
+// enforcement rules.
 {
   "jurisdictions": {
-    "talos:thalmor": { "faction": "ThalmorFaction", "code": "talos:thalmor", "enforcement": "talos:thalmor", "presenter": "guards:conversation" } },
-  "codes": {
-    "talos:thalmor": { "statutes": { "talos:heresy": {} } } },
-  "statutes": {
-    "talos:heresy": {
-      "title": "$Talos_Heresy",
-      "match": { "crimes": ["talos:worship"] },
-      "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 10 } } } } },
-  "enforcement": {
     "talos:thalmor": {
-      "justiciars": {
-        "order": 10,
-        "who": { "faction": "ThalmorFaction" },
-        "encounter": "guards:arrest" } } }
+      "faction": "ThalmorFaction", "presenter": "guards:conversation",
+      "statutes": {
+        "talos:heresy": {
+          "title": "$Talos_Heresy",
+          "match": { "crimes": ["talos:worship"] },
+          "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 10 } } } } },
+      "enforcement": {
+        "justiciars": {
+          "order": 10,
+          "who": { "faction": "ThalmorFaction" },
+          "encounter": "guards:arrest" } } } }
 }

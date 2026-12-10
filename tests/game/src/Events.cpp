@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CnP's events reach a mod's quests: as SKSE mod events to its scripts, and as Story Manager events (docs/design/05 §2).
+// CnP's events reach a mod's quests: as SKSE mod events to its scripts, and as Story Manager events.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 

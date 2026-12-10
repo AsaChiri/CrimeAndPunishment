@@ -14,7 +14,7 @@ Keep what is learned about this project where it belongs (the docs, the test spe
   in CnP: mods use CnP's API, and the CnP Starter Pack's versions of the original game's scripts report the crimes they add a bounty for (below). Detection,
   witnesses and whether and when a crime is reported are the reporter's: the engine and the mod that reports it. Dialogue and NPCs come from the engine and mods. CnP defines the engine's fine, confiscation and jail as punishments,
   with the built-in handlers `cnp:fine`, `cnp:confiscation` and `cnp:jail`, and escaping the engine's jail as a crime.
-- **The law is the config, and it is the player's.** One per save, starting empty: the crimes it turns off, jurisdictions (with what each forgets and shares), codes, statutes, enforcement rules, encounters (their responses),
+- **The law is the config, and it is the player's.** One per save, starting empty: the crimes it turns off, jurisdictions (each with its statutes, its enforcement rules, and what it forgets and shares), encounters (their responses),
   modifiers, and how punishments merge, convert and are ordered. The player sets it in CnP's menu and imports and exports it as JSON. Mods change it only through the API the menu uses,
   and are responsible for reading what the player has set first. A mod's own options belong in its own menu; what decides when something happens belongs in the law.
 - **Mods provide content:** crimes and their reports, NPCs, encounters with their responses, punishments, presenters. The original game is among them, as the

@@ -353,6 +353,9 @@ namespace cnp
 				_isText(a_isText)
 			{}
 
+			// Why the last name failed, which ExprTk reports only in English.
+			Message failure;
+
 			bool process(const std::string& a_symbol, SymbolTable& a_table, std::string& a_error) override
 			{
 				const auto symbol = Lower(a_symbol);
@@ -370,7 +373,7 @@ namespace cnp
 						needs = kMerge;
 						getter = [](const ExprContext& c, const std::string&) { return c.next; };
 					} else if (symbol == "roll") {
-						a_error = "'roll' can be used only in statutes, forget and share";
+						a_error = Fail({ "$CnP_Error_RollOnlyIn" });
 						return false;
 					}
 				} else if (prefix == "incident") {
@@ -387,7 +390,7 @@ namespace cnp
 					getter = [](const ExprContext& c, const std::string& n) { return c.from ? c.from->Number(n) : 0.0; };
 				} else if (prefix == "offender" || prefix == "victim" || prefix == "enforcer") {
 					if (rest != "gold" && rest != "level") {
-						a_error = "'" + a_symbol + "' isn't known: read an actor value with " + prefix + ".av(name)";
+						a_error = Fail({ "$CnP_Error_ReadActorValue", { a_symbol, prefix } });
 						return false;
 					}
 					if (prefix == "offender") {
@@ -401,20 +404,20 @@ namespace cnp
 						getter = [](const ExprContext& c, const std::string& n) { return ActorValue(c.enforcer, n); };
 					}
 				} else if (!Library::IsReservedNamespace(prefix)) {
-					a_error = "function '" + a_symbol + "' isn't registered";
+					a_error = Fail({ "$CnP_Error_FunctionNotRegistered", { a_symbol } });
 					return false;
 				}
 
 				if (!getter) {
-					a_error = "unknown name '" + a_symbol + "'";
+					a_error = Fail({ "$CnP_Error_UnknownName", { a_symbol } });
 					return false;
 				}
 				if ((_reads & needs) == 0) {
-					a_error = "'" + a_symbol + "' can't be read here";
+					a_error = Fail({ "$CnP_Error_CantReadHere", { a_symbol } });
 					return false;
 				}
 				if (rest.empty() && dot != std::string::npos) {
-					a_error = "'" + a_symbol + "' needs a name after the dot";
+					a_error = Fail({ "$CnP_Error_NeedsNameAfterDot", { a_symbol } });
 					return false;
 				}
 				if (const auto text = TextGetterFor(prefix, rest)) {
@@ -428,6 +431,12 @@ namespace cnp
 			}
 
 		private:
+			std::string Fail(Message a_failure)
+			{
+				failure = std::move(a_failure);
+				return failure.key;
+			}
+
 			Expression::Impl::TextGetter TextGetterFor(const std::string& a_prefix, const std::string& a_name) const
 			{
 				const bool field = a_prefix == "incident" || a_prefix == "charge";
@@ -575,7 +584,7 @@ namespace cnp
 
 	Expression::~Expression() = default;
 
-	std::unique_ptr<Expression> Expression::Compile(std::string_view a_text, Place a_place, std::string& a_error, std::vector<ExprReference>& a_references,
+	std::unique_ptr<Expression> Expression::Compile(std::string_view a_text, Place a_place, Message& a_error, std::vector<ExprReference>& a_references,
 		const TextNames& a_isText)
 	{
 		const std::lock_guard lock(g_compileLock);
@@ -592,10 +601,14 @@ namespace cnp
 		const bool compiled = parser.compile(text, impl->expression);
 		parser.disable_unknown_symbol_resolver();
 		if (!compiled) {
-			a_error = parser.error();
-			if (parser.error_count() > 0) {
-				const auto error = parser.get_error(0);
-				a_error = error.diagnostic;
+			if (!resolver.failure.Empty()) {
+				a_error = std::move(resolver.failure);
+				a_error.detail = parser.error();
+			} else {
+				// Where it stops, as the text there; none at the end.
+				const auto at = parser.error_count() > 0 ? parser.get_error(0).token.value : std::string();
+				const auto detail = parser.error_count() > 0 ? parser.get_error(0).diagnostic : parser.error();
+				a_error = at.empty() ? Message{ "$CnP_Error_Expression", {}, detail } : Message{ "$CnP_Error_ExpressionAt", { at }, detail };
 			}
 			return nullptr;
 		}

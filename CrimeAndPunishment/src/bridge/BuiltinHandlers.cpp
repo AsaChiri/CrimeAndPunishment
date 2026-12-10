@@ -4,7 +4,6 @@
 #include "bridge/Hooks.h"
 #include "core/Core.h"
 
-// What the engine's routines do: docs/research/vanilla-crime-system.md §5.
 namespace cnp::bridge
 {
 	namespace

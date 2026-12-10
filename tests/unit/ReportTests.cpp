@@ -119,11 +119,12 @@ TEST_CASE("days_known counts from when the jurisdiction learned of the incident,
 	SECTION("charge.days_known in a rule, for a day after the share; charge.days from the report")
 	{
 		SpecWorld world(R"({
-		  "jurisdictions": { "s:whiterun": { "share": { "s": { "match": { "crimes": ["skyrim:assault"] }, "with": ["s:rift"], "afterDays": 2 } } } },
-		  "enforcement": { "s:rift_rules": {
-		    "arrest": null,
-		    "known":    { "order": 10, "when": "=charge.days_known < 1", "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" },
-		    "reported": { "order": 20, "when": "=charge.days < 1", "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } } } })");
+		  "jurisdictions": {
+		    "s:whiterun": { "share": { "s": { "match": { "crimes": ["skyrim:assault"] }, "with": ["s:rift"], "afterDays": 2 } } },
+		    "s:rift": { "enforcement": {
+		      "arrest": null,
+		      "known":    { "order": 10, "when": "=charge.days_known < 1", "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" },
+		      "reported": { "order": 20, "when": "=charge.days < 1", "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } } } } })");
 		world.ReportCrime("skyrim:assault", kWhiterun);
 		world.Advance(2);
 		CHECK(RulesIn(world, kRift) == std::vector<Id>{ "known" });

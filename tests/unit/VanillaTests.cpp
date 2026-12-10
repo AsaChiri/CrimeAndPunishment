@@ -213,7 +213,7 @@ TEST_CASE("flat fines, violent or not; no escape statute in the Reach", "[vanill
 		w.ReportCrime("skyrim:jail_escape", kWhiterun);
 		CHECK(w.Fine(kWhiterun) == 100);
 	}
-	SECTION("a jail escape in the Reach: none, as the Reach's code leaves the statute out")
+	SECTION("a jail escape in the Reach: none, as the Reach has no statute for it")
 	{
 		w.ReportCrime("skyrim:jail_escape", kReach);
 		REQUIRE(w.Known(kReach) == 1);

@@ -53,7 +53,7 @@ TEST_CASE("the receiver judges a shared incident by its own statutes", "[sharing
 {
 	World world(LawFile::kRealism);
 
-	SECTION("Haafingar's code charges murder: its violent part of crime gold is 1 from day 2")
+	SECTION("Haafingar has a murder statute: its violent part of crime gold is 1 from day 2")
 	{
 		world.ReportCrime("skyrim:murder", kWhiterun);
 		world.Advance(1.9);
@@ -61,11 +61,9 @@ TEST_CASE("the receiver judges a shared incident by its own statutes", "[sharing
 		world.Advance(0.1);
 		CHECK(world.core.GetCrimeGold(kHaafingar).violent == 1);
 	}
-	SECTION("Haafingar's code has no murder statute: not charged, and the violent part stays 0")
+	SECTION("Haafingar has no murder statute: not charged, and the violent part stays 0")
 	{
-		world.Law(R"({ "codes": { "t:no_murder": { "statutes": { "realism:theft": {}, "realism:assault": {}, "realism:heresy": {} } } },
-		               "jurisdictions": { "skyrim:haafingar": { "code": "t:no_murder" } } })",
-			true);
+		world.Law(R"({ "jurisdictions": { "skyrim:haafingar": { "statutes": { "realism:murder": null } } } })", true);
 		const auto murder = world.ReportCrime("skyrim:murder", kWhiterun);
 		world.Advance(2);
 		REQUIRE(world.Knows(kHaafingar, murder));

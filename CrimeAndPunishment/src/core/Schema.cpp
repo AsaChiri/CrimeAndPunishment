@@ -23,7 +23,8 @@ namespace cnp::schema
 
 			void error(const nlohmann::json::json_pointer& a_pointer, const nlohmann::json&, const std::string& a_message) override
 			{
-				_problems.push_back({ a_pointer.to_string(), a_message });
+				// What the validator says is in English: it has no translation.
+				_problems.push_back({ a_pointer.to_string(), { a_message } });
 				failed = true;
 			}
 
@@ -39,7 +40,7 @@ namespace cnp::schema
 			static std::unique_ptr<nlohmann::json_schema::json_validator> validators[2];
 			std::call_once(once, [] {
 				for (const auto kind : { Kind::kDefinitions, Kind::kLaw }) {
-					std::string error;
+					Message error;
 					const auto document = json::Parse(Text(kind), error);
 					auto& validator = validators[static_cast<int>(kind)];
 					validator = std::make_unique<nlohmann::json_schema::json_validator>();
@@ -61,7 +62,7 @@ namespace cnp::schema
 		try {
 			Validator(a_kind).validate(nlohmann::json(a_document), collector);
 		} catch (const std::exception& e) {
-			a_problems.push_back({ "", e.what() });
+			a_problems.push_back({ "", { e.what() } });
 			return false;
 		}
 		return !collector.failed;

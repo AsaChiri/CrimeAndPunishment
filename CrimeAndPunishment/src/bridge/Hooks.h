@@ -10,11 +10,11 @@ namespace cnp
 
 namespace cnp::bridge
 {
-	// The hooks of 03 §4, which answer from a_core, ask it for encounters and follow its shadow mode. Before the game's data is loaded.
+	// The hooks, which answer from a_core, ask it for encounters and follow its shadow mode. Before the game's data is loaded.
 	bool InstallHooks(Core& a_core);
 
 	// While one lives, the calls its thread makes to the engine's jail (H8, H11) are CnP's own: they run as in the original game, and its
-	// ClearPrison pardons nothing (03 §4).
+	// ClearPrison pardons nothing.
 	class OwnCalls
 	{
 	public:

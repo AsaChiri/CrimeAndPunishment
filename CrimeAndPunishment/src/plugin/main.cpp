@@ -8,7 +8,8 @@ using cnp::bridge::Runtime;
 
 namespace
 {
-	constexpr REL::Version kDevelopedOn{ 1, 6, 1170, 0 };
+	// The game versions the tests in the game run on.
+	constexpr std::array kTestedOn{ REL::Version{ 1, 6, 640, 0 }, REL::Version{ 1, 6, 1170, 0 } };
 	constexpr std::uint32_t kCoSaveId = 'CNP_';
 
 	void OnMessage(SKSE::MessagingInterface::Message* a_message)
@@ -17,14 +18,12 @@ namespace
 			return;
 		}
 		switch (a_message->type) {
-		case SKSE::MessagingInterface::kPostLoad:
-			cnp::bridge::InstallMenu(Runtime::Get().GetApi());
-			break;
 		case SKSE::MessagingInterface::kPostPostLoad:
 			Runtime::Get().OnPostPostLoad();
 			break;
 		case SKSE::MessagingInterface::kDataLoaded:
 			Runtime::Get().OnDataLoaded();
+			cnp::bridge::InstallMenu(Runtime::Get().GetApi());
 			break;
 		case SKSE::MessagingInterface::kNewGame:
 			Runtime::Get().OnNewGame();
@@ -64,7 +63,7 @@ namespace
 	}
 }
 
-// The C++ API (05 §5).
+// The C++ API.
 extern "C" __declspec(dllexport) void* CnP_RequestAPI(std::uint32_t a_version)
 {
 	return a_version >= 1 && a_version <= CnP::API::kVersion ? static_cast<CnP::API::IAPI1*>(&Runtime::Get().GetApi()) : nullptr;
@@ -76,8 +75,12 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 
 	const auto game = a_skse->RuntimeVersion();
 	logger::info("Crime and Punishment {} on Skyrim {}", SKSE::GetPluginVersion().string("."), game.string("."));
-	if (game != kDevelopedOn) {
-		logger::warn("this version of the game is untested; CnP is developed on {}", kDevelopedOn.string("."));
+	if (!std::ranges::contains(kTestedOn, game)) {
+		std::string tested;
+		for (const auto& version : kTestedOn) {
+			tested += (tested.empty() ? "" : ", ") + version.string(".");
+		}
+		logger::warn("this version of the game is untested; CnP is tested on {}", tested);
 	}
 
 	if (!cnp::bridge::InstallHooks(Runtime::Get().GetCore())) {

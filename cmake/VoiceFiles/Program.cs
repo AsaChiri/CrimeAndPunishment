@@ -3,7 +3,7 @@
 // { "0x890~VanillaScenes.esp": "0xF8A7C~Skyrim.esm" }, gives the plugin's lines, from the archives of the game in <Data folder> into
 // <output folder>/Sound/Voice/<plugin>/<voice type>/, named for the plugin's lines as the engine looks for them: the editor ID of the line's quest
 // cut to 10 characters, that of its topic cut to 15, the line's form ID in the plugin and the response's number. A line can't share the lines of a
-// quest that hasn't run, as the engine keeps none of them (docs/design/03 §5.2), so it says one with a copy of its voice.
+// quest that hasn't run, as the engine keeps none of them, so it says one with a copy of its voice.
 using System.Text.Json;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Archives;

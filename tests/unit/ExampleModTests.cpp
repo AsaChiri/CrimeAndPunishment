@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The example mods (docs/design/05 §6): their law files, merged into the Vanilla law.
+// The example mods: their law files, merged into the Vanilla law.
 #include "FakeGame.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -142,73 +142,78 @@ TEST_CASE("example-ambush: the gang is as large as the murders charged, from one
 namespace
 {
 	// What example-war's script does when the siege of Whiterun begins and ends (mods/ExampleWar/Source/Scripts/CnPExampleWarScript.psc).
-	constexpr std::string_view kWhiterunCode = "/jurisdictions/skyrim:whiterun/code";
+	constexpr std::string_view kWhiterunTheft = "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft";
+	constexpr std::string_view kMartialTheft = "/jurisdictions/skyrim:whiterun/statutes/war:theft";
 	constexpr std::string_view kTripled =
 		R"x({ "punishments": { "fine": { "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 1.5))" } } } })x";
 
 	std::string SiegeBegins(World& a_world)
 	{
-		const auto code = a_world.core.GetLaw(kWhiterunCode);
-		const auto name = code.substr(1, code.size() - 2);
-		REQUIRE_FALSE(a_world.core.GetLaw(std::format("/codes/{}/statutes/vanilla:theft", name)).empty());
-		REQUIRE(a_world.core.SetLaw("/codes/war:martial", a_world.core.GetLaw(std::format("/codes/{}", name))).empty());
-		REQUIRE(a_world.core.PatchLaw("/codes/war:martial/statutes/vanilla:theft", kTripled).empty());
-		REQUIRE(a_world.core.SetLaw(kWhiterunCode, R"("war:martial")").empty());
-		return code;
+		const auto statute = a_world.core.GetLaw(kWhiterunTheft);
+		REQUIRE_FALSE(statute.empty());
+		REQUIRE(a_world.core.GetLaw(kMartialTheft).empty());
+		REQUIRE(a_world.core.SetLaw(kMartialTheft, statute).empty());
+		REQUIRE(a_world.core.PatchLaw(kMartialTheft, kTripled).empty());
+		REQUIRE(a_world.core.SetLaw(kWhiterunTheft, "null").empty());
+		return statute;
 	}
 
 	void SiegeEnds(World& a_world, const std::string& a_before)
 	{
-		if (a_world.core.GetLaw(kWhiterunCode) == R"("war:martial")") {
-			REQUIRE(a_world.core.SetLaw(kWhiterunCode, a_before).empty());
+		if (!a_world.core.GetLaw(kMartialTheft).empty() && a_world.core.GetLaw(kWhiterunTheft).empty()) {
+			REQUIRE(a_world.core.SetLaw(kWhiterunTheft, a_before).empty());
+			REQUIRE(a_world.core.SetLaw(kMartialTheft, "null").empty());
 		}
-		a_world.core.SetLaw("/codes/war:martial", "null");
 	}
 }
 
-TEST_CASE("example-war: during the siege, Whiterun's code is a copy of its code with theft's fine tripled, and the other holds keep theirs",
+TEST_CASE("example-war: during the siege, war:theft, a copy of Whiterun's theft statute with its fine tripled, takes theft's place among Whiterun's "
+		  "statutes, and the other holds keep theirs",
 	"[examples]")
 {
 	World w;
-	const auto before = SiegeBegins(w);
-	CHECK(before == R"("vanilla:hold")");
+	SiegeBegins(w);
 	w.Necklace();
 	w.ReportCrime("skyrim:theft", kRift, Theft(1, 300));
 	CHECK(w.Fine(kWhiterun) == 450);
 	CHECK(w.Fine(kRift) == 150);
-	CHECK(w.core.GetLaw("/codes/war:martial/statutes/vanilla:murder") == "{}");
+	CHECK_FALSE(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/vanilla:murder").empty());
+	CHECK(w.core.GetLaw(kWhiterunTheft).empty());
+	CHECK_FALSE(w.core.GetLaw("/jurisdictions/skyrim:rift/statutes/vanilla:theft").empty());
+	CHECK(w.core.GetLaw("/jurisdictions/skyrim:rift/statutes/war:theft").empty());
 }
 
-TEST_CASE("example-war: when the siege ends, Whiterun's code is put back and the copy removed; a code a jurisdiction names can't be removed",
+TEST_CASE("example-war: when the siege ends, Whiterun's theft statute is put back and war:theft removed, unless the player has changed either since",
 	"[examples]")
 {
 	World w;
 	const auto before = SiegeBegins(w);
-	CHECK_FALSE(w.core.SetLaw("/codes/war:martial", "null").empty());
 
-	SECTION("the player hasn't changed Whiterun's code")
+	SECTION("the player hasn't changed them")
 	{
 		SiegeEnds(w, before);
-		CHECK(w.core.GetLaw(kWhiterunCode) == before);
-		CHECK(w.core.GetLaw("/codes/war:martial").empty());
+		CHECK(w.core.GetLaw(kWhiterunTheft) == before);
+		CHECK(w.core.GetLaw(kMartialTheft).empty());
 		w.Necklace();
 		CHECK(w.Fine(kWhiterun) == 150);
 	}
 
-	SECTION("the player has given Whiterun another code since: it stays")
+	SECTION("the player has put a theft statute back since: it stays, with war:theft")
 	{
-		REQUIRE(w.core.SetLaw(kWhiterunCode, R"("vanilla:reach")").empty());
+		REQUIRE(w.core.SetLaw(kWhiterunTheft, before).empty());
+		REQUIRE(w.core.PatchLaw(kWhiterunTheft, R"({ "punishments": { "fine": { "params": { "gold": 7 } } } })").empty());
+		const auto theirs = w.core.GetLaw(kWhiterunTheft);
 		SiegeEnds(w, before);
-		CHECK(w.core.GetLaw(kWhiterunCode) == R"("vanilla:reach")");
-		CHECK(w.core.GetLaw("/codes/war:martial").empty());
+		CHECK(w.core.GetLaw(kWhiterunTheft) == theirs);
+		CHECK_FALSE(w.core.GetLaw(kMartialTheft).empty());
 	}
 
-	SECTION("the player has named the martial code for another jurisdiction: it stays")
+	SECTION("the player has taken war:theft out since: theft isn't put back")
 	{
-		REQUIRE(w.core.SetLaw("/jurisdictions/skyrim:rift/code", R"("war:martial")").empty());
+		REQUIRE(w.core.SetLaw(kMartialTheft, "null").empty());
 		SiegeEnds(w, before);
-		CHECK(w.core.GetLaw(kWhiterunCode) == before);
-		CHECK_FALSE(w.core.GetLaw("/codes/war:martial").empty());
+		CHECK(w.core.GetLaw(kWhiterunTheft).empty());
+		CHECK(w.core.GetLaw(kMartialTheft).empty());
 	}
 }
 
@@ -241,13 +246,13 @@ TEST_CASE("example-magistrate: the player who submits in Whiterun is in the cour
 	CHECK(w.core.GetCustody() == "guards:conversation");
 }
 
-TEST_CASE("example-magistrate: fleeing the court is fined 100 in the holds", "[examples]")
+TEST_CASE("example-magistrate: fleeing the court is fined 100 in Whiterun, where the court sits, and not charged in the other holds", "[examples]")
 {
 	MagistrateWorld w;
 	w.ReportCrime("magistrate:flight", kWhiterun);
 	w.ReportCrime("magistrate:flight", kReach);
 	CHECK(w.Fine(kWhiterun) == 100);
-	CHECK(w.Fine(kReach) == 100);
+	CHECK(w.Charged(kReach) == 0);
 }
 
 TEST_CASE("example-magistrate: the court's mercy, for a Speech of 50, halves the fine", "[examples]")

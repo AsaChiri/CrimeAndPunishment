@@ -53,7 +53,7 @@ TEST_CASE("ImportLaw(file, true) merges the file into the law as an RFC 7396 mer
 		// Not the Vanilla law, whose guild modifier names the Reach.
 		World w(LawFile::kNone);
 		REQUIRE(w.core.ImportLawFile(LawPath("Whole.json"), false).empty());
-		REQUIRE(w.core.SetLaw("/jurisdictions/skyrim:reach", R"({ "faction": "CrimeFactionReach", "code": "w:code", "presenter": "guards:conversation" })").empty());
+		REQUIRE(w.core.SetLaw("/jurisdictions/skyrim:reach", R"({ "faction": "CrimeFactionReach", "presenter": "guards:conversation" })").empty());
 		CHECK(w.core.ImportLawFile(LawPath("NoReach.json"), true).empty());
 		CHECK(w.core.GetLaw("/jurisdictions/skyrim:reach").empty());
 	}
@@ -62,7 +62,7 @@ TEST_CASE("ImportLaw(file, true) merges the file into the law as an RFC 7396 mer
 		World w;
 		auto expected = Parsed(w.core.GetLaw(""));
 		CHECK(w.core.ImportLawFile(LawPath("OneAmount.json"), true).empty());
-		expected["statutes"]["vanilla:theft"]["punishments"]["fine"]["params"]["gold"] = "=incident.count * incident.unitValue";
+		expected["jurisdictions"]["skyrim:whiterun"]["statutes"]["vanilla:theft"]["punishments"]["fine"]["params"]["gold"] = "=incident.count * incident.unitValue";
 		CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("")), expected));
 	}
 }
@@ -79,7 +79,7 @@ TEST_CASE("only the resulting law is checked; a file meant for merging needn't v
 	{
 		SpecWorld w;
 		CHECK(w.core.ImportLawFile(LawPath("FinePatch.json"), true).empty());
-		CHECK(w.core.GetLaw("/statutes/s:theft/punishments/fine/params/gold") == "7");
+		CHECK(w.core.GetLaw("/jurisdictions/s:whiterun/statutes/s:theft/punishments/fine/params/gold") == "7");
 	}
 }
 

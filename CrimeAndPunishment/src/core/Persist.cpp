@@ -179,7 +179,7 @@ namespace cnp
 		Json running = Json::object();
 		if (_encounter) {
 			running["encounter"] = { { "definition", _encounter->definition }, { "jurisdiction", codec.Form(_encounter->jurisdiction) },
-				{ "began", _encounter->began }, { "set", _encounter->set }, { "rule", _encounter->rule } };
+				{ "began", _encounter->began }, { "rule", _encounter->rule } };
 		}
 		if (_custody) {
 			running["custody"] = { { "jurisdiction", codec.Form(_custody->jurisdiction) }, { "enforcer", codec.Form(_custody->enforcer) },
@@ -197,34 +197,34 @@ namespace cnp
 	{
 		if (_encounter) {
 			if (!_definitions.Encounter(_encounter->definition)) {
-				a_errors.push_back({ "save/encounter", "the running encounter '" + _encounter->definition + "' isn't installed" });
+				a_errors.push_back({ "save/encounter", { "$CnP_Error_SavedEncounterNotInstalled", { _encounter->definition } } });
 			}
 			if (!_encounter->jurisdiction) {
-				a_errors.push_back({ "save/encounter", "the faction of the running encounter's jurisdiction isn't loaded" });
+				a_errors.push_back({ "save/encounter", { "$CnP_Error_SavedEncounterFaction" } });
 			}
 		}
 		if (_custody) {
 			if (!_definitions.Presenter(_custody->presenter)) {
-				a_errors.push_back({ "save/custody", "the presenter '" + _custody->presenter + "' of the custody isn't installed" });
+				a_errors.push_back({ "save/custody", { "$CnP_Error_SavedPresenterNotInstalled", { _custody->presenter } } });
 			}
 			if (!_custody->jurisdiction) {
-				a_errors.push_back({ "save/custody", "the faction of the custody's jurisdiction isn't loaded" });
+				a_errors.push_back({ "save/custody", { "$CnP_Error_SavedCustodyFaction" } });
 			}
 		}
 		if (_stage && !_stage->jurisdiction) {
-			a_errors.push_back({ "save/stage", "the faction of the punishments' jurisdiction isn't loaded" });
+			a_errors.push_back({ "save/stage", { "$CnP_Error_SavedPunishmentsFaction" } });
 		}
 		for (const auto& [faction, state] : _states) {
 			for (const auto& due : state.due) {
 				if (!_definitions.Punishment(due.part.punishment)) {
-					a_errors.push_back({ "save/due", "the punishment '" + due.part.punishment + "' still due isn't installed" });
+					a_errors.push_back({ "save/due", { "$CnP_Error_SavedDueNotInstalled", { due.part.punishment } } });
 				}
 			}
 		}
 		std::set<Id> missing;
 		for (const auto& [id, incident] : _incidents) {
 			if (!_definitions.Crime(incident.crime) && missing.insert(incident.crime).second) {
-				a_errors.push_back({ "save/incidents", "the crime '" + incident.crime + "' of an open incident isn't installed" });
+				a_errors.push_back({ "save/incidents", { "$CnP_Error_SavedCrimeNotInstalled", { incident.crime } } });
 			}
 		}
 	}
@@ -255,7 +255,7 @@ namespace cnp
 			const double version = NumberOr(*it, "version");
 			if (version < 1 || version > VersionOf(a_name)) {
 				errors.push_back({ std::string("save/") + a_name,
-					"the record has version " + std::to_string(static_cast<int>(version)) + ", which this CnP can't read" });
+					{ "$CnP_Error_SavedVersion", { std::to_string(static_cast<int>(version)) } } });
 				return Json::object();
 			}
 			return *it;
@@ -295,7 +295,7 @@ namespace cnp
 			return part;
 		};
 
-		// A form the game can't find reads as 0 (02 §8): what belongs to it is left out.
+		// A form the game can't find reads as 0: what belongs to it is left out.
 		for (const auto& item : incidents.value("items", Json::array())) {
 			const FormID origin = codec.Form(item.value("origin", Json()));
 			if (!origin) {
@@ -365,7 +365,6 @@ namespace cnp
 				.definition = Lower(StringOr(*it, "definition")),
 				.jurisdiction = codec.Form(it->value("jurisdiction", Json())),
 				.began = NumberOr(*it, "began"),
-				.set = Lower(StringOr(*it, "set")),
 				.rule = Lower(StringOr(*it, "rule")),
 			};
 		}

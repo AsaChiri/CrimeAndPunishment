@@ -1,4 +1,4 @@
-// Ambush, an example (docs/design/05 §6): example-hunters' bounty hunters ambush the player who has been charged with a murder for a week, with a
+// Ambush, an example: example-hunters' bounty hunters ambush the player who has been charged with a murder for a week, with a
 // gang as large as the murders charged, up to five, and come again a day after an ambush ends. Merge it into the Vanilla law in CnP's menu, with CnP
 // Example - Hunters installed, whose faction CnPExampleHuntersFaction the rules name. Fighting and running can be chosen. The hunters come before the
 // bounty collector.
@@ -7,33 +7,33 @@
   "encounters": {
     "ambush:roadside": { "responses": { "ambush:fight": {}, "ambush:run": {} } }
   },
-  "enforcement": {
-    "vanilla:whiterun": { "hunt": {
+  "jurisdictions": {
+    "skyrim:whiterun": { "enforcement": { "hunt": {
       "order": 55, "match": { "crimes": ["skyrim:murder"] }, "when": "=charge.days >= 7 and days_since('ambush:roadside') >= 1",
-      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } },
-    "vanilla:rift": { "hunt": {
+      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } } },
+    "skyrim:rift": { "enforcement": { "hunt": {
       "order": 55, "match": { "crimes": ["skyrim:murder"] }, "when": "=charge.days >= 7 and days_since('ambush:roadside') >= 1",
-      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } },
-    "vanilla:haafingar": { "hunt": {
+      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } } },
+    "skyrim:haafingar": { "enforcement": { "hunt": {
       "order": 55, "match": { "crimes": ["skyrim:murder"] }, "when": "=charge.days >= 7 and days_since('ambush:roadside') >= 1",
-      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } },
-    "vanilla:eastmarch": { "hunt": {
+      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } } },
+    "skyrim:eastmarch": { "enforcement": { "hunt": {
       "order": 55, "match": { "crimes": ["skyrim:murder"] }, "when": "=charge.days >= 7 and days_since('ambush:roadside') >= 1",
-      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } },
-    "vanilla:falkreath": { "hunt": {
+      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } } },
+    "skyrim:falkreath": { "enforcement": { "hunt": {
       "order": 55, "match": { "crimes": ["skyrim:murder"] }, "when": "=charge.days >= 7 and days_since('ambush:roadside') >= 1",
-      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } },
-    "vanilla:pale": { "hunt": {
+      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } } },
+    "skyrim:pale": { "enforcement": { "hunt": {
       "order": 55, "match": { "crimes": ["skyrim:murder"] }, "when": "=charge.days >= 7 and days_since('ambush:roadside') >= 1",
-      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } },
-    "vanilla:hjaalmarch": { "hunt": {
+      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } } },
+    "skyrim:hjaalmarch": { "enforcement": { "hunt": {
       "order": 55, "match": { "crimes": ["skyrim:murder"] }, "when": "=charge.days >= 7 and days_since('ambush:roadside') >= 1",
-      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } },
-    "vanilla:reach": { "hunt": {
+      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } } },
+    "skyrim:reach": { "enforcement": { "hunt": {
       "order": 55, "match": { "crimes": ["skyrim:murder"] }, "when": "=charge.days >= 7 and days_since('ambush:roadside') >= 1",
-      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } },
-    "vanilla:winterhold": { "hunt": {
+      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } } },
+    "skyrim:winterhold": { "enforcement": { "hunt": {
       "order": 55, "match": { "crimes": ["skyrim:murder"] }, "when": "=charge.days >= 7 and days_since('ambush:roadside') >= 1",
-      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } }
+      "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside", "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } } } }
   }
 }

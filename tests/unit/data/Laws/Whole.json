@@ -1,8 +1,8 @@
 // A whole law: Whiterun's jurisdiction, which fines assault.
 {
-  "jurisdictions": { "w:whiterun": { "faction": "CrimeFactionWhiterun", "code": "w:code", "presenter": "guards:conversation" } },
-  "codes": { "w:code": { "statutes": { "w:assault": {} } } },
-  "statutes": {
-    "w:assault": { "match": { "crimes": ["skyrim:assault"] },
-                   "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } } } } }
+  "jurisdictions": {
+    "w:whiterun": { "faction": "CrimeFactionWhiterun", "presenter": "guards:conversation",
+      "statutes": {
+        "w:assault": { "match": { "crimes": ["skyrim:assault"] },
+                       "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } } } } } } }
 }

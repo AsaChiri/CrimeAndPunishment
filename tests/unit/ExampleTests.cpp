@@ -39,7 +39,7 @@ namespace
 		return entry != state->log.end() && entry->second == a_world.game.now;
 	}
 
-	// The courtroom's loop of 05 §3.
+	// A courtroom's loop: the court sentences the player to serve their fine, until the sentence is accepted or custody ends.
 	int HoldCourt(World& a_world, const std::function<void()>& a_meanwhile)
 	{
 		const auto granted = a_world.core.GetModifiers();
@@ -98,12 +98,12 @@ TEST_CASE("the vigilants rule: a Vigilant of Stendarr begins guards:arrest for a
 TEST_CASE("a rule with incidents('burglary:lockpick') >= 50 applies with 50 open incidents, not with 49", "[examples]")
 {
 	World w(LawFile::kRealism);
-	w.Law(R"x({ "statutes": { "realism:lockpick": { "match": { "crimes": ["burglary:lockpick"] },
-	                                                 "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } } },
-	            "codes": { "realism:whiterun": { "statutes": { "realism:lockpick": {} } } },
-	            "enforcement": { "realism:whiterun": { "lockpicks": {
-	              "order": 50, "when": "=incidents('burglary:lockpick') >= 50",
-	              "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } } } })x",
+	w.Law(R"x({ "jurisdictions": { "skyrim:whiterun": {
+	              "statutes": { "realism:lockpick": { "match": { "crimes": ["burglary:lockpick"] },
+	                                                  "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } } },
+	              "enforcement": { "lockpicks": {
+	                "order": 50, "when": "=incidents('burglary:lockpick') >= 50",
+	                "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } } } } })x",
 		true);
 	for (int i = 0; i < 49; ++i) {
 		w.ReportCrime("burglary:lockpick", kWhiterun);
@@ -183,7 +183,7 @@ TEST_CASE("the Talos mod merges its law file while the law has no talos:thalmor,
 {
 	World w(LawFile::kRealism);
 	int imports = 0;
-	// AddJurisdiction of 05 §3.
+	// A mod that merges its law file into the player's law when the law isn't empty and lacks the mod's jurisdiction.
 	const auto addJurisdiction = [&] {
 		if (w.core.ListLaw("").empty()) {
 			return;
@@ -205,11 +205,10 @@ TEST_CASE("the Talos mod merges its law file while the law has no talos:thalmor,
 	CHECK(w.game.CountEvents(EventType::kLawChanged) == changes);
 }
 
-TEST_CASE("the siege triples the theft fine in Whiterun's code only, and puts back the player's value unless the player changed it", "[examples]")
+TEST_CASE("a mod that triples the theft fine during a siege puts back the player's value at the end, unless the player changed it", "[examples]")
 {
 	World w(LawFile::kRealism);
 	w.Necklace();
-	w.ReportCrime("skyrim:theft", kHaafingar, Theft(1, 300));
 
 	std::string before;
 	const auto siegeBegins = [&] {
@@ -218,14 +217,13 @@ TEST_CASE("the siege triples the theft fine in Whiterun's code only, and puts ba
 	};
 	const auto siegeEnds = [&] {
 		if (w.core.GetLaw(kSiegeFine) == kTripled) {
-			CHECK(w.core.SetLaw(kSiegeFine, before.empty() ? std::string("null") : before).empty());
+			CHECK(w.core.SetLaw(kSiegeFine, before).empty());
 		}
 	};
 
 	siegeBegins();
-	CHECK(before.empty());
+	CHECK(before == R"x("=floor(incident.count * incident.unitValue * 0.5)")x");
 	CHECK(w.Fine(kWhiterun) == 450);
-	CHECK(w.Fine(kHaafingar) == 150);
 
 	SECTION("at the end, the fine is put back")
 	{
@@ -330,7 +328,7 @@ TEST_CASE("the courtroom: a flight ends custody and enforcement goes on; otherwi
 	SECTION("a law change between asking and accepting: the loop asks again, and the next attempt succeeds")
 	{
 		const auto changeLaw = [&] {
-			CHECK(w.core.SetLaw("/statutes/realism:theft/punishments/fine/params/gold", R"x("=floor(incident.count * incident.unitValue * 0.6)")x").empty());
+			CHECK(w.core.SetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/punishments/fine/params/gold", R"x("=floor(incident.count * incident.unitValue * 0.6)")x").empty());
 		};
 		CHECK(HoldCourt(w, changeLaw) == 2);
 	}
@@ -340,9 +338,9 @@ TEST_CASE("every JSON example of docs/design is a definitions or law file that i
 {
 	for (const auto& example : DesignJsonExamples()) {
 		INFO(example.where);
-		std::string error;
+		Message error;
 		const auto document = json::Parse(example.text, error);
-		INFO(error);
+		INFO(error.detail);
 		REQUIRE(document);
 		Problems asDefinitions;
 		Problems asLaw;

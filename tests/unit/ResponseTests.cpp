@@ -121,7 +121,7 @@ TEST_CASE("every other end of an encounter is logged, CnP's cancels included", "
 	SECTION("cancelled by CnP: nothing left to sentence")
 	{
 		w.Advance(0.25 * kHour);
-		REQUIRE(w.core.SetLaw("/codes/s:code/statutes/s:theft", R"({ "when": "=false" })").empty());
+		REQUIRE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft", "null").empty());
 	}
 
 	REQUIRE(w.core.GetRunningEncounter().empty());

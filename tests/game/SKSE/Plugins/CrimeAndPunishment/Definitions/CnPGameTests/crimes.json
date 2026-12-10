@@ -1,4 +1,4 @@
-// CnP Game Tests: a crime tagged heresy, which the tests report, as a mod such as example-talos would (docs/design/05 §6).
+// CnP Game Tests: a crime tagged heresy, which the tests report, as a mod such as example-talos would.
 {
   "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "crimes": {

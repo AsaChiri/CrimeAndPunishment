@@ -1,4 +1,4 @@
-# CnP, the mod (02 §2): its DLL, a folder of src per layer (02 §3), its Papyrus API and its ESM.
+# CnP, the mod: its DLL, a folder of src per layer, its Papyrus API and its ESM.
 
 # The core has no game dependency.
 add_subdirectory(src/core)
@@ -12,4 +12,4 @@ cnp_mod(CrimeAndPunishment FOLDER CrimeAndPunishment DLL CrimeAndPunishment)
 cnp_mod_scripts(CrimeAndPunishment papyrus)
 cnp_mod_plugin(CrimeAndPunishment plugin CrimeAndPunishment.esm)
 install(FILES papyrus/CnP.psc DESTINATION Source/Scripts COMPONENT CrimeAndPunishment)
-install(DIRECTORY SKSE DESTINATION . COMPONENT CrimeAndPunishment)
+install(DIRECTORY SKSE Interface DESTINATION . COMPONENT CrimeAndPunishment)

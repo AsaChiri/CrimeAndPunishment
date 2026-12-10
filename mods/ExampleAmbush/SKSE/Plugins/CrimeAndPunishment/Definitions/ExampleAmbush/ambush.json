@@ -1,5 +1,5 @@
-// CnP Example - Ambush: an encounter of its own, with its enforcer alias and its responses (docs/design/05 §6). The labels are in
-// Interface/Translations/CnPExampleAmbush_english.txt.
+// CnP Example - Ambush: an encounter of its own, with its enforcer alias and its responses. Its texts are in
+// Interface/Translations/ExampleAmbush_<LANGUAGE>.txt.
 {
   "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "encounters": {

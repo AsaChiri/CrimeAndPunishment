@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Status page's model: what the law's jurisdictions know of, read through the API (docs/design/02 §10).
+// The Status page's model: what the law's jurisdictions know of, read through the API.
 #include "MenuWorld.h"
 
 #include "ui/Status.h"
@@ -56,7 +56,7 @@ TEST_CASE("the Status page has each of the law's jurisdictions that knows of ope
 
 	SECTION("an incident no statute charges shows without one")
 	{
-		REQUIRE(w.world.core.SetLaw("/statutes/vanilla:theft/when", R"("=0")").empty());
+		REQUIRE(w.world.core.SetLaw("/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/when", R"("=0")").empty());
 		w.menu.Refresh();
 		const auto* changed = JurisdictionOf(*w.menu.Current(), "skyrim:whiterun");
 		REQUIRE(changed);

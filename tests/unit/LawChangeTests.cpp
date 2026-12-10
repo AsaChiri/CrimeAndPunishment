@@ -17,9 +17,8 @@ TEST_CASE("open incidents are charged by the law in force, whenever the crime ha
 		const auto pickpocket = w.ReportCrime("skyrim:pickpocket", kWhiterun);
 		w.Advance(49);
 		REQUIRE(w.Charged(kWhiterun) == 0);
-		CHECK(w.core.PatchLaw("", R"({ "statutes": { "s:pick": { "match": { "crimes": ["skyrim:pickpocket"] },
-		                                 "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } } } } },
-		                                 "codes": { "s:code": { "statutes": { "s:pick": {} } } } })")
+		CHECK(w.core.PatchLaw("", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:pick": { "match": { "crimes": ["skyrim:pickpocket"] },
+		                                 "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } } } } } } } })")
 				  .empty());
 		CHECK(w.core.GetCharges(kWhiterun) == std::vector{ pickpocket });
 	}
@@ -29,18 +28,20 @@ TEST_CASE("open incidents are charged by the law in force, whenever the crime ha
 		World w(LawFile::kRealism);
 		w.Necklace();
 		REQUIRE(w.Fine(kWhiterun) == 150);
-		CHECK(w.core.SetLaw("/statutes/realism:theft/punishments/fine/params/gold", R"x("=floor(incident.count * incident.unitValue * 1.0)")x").empty());
+		CHECK(w.core.SetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/punishments/fine/params/gold", R"x("=floor(incident.count * incident.unitValue * 1.0)")x")
+				  .empty());
 		CHECK(w.Fine(kWhiterun) == 300);
 	}
 
-	SECTION("taking a statute out of the code removes its charges; putting it back brings them back")
+	SECTION("taking a statute out of the jurisdiction removes its charges; putting it back brings them back")
 	{
 		SpecWorld w;
 		const auto theft = w.Steal(kWhiterun, 10);
 		w.ReportCrime("skyrim:assault", kWhiterun);
-		CHECK(w.core.SetLaw("/codes/s:code/statutes/s:theft", "null").empty());
+		const auto statute = w.core.GetLaw("/jurisdictions/s:whiterun/statutes/s:theft");
+		CHECK(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft", "null").empty());
 		CHECK(w.Charged(kWhiterun, "skyrim:theft") == 0);
-		CHECK(w.core.SetLaw("/codes/s:code/statutes/s:theft", "{}").empty());
+		CHECK(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft", statute).empty());
 		CHECK(w.core.GetCharges(kWhiterun, "skyrim:theft") == std::vector{ theft });
 	}
 
@@ -49,8 +50,9 @@ TEST_CASE("open incidents are charged by the law in force, whenever the crime ha
 		SpecWorld w;
 		w.Steal(kWhiterun, 10);
 		w.core.Pardon(kWhiterun, "skyrim:theft");
-		CHECK(w.core.SetLaw("/codes/s:code/statutes/s:theft", "null").empty());
-		CHECK(w.core.SetLaw("/codes/s:code/statutes/s:theft", "{}").empty());
+		const auto statute = w.core.GetLaw("/jurisdictions/s:whiterun/statutes/s:theft");
+		CHECK(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft", "null").empty());
+		CHECK(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft", statute).empty());
 		CHECK(w.Known(kWhiterun, "skyrim:theft") == 0);
 		CHECK(w.Charged(kWhiterun, "skyrim:theft") == 0);
 	}
@@ -120,7 +122,7 @@ TEST_CASE("a law change applies to the running encounter at the next read; remov
 
 	SECTION("the rule that began it removed, with something left to sentence")
 	{
-		CHECK(w.core.SetLaw("/enforcement/realism:whiterun/arrest", "null").empty());
+		CHECK(w.core.SetLaw("/jurisdictions/skyrim:whiterun/enforcement/arrest", "null").empty());
 		CHECK(w.core.GetRunningEncounter() == "guards:arrest");
 		CHECK(w.game.CountEvents(EventType::kEncounterEnded) == 0);
 	}
@@ -133,7 +135,7 @@ TEST_CASE("punishments due and the criminal record stay as they are: a due fine 
 	REQUIRE(w.Fine(kWhiterun) == 150);
 	REQUIRE(w.core.CriminalRecord().size() == 1);
 	const auto entry = w.core.CriminalRecord()[0];
-	CHECK(w.core.SetLaw("/statutes/s:theft/punishments/fine/params/gold", R"("=incident.unitValue * 2")").empty());
+	CHECK(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/punishments/fine/params/gold", R"("=incident.unitValue * 2")").empty());
 	CHECK(w.Fine(kWhiterun) == 150);
 	REQUIRE(w.core.CriminalRecord().size() == 1);
 	CheckSameRecord(entry, w.core.CriminalRecord()[0]);

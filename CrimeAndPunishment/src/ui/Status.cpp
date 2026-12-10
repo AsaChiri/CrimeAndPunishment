@@ -57,7 +57,6 @@ namespace cnp::ui
 		Status status{ .encounter = running(a_client.GetRunningEncounter(), true), .custody = running(a_client.GetCustody(), false) };
 
 		const auto crimes = KeysAt(a_definitions, "/crimes");
-		const auto statutes = KeysAt(a_law, "/statutes");
 		for (const auto& [id, form] : factions) {
 			const auto known = a_client.GetIncidents(form);
 			if (known.empty()) {
@@ -78,7 +77,7 @@ namespace cnp::ui
 					}
 				}
 			}
-			for (const auto& statute : statutes) {
+			for (const auto& statute : KeysAt(a_law, Append(Append("/jurisdictions", id), "statutes"))) {
 				for (const auto incident : a_client.GetCharges(form, statute)) {
 					if (auto* item = of(incident)) {
 						item->statutes.push_back(statute);

@@ -1,0 +1,12 @@
+$Vanilla_Theft	偷窃
+$Vanilla_HorseTheft	偷窃马匹
+$Vanilla_Pickpocket	扒窃
+$Vanilla_Trespass	非法入侵
+$Vanilla_Assault	袭击
+$Vanilla_Murder	谋杀
+$Vanilla_Werewolf	狼化病
+$Vanilla_DisturbingThePeace	扰乱治安
+$Vanilla_Obstruction	妨碍公务
+$Vanilla_JailEscape	逃狱
+$Vanilla_Guild	盗贼公会的门路
+$Vanilla_Serve	入狱服刑

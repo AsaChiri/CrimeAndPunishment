@@ -1,4 +1,4 @@
-; A version of the original game's script, which CnP Starter Pack - Vanilla Reports ships: it also reports skyrim:trespass to the faction T01 adds the bounty to (docs/design/03 §5.3).
+; A version of the original game's script, which CnP Starter Pack - Vanilla Reports ships: it also reports skyrim:trespass to the faction T01 adds the bounty to.
 ;BEGIN FRAGMENT CODE - Do not edit anything between this and the end comment
 ;NEXT FRAGMENT INDEX 1
 Scriptname TIF__0006C9EA Extends TopicInfo Hidden

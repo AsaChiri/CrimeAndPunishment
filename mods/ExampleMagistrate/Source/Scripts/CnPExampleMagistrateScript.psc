@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: MIT
-; CnP Example - Magistrate (docs/design/05 §6): the presenter magistrate:court. The NPC the player submitted to, in the alias Bailiff, walks them
+; CnP Example - Magistrate: the presenter magistrate:court. The NPC the player submitted to, in the alias Bailiff, walks them
 ; to the courtroom, the reference the jurisdiction's param courtroom names (where the player stands, without one). Getting away from the bailiff
 ; on the way is a flight, a crime of this mod's own, and ends custody; the law's enforcement rules then match it. At the courtroom the magistrate
 ; reads the sentence. The player accepts it, serves it in jail by the law's conversion of the fine, or pleads for the modifier magistrate:mercy

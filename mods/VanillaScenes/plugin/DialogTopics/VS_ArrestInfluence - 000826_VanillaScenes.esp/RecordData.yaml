@@ -2,7 +2,11 @@ FormKey: 000826:VanillaScenes.esp
 EditorID: VS_ArrestInfluence
 Name:
   TargetLanguage: English
-  Value: I'm the Jarl's Thane. I demand you let me go at once.
+  Values:
+  - Language: Chinese
+    String: "我是领主手下的武卫，我命令你立刻放了我。"
+  - Language: English
+    String: I'm the Jarl's Thane. I demand you let me go at once.
 Branch: 000820:VanillaScenes.esp
 Quest: 000800:VanillaScenes.esp
 SubtypeName: CUST

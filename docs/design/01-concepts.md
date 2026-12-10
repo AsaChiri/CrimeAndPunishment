@@ -1,6 +1,6 @@
 # 01 — Concepts
 
-Examples are illustrative. The formats are in [04](04-definitions-and-the-law.md) and the [schemas](../../CrimeAndPunishment/schemas).
+Examples are illustrative. The formats are in the [reference](../guide/reference.md).
 
 ## 1. What CnP is
 
@@ -59,15 +59,14 @@ flowchart LR
 | **Crime** | A kind of offense that can be reported, defined by a mod, such as Vanilla Reports for the engine's crimes (`skyrim:theft`). Any mod can report a crime that is registered: a mod defines it, and the law doesn't turn it off. CnP defines `skyrim:jail_escape`, which it reports for an escape from the engine's jail. |
 | **Report** | Telling CnP that a jurisdiction has learned of a crime. The reporter makes it: Vanilla Reports when the engine reports a crime, CnP for an escape from the engine's jail, a mod for what it notices. |
 | **Incident** | One reported occurrence of a crime: the victim, the jurisdiction it was reported to, when, and the crime's fields. It is open until it is sentenced or pardoned, or until no jurisdiction knows of it. |
-| **Jurisdiction** | A legal authority: a crime faction with the law's rules for it, such as a hold, the Thalmor or a guild. The law names each jurisdiction's crime faction, one to each, and the API names a jurisdiction by its crime faction. |
-| **The law** | The player's config, kept in the save. Its sections are jurisdictions, codes, statutes, enforcement, encounters, modifiers and punishments. |
+| **Jurisdiction** | A legal authority: a crime faction with the law's rules for it, such as a hold, the Thalmor or a guild. The law gives each jurisdiction its crime faction, one to each, its statutes and its enforcement rules, and the API names a jurisdiction by its crime faction. |
+| **The law** | The player's config, kept in the save. Its sections are crimes, jurisdictions, encounters, modifiers and punishments. |
 | **Law file** | The law, or a part of it, as a JSON file to import or export. |
-| **Statute** | An entry of the law that turns a matching incident into a charge with punishments. |
-| **Code** | The set of statutes a jurisdiction applies. |
+| **Statute** | An entry of a jurisdiction that turns a matching incident into a charge with punishments. Where the law names a statute, as a modifier does, it names the statute with that ID in each jurisdiction that has one. |
 | **Charge** | One statute of a jurisdiction applied to one open incident it knows of. |
 | **Pardon** | Closing incidents without a sentence. |
 | **Criminal record** | The incidents the player has been sentenced for. |
-| **Enforcement rule** | An entry of the law that says in which case, which NPCs start which encounter. A jurisdiction names a set of them. |
+| **Enforcement rule** | An entry of a jurisdiction that says in which case, which NPCs start which encounter. |
 | **Encounter** | What happens when an NPC comes for the player: an arrest, an attack, an ambush. A mod defines it as a quest with one enforcer alias, a timeout and responses; it works with whichever NPC an enforcement rule gives it. The running encounter is the one CnP has begun, until the player submits or it is cancelled; one runs at a time. |
 | **Enforcer** | The NPC in the enforcer alias of the running encounter or of the presenter: a guard, a Vigilant, a mod's hunter. CnP puts there the NPC an enforcement rule picks, or the NPC the player submits to; the mod may put another there. |
 | **Enforcer alias** | The reference alias on an encounter's or a presenter's quest that CnP fills with the enforcer. Its packages and scripts say what the enforcer does. |
@@ -90,7 +89,7 @@ flowchart LR
 
 - **A crime definition** says what can be reported: its fields and tags.
 - **A crime is registered** while a mod defines it and the law doesn't turn it off, and only its reports are taken. A mod that reports theft its own way
-  defines a theft of its own, and the law turns off Vanilla Reports' ([04 §4.1](04-definitions-and-the-law.md#41-crimes-and-statutes)).
+  defines a theft of its own, and the law turns off Vanilla Reports' ([reference](../guide/reference.md#crimes)).
 - **A report** tells CnP that a jurisdiction knows of a crime, so it is made when the jurisdiction learns of it, which may be later than the crime. Whether and
   when a crime is reported is the reporter's: noticing it, and witnesses who may be stopped on their way to a guard. Vanilla Reports reports the engine's
   crimes when the engine does, as the original game adds a bounty then, and pardons the incident when the engine withdraws the crime because its
@@ -98,9 +97,9 @@ flowchart LR
 - **A report is made to a crime faction:** the one it names, else the victim's. It is taken when the law has a jurisdiction for that faction, and is
   dropped otherwise, as one with neither is. Only the law's jurisdictions hold crimes: when the law loses a jurisdiction, what it knew, its punishments
   due and its log go with it, and incidents it shared stay known where they were shared. A change that leaves a crime faction its jurisdiction, such
-  as a new code or a new ID, keeps what it knows ([04 §4.2](04-definitions-and-the-law.md#42-codes-and-jurisdictions)).
+  as other statutes or a new ID, keeps what it knows ([reference](../guide/reference.md#jurisdictions)).
 - **Each statute that matches an incident makes one charge.** 47 thefts are 47 charges; a presenter may show them as "Theft ×47". An incident can have charges from
-  several statutes, and one that no statute of the jurisdiction's code matches isn't charged.
+  several statutes, and one that none of the jurisdiction's statutes matches isn't charged.
 - **Charges follow the law in force.** When a statute changes, so do the charges of open incidents.
 
 ### 3.1 What a jurisdiction knows
@@ -121,15 +120,15 @@ A jurisdiction knows the incidents reported to it or shared with it, until it fo
 
 ## 4. Enforcement
 
-An enforcement rule says **in which case, which NPCs start which encounter**:
+An enforcement rule of a jurisdiction says **in which case, which NPCs start which encounter**:
 
 ```jsonc
-{ "enforcement": { "realism:whiterun": {
+{ "jurisdictions": { "skyrim:whiterun": { "faction": "CrimeFactionWhiterun", "presenter": "guards:conversation", "enforcement": {
     "vigilants": {
       "order": 40,
       "match": { "tags": ["heresy"] },
       "who": { "faction": "VigilantOfStendarrFaction" },
-      "encounter": "guards:arrest" } } } }
+      "encounter": "guards:arrest" } } } } }
 ```
 
 | Part | Says |
@@ -140,7 +139,7 @@ An enforcement rule says **in which case, which NPCs start which encounter**:
 | `order` | which one goes first when several apply: the lowest whose NPCs are there |
 
 While an enforcement rule applies and enforcement isn't waiting, CnP looks for an NPC that the rule's `who` matches. When CnP finds one, it begins the encounter
-the rule names, for the jurisdiction that applies the rule, with the nearest such NPC as enforcer ([04 §4.3](04-definitions-and-the-law.md#43-enforcement)).
+the rule names, for the jurisdiction that applies the rule, with the nearest such NPC as enforcer ([reference](../guide/reference.md#enforcement)).
 
 - **Any NPC can be an enforcer,** and any NPCs can be paired with any encounter: above, Vigilants arrest like guards; guards can spring a mod's ambush.
 - **The engine's guards arrest only as enforcers.** Where one would arrest the player, CnP begins the encounter that the rules give it; alarms and fights,
@@ -231,7 +230,7 @@ sequenceDiagram
   for it ([05 §2](05-extension-api.md#2-papyrus)), CnP refuses it and the presenter asks again. CnP also refuses a sentence once custody has ended.
 - **Merging:** the law says how each punishment's parameters combine.
 - **Modifiers** scale, add or remove punishments, either of the charges they match or of all the charges; those that match charges apply first
-  ([04 §4.5](04-definitions-and-the-law.md#45-modifiers-and-punishments)). They are the law's, so the player can define
+  ([reference](../guide/reference.md#modifiers-and-punishments)). They are the law's, so the player can define
   their own. The law says when each is available; the presenter decides which to apply, and can offer any of them by its label, including ones it wasn't written for. It may ask the player, run a speech check, stage a trial by combat and apply its modifier when the player wins, or always
   grant a jarl's mercy.
 - **Conversions** say what a punishment can be converted into, at which rate, whole or in part, and when. What a conversion produces can't be converted again.
@@ -297,7 +296,7 @@ With the Starter Pack installed and the Vanilla law file imported:
 | Resist arrest, bribe, persuade | responses of `guards:arrest`; when one works, Vanilla Scenes cancels the encounter |
 | Guards attack on sight | an enforcement rule that makes guards start Vanilla Scenes' `guards:attack` |
 | The Companions ask the player to pay for thefts in Jorrvaskr | enforcement rules that make their Circle start Vanilla Scenes' `companions:confront`; its presenter `companions:payment` takes the fine |
-| A bounty collector finds the player in the wilderness | enforcement rules in each hold's set that ask for Vanilla Scenes' collector, who starts `collector:demand`; its response `collector:pay` costs the price the law sets, and Vanilla Scenes pardons the hold's incidents |
+| A bounty collector finds the player in the wilderness | enforcement rules of each hold that ask for Vanilla Scenes' collector, who starts `collector:demand`; its response `collector:pay` costs the price the law sets, and Vanilla Scenes pardons the hold's incidents |
 | "Never mind" for minor crimes | a response; the hold's guards let it go for a day |
 | Thane's influence, once per hold | a response; Vanilla Scenes pardons the hold's crimes |
 | Killing every witness right after a crime | Vanilla Reports pardons the incident when the engine withdraws the crime |

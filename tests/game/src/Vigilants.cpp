@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// example-vigilants (docs/design/05 §6): its law file, merged into the Vanilla law, makes the Vigilants of Stendarr start the guards' arrest for a
+// example-vigilants: its law file, merged into the Vanilla law, makes the Vigilants of Stendarr start the guards' arrest for a
 // crime tagged heresy. The tests' own crime cnpgt:heresy is reported to Whiterun, and a Vigilant stands in front of the player, with no guard
 // near.
 #include "CnP.h"

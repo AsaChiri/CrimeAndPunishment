@@ -1,8 +1,8 @@
 ; SPDX-License-Identifier: MIT
-; CnP Example - War (docs/design/05 §6): martial law in Whiterun while the original game's siege of the city runs. In the player's law Whiterun can
-; share its code with other jurisdictions, as in the Vanilla law, so during the siege it gets a code of its own, war:martial: a copy of its code in
-; which theft's fine is tripled. When the siege ends, the mod puts Whiterun's code back, unless the player has changed it since, and removes
-; war:martial. It looks after each load and each location change of the player (CnPExampleWarPlayerScript).
+; CnP Example - War: martial law in Whiterun while the original game's siege of the city runs. During the siege, war:theft, a copy of
+; Whiterun's theft statute with its fine tripled, takes theft's place among Whiterun's statutes. When the siege ends, the mod puts theft back
+; and removes war:theft, unless the player has taken war:theft out or put theft back since. It looks after each load and each location
+; change of the player (CnPExampleWarPlayerScript).
 Scriptname CnPExampleWarScript extends Quest
 
 ; The siege of a city (CWSiege), and the alias that holds the city.
@@ -10,13 +10,13 @@ Quest Property CWSiege Auto
 int Property CityAlias = 110 AutoReadOnly
 Location Property WhiterunLocation Auto
 
-string Property CodePath = "/jurisdictions/skyrim:whiterun/code" AutoReadOnly
-string Property Martial = "war:martial" AutoReadOnly
-; A code's entry for a statute is a merge patch on it in that code: this one on the Vanilla law's theft.
+string Property Statutes = "/jurisdictions/skyrim:whiterun/statutes/" AutoReadOnly
 string Property Theft = "vanilla:theft" AutoReadOnly
+string Property MartialTheft = "war:theft" AutoReadOnly
+; Merged into the copy of theft.
 string Property Tripled = "{ \"punishments\": { \"fine\": { \"params\": { \"gold\": \"=max(1, floor(incident.count * incident.unitValue * 1.5))\" } } } }" AutoReadOnly
 
-; Whiterun's code before the siege, as JSON; "" while there is no martial law.
+; Whiterun's theft statute before the siege, as JSON; "" while there is no martial law.
 string before
 
 Event OnInit()
@@ -32,40 +32,31 @@ Function Watch()
 	EndIf
 EndFunction
 
-; Only if Whiterun's code charges theft with the Vanilla law's statute.
+; Only if Whiterun charges theft with the Vanilla law's statute.
 Function SiegeBegins()
-	string code = CnP.GetLaw(CodePath)
-	If code == "" || code == Quoted(Martial)
+	string statute = CnP.GetLaw(Statutes + Theft)
+	If statute == "" || CnP.GetLaw(Statutes + MartialTheft) != ""
 		Return
 	EndIf
-	string name = StringUtil.Substring(code, 1, StringUtil.GetLength(code) - 2)
-	If CnP.GetLaw("/codes/" + name + "/statutes/" + Theft) == ""
-		Return
-	EndIf
-	string error = CnP.SetLaw("/codes/" + Martial, CnP.GetLaw("/codes/" + name))
+	string error = CnP.SetLaw(Statutes + MartialTheft, statute)
 	If error == ""
-		error = CnP.PatchLaw("/codes/" + Martial + "/statutes/" + Theft, Tripled)
+		error = CnP.PatchLaw(Statutes + MartialTheft, Tripled)
 	EndIf
 	If error == ""
-		error = CnP.SetLaw(CodePath, Quoted(Martial))
+		error = CnP.SetLaw(Statutes + Theft, "null")
 	EndIf
 	If error != ""
 		Debug.Trace("CnP Example - War: " + error)
-		CnP.SetLaw("/codes/" + Martial, "null")
+		CnP.SetLaw(Statutes + MartialTheft, "null")
 		Return
 	EndIf
-	before = code
+	before = statute
 EndFunction
 
-; CnP refuses to remove war:martial while a jurisdiction names it.
 Function SiegeEnds()
-	If CnP.GetLaw(CodePath) == Quoted(Martial)
-		CnP.SetLaw(CodePath, before)
+	If CnP.GetLaw(Statutes + MartialTheft) != "" && CnP.GetLaw(Statutes + Theft) == ""
+		CnP.SetLaw(Statutes + Theft, before)
+		CnP.SetLaw(Statutes + MartialTheft, "null")
 	EndIf
-	CnP.SetLaw("/codes/" + Martial, "null")
 	before = ""
-EndFunction
-
-string Function Quoted(string asText)
-	Return "\"" + asText + "\""
 EndFunction

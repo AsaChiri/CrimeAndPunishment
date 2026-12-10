@@ -1,5 +1,5 @@
 // CnP Starter Pack - Vanilla Scenes: the Companions' confrontation over what the player took in Jorrvaskr as an encounter, and the payment that goes
-// on in custody as a presenter (docs/design/03 §5.2).
+// on in custody as a presenter.
 {
   "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "encounters": {

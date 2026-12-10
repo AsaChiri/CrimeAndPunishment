@@ -8,7 +8,7 @@
 
 namespace cnp
 {
-	// Where an expression is written: each place reads different things (05 §4).
+	// Where an expression is written: each place reads different things.
 	enum class Place
 	{
 		kStatute,
@@ -44,7 +44,7 @@ namespace cnp
 		virtual ~IExprHost() = default;
 
 		virtual bool JurisdictionIs(FormID a_jurisdiction, std::string_view a_id) const = 0;
-		// An incident is of a statute that the jurisdiction's code matches it with.
+		// An incident is of a statute of the jurisdiction that matches it.
 		virtual bool NameIs(FormID a_jurisdiction, const IncidentView& a_view, bool a_charge, std::string_view a_name) const = 0;
 		// Open incidents the jurisdiction knows of, reported (with a_byLearned, learned of) within a_days back from now; a_days < 0:
 		// any time.
@@ -113,7 +113,7 @@ namespace cnp
 
 		// a_text follows the "=". nullptr and a_error on failure. The names it passes to built-in functions are added to
 		// a_references, for the caller to resolve.
-		static std::unique_ptr<Expression> Compile(std::string_view a_text, Place a_place, std::string& a_error, std::vector<ExprReference>& a_references,
+		static std::unique_ptr<Expression> Compile(std::string_view a_text, Place a_place, Message& a_error, std::vector<ExprReference>& a_references,
 			const TextNames& a_isText = {});
 
 		double Evaluate(const ExprContext& a_context) const;

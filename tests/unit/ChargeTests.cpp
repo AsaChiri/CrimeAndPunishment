@@ -26,11 +26,10 @@ namespace
 
 TEST_CASE("a statute's match: crimes, tags, each field narrowing, and without it every incident", "[charges]")
 {
-	SpecWorld world(R"({ "statutes": {
+	SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "statutes": {
 	    "s:property": { "match": { "tags": ["property"] }, "punishments": { "f": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } },
 	    "s:both": { "match": { "crimes": ["skyrim:theft", "skyrim:assault"], "tags": ["violent"] }, "punishments": { "f": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } },
-	    "s:all": { "punishments": { "f": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } } },
-	  "codes": { "s:code": { "statutes": { "s:property": {}, "s:both": {}, "s:all": {} } } } })");
+	    "s:all": { "punishments": { "f": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } } } } } })");
 	const auto theft = world.Steal(kWhiterun, 10);
 	const auto pickpocket = world.ReportCrime("skyrim:pickpocket", kWhiterun);
 	const auto assault = world.ReportCrime("skyrim:assault", kWhiterun);
@@ -95,11 +94,10 @@ TEST_CASE("each entry of a statute's punishments imposes its punishment with its
 
 TEST_CASE("params are worked out per charge, from literals and from incident, offender, victim, jurisdiction and record", "[charges]")
 {
-	SpecWorld world(R"x({ "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] },
+	SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] },
 	    "punishments": { "m": { "punishment": "test:mixed", "params": {
 	        "n": 7, "text": "as given",
-	        "x": "=incident.damage + offender.level * 10 + victim.level * 100 + jurisdiction.is('s:whiterun') * 1000 + record.charges('s:theft') * 10000" } } } } },
-	  "codes": { "s:code": { "statutes": { "s:mixed": {} } } } })x");
+	        "x": "=incident.damage + offender.level * 10 + victim.level * 100 + jurisdiction.is('s:whiterun') * 1000 + record.charges('s:theft') * 10000" } } } } } } } })x");
 
 	SECTION("literals as given")
 	{
@@ -135,8 +133,8 @@ TEST_CASE("a statute whose when is false charges nothing", "[charges]")
 
 TEST_CASE("two entries of one statute that impose the same punishment merge by its rule within that charge", "[charges]")
 {
-	SpecWorld world(R"({ "statutes": { "s:assault": { "punishments": {
-	    "fine": { "params": { "gold": 10 } }, "surcharge": { "punishment": "skyrim:fine", "params": { "gold": 5 } } } } } })");
+	SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:assault": { "punishments": {
+	    "fine": { "params": { "gold": 10 } }, "surcharge": { "punishment": "skyrim:fine", "params": { "gold": 5 } } } } } } } })");
 	world.ReportCrime("skyrim:assault", kWhiterun);
 	const auto sentence = world.Sentence(kWhiterun);
 	REQUIRE(world.core.GetSentenceCharges(sentence) == 1);
@@ -145,7 +143,7 @@ TEST_CASE("two entries of one statute that impose the same punishment merge by i
 
 TEST_CASE("a matching statute makes a charge even when none of its punishments apply", "[charges]")
 {
-	SpecWorld world(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "when": "=false" }, "goods": { "when": "=false" } } } } })");
+	SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "when": "=false" }, "goods": { "when": "=false" } } } } } } })");
 	world.Steal(kWhiterun, 10);
 	CHECK(world.Charged(kWhiterun) == 1);
 	const auto sentence = world.Sentence(kWhiterun);
@@ -156,10 +154,10 @@ TEST_CASE("a matching statute makes a charge even when none of its punishments a
 	CHECK(world.core.CriminalRecord().front().statute == "s:theft");
 }
 
-TEST_CASE("two statutes of a code that match one incident make two charges, and two record entries", "[charges]")
+TEST_CASE("two statutes of a jurisdiction that match one incident make two charges, and two record entries", "[charges]")
 {
-	SpecWorld world(R"({ "statutes": { "s:property": { "match": { "tags": ["property"] }, "punishments": { "f": { "punishment": "skyrim:fine", "params": { "gold": 5 } } } } },
-	                     "codes": { "s:code": { "statutes": { "s:property": {} } } } })");
+	SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "statutes": {
+	    "s:property": { "match": { "tags": ["property"] }, "punishments": { "f": { "punishment": "skyrim:fine", "params": { "gold": 5 } } } } } } } })");
 	world.Steal(kWhiterun, 10);
 	const auto sentence = world.Sentence(kWhiterun);
 	REQUIRE(sentence != 0);
@@ -205,14 +203,13 @@ TEST_CASE("only open incidents the jurisdiction knows are charged, listed and en
 	CHECK_FALSE(world.Applies("arrest"));
 }
 
-TEST_CASE("incident.is() takes a tag, a crime, or a statute as the jurisdiction's code changes it", "[charges]")
+TEST_CASE("incident.is() takes a tag, a crime, or a statute of the jurisdiction", "[charges]")
 {
 	auto is = [](std::string_view a_name, FormID a_jurisdiction, std::string_view a_crime) {
-		SpecWorld world(std::format(R"x({{ "statutes": {{ "s:probe": {{ "punishments": {{ "m": {{ "punishment": "test:mixed", "params": {{ "x": "=incident.is('{}')" }} }} }} }} }},
-		  "codes": {{ "s:code": {{ "statutes": {{ "s:probe": {{}} }} }},
-		             "s:pick": {{ "statutes": {{ "s:theft": {{ "match": {{ "crimes": ["skyrim:pickpocket"] }} }}, "s:assault": {{}}, "s:probe": {{}} }} }} }},
-		  "jurisdictions": {{ "s:rift": {{ "code": "s:pick" }} }} }})x",
-			a_name));
+		const auto probe = std::format(R"x({{ "punishments": {{ "m": {{ "punishment": "test:mixed", "params": {{ "x": "=incident.is('{}')" }} }} }} }})x", a_name);
+		SpecWorld world(std::format(R"({{ "jurisdictions": {{ "s:whiterun": {{ "statutes": {{ "s:probe": {0} }} }},
+		  "s:rift": {{ "statutes": {{ "s:theft": null, "s:probe": {0} }} }} }} }})",
+			probe));
 		world.ReportCrime(a_crime, a_jurisdiction, a_crime == "skyrim:theft" ? Theft(1, 10) : Params{});
 		return FirstChargeParam(world, a_jurisdiction, a_crime, "test:mixed", "x");
 	};
@@ -226,10 +223,10 @@ TEST_CASE("incident.is() takes a tag, a crime, or a statute as the jurisdiction'
 	{
 		CHECK(is("skyrim:theft", kWhiterun, "skyrim:theft") == 1);
 	}
-	SECTION("a statute, as the jurisdiction's code changes it")
+	SECTION("a statute of the jurisdiction that matches the incident")
 	{
 		CHECK(is("s:theft", kWhiterun, "skyrim:theft") == 1);
-		CHECK(is("s:theft", kRift, "skyrim:pickpocket") == 1);
+		CHECK(is("s:theft", kWhiterun, "skyrim:murder") == 0);
 		CHECK(is("s:theft", kRift, "skyrim:theft") == 0);
 	}
 }

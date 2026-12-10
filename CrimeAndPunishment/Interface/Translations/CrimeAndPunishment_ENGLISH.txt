@@ -1,0 +1,229 @@
+$CnP_Section	Crime and Punishment
+$CnP_InstalledPage	Installed
+$CnP_LawPage	Law
+$CnP_FilesPage	Import and export
+$CnP_StatusPage	Status
+$CnP_DebugPage	Debug
+$CnP_StoppedForSession	Crime and Punishment stopped for this session. Fix the cause and load again.
+$CnP_RestInLog	The rest is in CrimeAndPunishment.log.
+$CnP_StoppedAtLoad	CnP stopped at load. Fix the cause and load again; until then, the law can't be changed.
+$CnP_Changing	Changing the law...
+$CnP_Done	Done: {}
+$CnP_Refused	Refused, nothing changed: {}
+$CnP_ChangeSet	set {}
+$CnP_ChangeRemove	remove {}
+$CnP_ChangeRemoveDraft	remove the draft {}
+$CnP_ChangeAdd	add {}
+$CnP_ChangeImport	import {}
+$CnP_ChangeMerge	merge {}
+$CnP_ChangeExport	export {}
+$CnP_Crimes	Crimes
+$CnP_Encounters	Encounters
+$CnP_Presenters	Presenters
+$CnP_Punishments	Punishments
+$CnP_Jurisdictions	Jurisdictions
+$CnP_Modifiers	Modifiers
+$CnP_NewJurisdiction	New jurisdiction
+$CnP_NewModifier	New modifier
+$CnP_CrimeParams	Params, which each report gives
+$CnP_EncounterParams	Params, which each rule that starts it sets
+$CnP_PresenterParams	Params, which each jurisdiction that uses it sets
+$CnP_Params	Params
+$CnP_ChargedBy	Charged by
+$CnP_StartedByRulesOf	Started by the rules of
+$CnP_UsedBy	Used by
+$CnP_GivenBy	Given by
+$CnP_Labeled	{}: {}
+$CnP_Heading	{}:
+$CnP_Choose	Choose...
+$CnP_Add	Add...
+$CnP_New	New...
+$CnP_AddTo	Add to {}
+$CnP_NotInstalled	{} (not installed)
+$CnP_AnExpression	an expression
+$CnP_RemoveIt	Remove it
+$CnP_TakeItOut	Take it out
+$CnP_Draft	draft, not in the law yet
+$CnP_NameId	Name, such as my:theft
+$CnP_Name	Name
+$CnP_Create	Create
+$CnP_Cancel	Cancel
+$CnP_RemoveQuestion	Remove {}?
+$CnP_RemoveNote	It is taken out of the law, with everything in it.
+$CnP_Remove	Remove
+$CnP_ChargedByNone	no statute charges it
+$CnP_ChargedByCount	charged by {}
+$CnP_StartedByNone	no enforcement rule starts it
+$CnP_StartedByCount	started by the rules of {}
+$CnP_UsedByNone	no jurisdiction uses it
+$CnP_UsedByCount	used by {}
+$CnP_GivenByNone	nothing in the law gives it
+$CnP_GivenByCount	given by {}
+$CnP_And	{} and {}
+$CnP_OneJurisdiction	1 jurisdiction
+$CnP_ManyJurisdictions	{} jurisdictions
+$CnP_OneConversion	1 conversion
+$CnP_ManyConversions	{} conversions
+$CnP_OneModifier	1 modifier
+$CnP_ManyModifiers	{} modifiers
+$CnP_Offered	Whether the encounter offers it
+$CnP_Registered	Registered: its reports are taken
+$CnP_Off	off: its reports are refused
+$CnP_Tags	Tags
+$CnP_Responses	Responses
+$CnP_NoResponses	It has no responses.
+$CnP_NoneInstalled	No mod installs any.
+$CnP_Import	Import
+$CnP_ChooseLawFile	Choose a law file
+$CnP_MergeIntoLaw	Merge into the law
+$CnP_Export	Export
+$CnP_ReplaceQuestion	Replace {}?
+$CnP_ReplaceNote	The law file is written over with the law.
+$CnP_Replace	Replace
+$CnP_FactionsWithoutJurisdiction	Crime factions without a jurisdiction
+$CnP_FactionsDropped	Reports made to these crime factions are dropped.
+$CnP_NewJurisdictionForIt	New jurisdiction for it
+$CnP_NewJurisdictionFor	New jurisdiction for {}
+$CnP_LawEmpty	The law is empty.
+$CnP_None	none
+$CnP_Running	Running
+$CnP_Jurisdiction	Jurisdiction
+$CnP_Enforcer	Enforcer
+$CnP_Encounter	Encounter
+$CnP_Custody	Custody
+$CnP_NoIncidents	No open incidents.
+$CnP_Incident	Incident
+$CnP_Crime	Crime
+$CnP_NotCharged	not charged
+$CnP_Selected	selected: {}
+$CnP_Run	Run
+$CnP_Crime_JailEscape	Escaping from jail
+$CnP_Fine	Fine
+$CnP_Confiscation	Confiscation
+$CnP_Jail	Jail
+$CnP_Command_incidents	the open incidents a jurisdiction knows of, or those of a crime, tag or statute
+$CnP_Command_incidents_name	a crime, tag or statute
+$CnP_Command_charges	the incidents a jurisdiction charges, or those of a crime, tag or statute
+$CnP_Command_charges_name	a crime, tag or statute
+$CnP_Command_report	reports a crime against the selected NPC or object
+$CnP_Command_report_jurisdiction	without one, the victim's crime faction
+$CnP_Command_pardon	pardons a jurisdiction's incidents of a crime, tag or statute, or every incident it knows of
+$CnP_Command_pardon_name	a crime, tag or statute
+$CnP_Command_pardonincident	pardons an incident
+$CnP_Command_clearpunishments	clears a jurisdiction's punishments due of a punishment, or all of them
+$CnP_Command_clearpunishments_punishment	a punishment
+$CnP_Command_submit	the player submits to the selected NPC
+$CnP_law#	The player's law, or a law file
+$CnP_law#/properties/crimes	Per installed crime: whether it is registered, so that its reports are taken
+$CnP_law#/properties/jurisdictions	Per crime faction: its statutes, enforcement rules, presenter, what it forgets and shares, and its territory
+$CnP_law#/properties/encounters	Per encounter: which of its responses can be used, and when
+$CnP_law#/properties/modifiers	What can change a sentence, and when it is available
+$CnP_law#/properties/punishments	Per punishment: order, merging, conversions
+$CnP_law#/definitions/id	A prefix and a name, such as my:theft; case is ignored
+$CnP_law#/definitions/name	A plain name: a tag, a field, a param
+$CnP_law#/definitions/key	A plain name or an ID
+$CnP_law#/definitions/text	Text the player sees
+$CnP_law#/definitions/form	A form: 0x123~Plugin.esp, its ID within its plugin, or its editor ID
+$CnP_law#/definitions/expression	An expression: text starting with =
+$CnP_law#/definitions/conditions	Creation Kit conditions, which must all hold: each is Subject Function Param [Param] Op Value [AND|OR], with NONE for a parameter the function doesn't take. They are checked on the player, with the enforcer, if any, as target
+$CnP_law#/definitions/days	Game days
+$CnP_law#/definitions/order	Lower first
+$CnP_law#/definitions/term	A literal value, or an expression
+$CnP_law#/definitions/params	The values of its params
+$CnP_law#/definitions/incidentMatch	The incidents it is about. Without it: every incident
+$CnP_law#/definitions/chargeMatch	The charges it changes. Without it: all the charges
+$CnP_law#/definitions/ruleMatch	The charges and punishments due it is about. Without it: every charge and punishment due
+$CnP_law#/definitions/jurisdiction/properties/faction	Its crime faction, which no other jurisdiction has. A crime faction without a jurisdiction holds no crimes
+$CnP_law#/definitions/jurisdiction/properties/enforcement	Its enforcement rules: in which case, which NPCs start which encounter. Without them, no NPC comes for its charges
+$CnP_law#/definitions/jurisdiction/properties/presenterParams	The values of its presenter's params
+$CnP_law#/definitions/jurisdiction/properties/forget	What it forgets: an incident that no entry matches is never forgotten
+$CnP_law#/definitions/jurisdiction/properties/share	What it shares, with which jurisdictions
+$CnP_law#/definitions/jurisdiction/properties/territory	Its locations, and those inside them. Without it: the locations that name its faction
+$CnP_law#/definitions/forget/properties/while	When the days count
+$CnP_law#/definitions/share/properties/afterDays	Without it: at once
+$CnP_law#/definitions/rule/properties/params	The values of its encounter's params
+$CnP_law#/definitions/who	Which NPCs: an NPC must match all that are given. Conditions are checked on the NPC, with the player as target
+$CnP_law#/definitions/crime/properties/off	The crime isn't registered: its reports are refused, such as when another mod's crime replaces it
+$CnP_law#/definitions/encounter/properties/responses	The responses that can be used: {} means always. One that isn't listed can't be used
+$CnP_law#/definitions/effect	Exactly one of scale, add or remove
+$CnP_law#/definitions/punishment/properties/merge	How each param merges. A param without merge keeps the largest number, true if any is true, and the first text or form
+$CnP_law#/definitions/conversion/properties/partial	The param that can be converted in part. Without it: all or nothing
+$CnP_law#/definitions/conversion/properties/params	The values of the punishment it converts into
+$CnP_Error_CantCall	the menu can't call {}
+$CnP_Error_CantRead	can't read {}
+$CnP_Error_CantReadHere	'{}' can't be read here
+$CnP_Error_CantWrite	can't write {}
+$CnP_Error_ConditionDoesntParse	condition {}, {}, doesn't parse: it is Subject Function Param [Param] Op Value [AND|OR], with NONE for a parameter the function doesn't take
+$CnP_Error_ConditionParamNotFound	condition {}, {}: its {} isn't found
+$CnP_Error_ConditionsDontParse	the conditions don't parse
+$CnP_Error_ConditionSubjectNotFound	condition {}, {}: {} isn't found
+$CnP_Error_CountedFrom	the record counts from 'sentence' or 'report', not '{}'
+$CnP_Error_CrimeNotInstalled	crime '{}' isn't installed
+$CnP_Error_CrimeNotRegistered	0: the crime isn't registered
+$CnP_Error_DefinedAsCrime	already defined by {} as a crime
+$CnP_Error_DefinedAsEncounter	already defined by {} as an encounter
+$CnP_Error_DefinedAsPresenter	already defined by {} as a presenter
+$CnP_Error_DefinedAsPunishment	already defined by {} as a punishment
+$CnP_Error_DefinedAsResponse	already defined by {} as a response of {}
+$CnP_Error_EffectKind	an effect is scale, add or remove
+$CnP_Error_EncounterHandlerQuest	an encounter's handler is a quest
+$CnP_Error_EncounterNoParam	the encounter '{}' has no parameter '{}'
+$CnP_Error_EncounterNotInstalled	encounter '{}' isn't installed
+$CnP_Error_Expression	the expression doesn't parse
+$CnP_Error_ExpressionAt	the expression doesn't parse at '{}'
+$CnP_Error_FactionTwice	the jurisdiction '{}' has the same crime faction
+$CnP_Error_FormCreatedInPlay	form '{}' was created in play
+$CnP_Error_FormNotLoaded	form '{}' isn't loaded
+$CnP_Error_FunctionNotRegistered	function '{}' isn't registered
+$CnP_Error_HandlerAliasMissing	handler '{}' with the alias '{}' isn't there
+$CnP_Error_HandlerMissing	handler '{}' isn't there
+$CnP_Error_KeyTwice	'{}' is given twice, in different case
+$CnP_Error_LawFileName	name the law file without a folder or extension, such as MyLaw
+$CnP_Error_LawFileNotObject	a law file holds a JSON object
+$CnP_Error_LawNotObject	the law is a JSON object
+$CnP_Error_NameId	a name here is namespace:name, such as {}
+$CnP_Error_NamePlain	a name here is letters, digits and _, starting with a letter
+$CnP_Error_NamesNobody	names nobody: give a faction, a keyword or conditions
+$CnP_Error_NameTaken	{} is taken
+$CnP_Error_NeedsAlias	needs an enforcer alias
+$CnP_Error_NeedsHandler	needs a handler
+$CnP_Error_NeedsName	it needs a name
+$CnP_Error_NeedsNameAfterDot	'{}' needs a name after the dot
+$CnP_Error_NeedsTimeout	needs timeoutHours
+$CnP_Error_NoJurisdiction	jurisdiction '{}' isn't in the law
+$CnP_Error_NoStatute	no jurisdiction has the statute '{}'
+$CnP_Error_NotAnObject	'{}' isn't a JSON object
+$CnP_Error_NotANumber	'{}' isn't a number
+$CnP_Error_NotAPointer	'{}' isn't a JSON Pointer
+$CnP_Error_NotCrimeOrStatute	'{}' is neither an installed crime nor a statute of the law
+$CnP_Error_NotEncounterOrResponse	'{}' is neither an installed encounter nor a response of one
+$CnP_Error_NotJson	the text isn't JSON: it stops at line {}, column {}
+$CnP_Error_OpenFrom	incidents counts from 'report' or 'known', not '{}'
+$CnP_Error_ParentNotAnObject	what holds '{}' isn't a JSON object
+$CnP_Error_PresenterHandlerQuest	a presenter's handler is a quest
+$CnP_Error_PresenterNoParam	the presenter '{}' has no parameter '{}'
+$CnP_Error_PresenterNotInstalled	presenter '{}' isn't installed
+$CnP_Error_PunishmentNoParam	the punishment '{}' has no parameter '{}'
+$CnP_Error_PunishmentNotInstalled	punishment '{}' isn't installed
+$CnP_Error_ReadActorValue	'{}' isn't known: read an actor value with {}.av(name)
+$CnP_Error_Required	{} is required
+$CnP_Error_ResponseNoParam	the response '{}' has no parameter '{}'
+$CnP_Error_ResponseNotInstalled	response '{}' isn't installed for this encounter
+$CnP_Error_RollOnlyIn	'roll' can be used only in statutes, forget and share
+$CnP_Error_SavedCrimeNotInstalled	the crime '{}' of an open incident isn't installed
+$CnP_Error_SavedCustodyFaction	the crime faction of the custody's jurisdiction isn't loaded
+$CnP_Error_SavedDueNotInstalled	the punishment '{}' still due isn't installed
+$CnP_Error_SavedEncounterFaction	the crime faction of the running encounter's jurisdiction isn't loaded
+$CnP_Error_SavedEncounterNotInstalled	the running encounter '{}' isn't installed
+$CnP_Error_SavedPresenterNotInstalled	the presenter '{}' of the custody isn't installed
+$CnP_Error_SavedPunishmentsFaction	the crime faction of the punishments' jurisdiction isn't loaded
+$CnP_Error_SavedVersion	the record has version {}, which this CnP can't read
+$CnP_Error_StatuteIsCrime	a statute can't have the ID of the installed crime '{}'
+$CnP_Error_Stopped	CnP is stopped: {}
+$CnP_Error_TakesNumber	takes a number or an expression
+$CnP_Error_TakesText	takes a text or an expression
+$CnP_Error_TextNotJson	that isn't JSON
+$CnP_Error_UnknownName	unknown name '{}'
+$CnP_law#/definitions/jurisdiction/properties/statutes	Which incidents it charges, and with which punishments
+$CnP_ConvertedBy	{}, converted by {}
+$CnP_AddedBy	{}, added by {}

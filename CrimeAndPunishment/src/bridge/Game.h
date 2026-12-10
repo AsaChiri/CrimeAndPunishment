@@ -33,7 +33,7 @@ namespace cnp::bridge
 		FormID CrimeFactionOf(FormID a_actor) const override;
 		bool IsAway(FormID a_faction, std::span<const FormID> a_territory) const override;
 		bool InJail() const override;
-		std::shared_ptr<const ICondition> CompileConditions(const std::vector<std::string>& a_conditions, std::string& a_error) const override;
+		std::shared_ptr<const ICondition> CompileConditions(const std::vector<std::string>& a_conditions, Message& a_error) const override;
 		bool Check(const ICondition& a_condition, FormID a_subject, FormID a_target) const override;
 		bool HasHandler(const Handler& a_handler) const override;
 		FormID FindEnforcer(const Who& a_who) const override;
@@ -51,6 +51,8 @@ namespace cnp::bridge
 		void PunishmentEnded(const Handler& a_handler, std::string_view a_punishment) override;
 		void Send(const Event& a_event) override;
 		void Log(std::string_view a_text) override;
+		std::string Say(const Message& a_message) const override;
+		std::string SayInEnglish(const Message& a_message) const override;
 
 	private:
 		RE::TESQuest* QuestOf(const Handler& a_handler) const;

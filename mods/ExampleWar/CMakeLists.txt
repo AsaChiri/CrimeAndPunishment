@@ -1,4 +1,4 @@
-# CnP Example - War: martial law in Whiterun during the original game's siege of the city, put back when it ends (docs/design/05 §6), a plugin
+# CnP Example - War: martial law in Whiterun during the original game's siege of the city, put back when it ends, a plugin
 # and its scripts.
 cnp_mod(ExampleWar FOLDER "CnP Example - War")
 cnp_mod_plugin(ExampleWar plugin CnPExampleWar.esp)

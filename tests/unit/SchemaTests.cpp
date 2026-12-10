@@ -19,14 +19,15 @@ namespace
 TEST_CASE("an entry without a required key is rejected", "[schema]")
 {
 	const Cases missing{
-		{ "a jurisdiction without code", R"({ "jurisdictions": { "s:whiterun": { "code": null } } })" },
+		{ "a jurisdiction without faction", R"({ "jurisdictions": { "s:whiterun": { "faction": null } } })" },
 		{ "a jurisdiction without presenter", R"({ "jurisdictions": { "s:whiterun": { "presenter": null } } })" },
 		{ "a forget entry without afterDays", R"({ "jurisdictions": { "s:whiterun": { "forget": { "f": { "match": { "crimes": ["skyrim:theft"] } } } } } })" },
 		{ "a share entry without with", R"({ "jurisdictions": { "s:whiterun": { "share": { "s": { "afterDays": 1 } } } } })" },
-		{ "a rule without order", R"({ "enforcement": { "s:rules": { "arrest": { "order": null } } } })" },
-		{ "a rule without who", R"({ "enforcement": { "s:rules": { "arrest": { "who": null } } } })" },
-		{ "a rule without encounter", R"({ "enforcement": { "s:rules": { "arrest": { "encounter": null } } } })" },
-		{ "a statute punishment entry without punishment", R"({ "statutes": { "s:theft": { "punishments": { "fine": { "punishment": null } } } } })" },
+		{ "a rule without order", R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "order": null } } } } })" },
+		{ "a rule without who", R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "who": null } } } } })" },
+		{ "a rule without encounter", R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "encounter": null } } } } })" },
+		{ "a statute punishment entry without punishment",
+			R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "punishment": null } } } } } } })" },
 		{ "a modifier without label", R"({ "modifiers": { "s:m": { "effects": { "keep": { "remove": { "punishment": "skyrim:confiscation" } } } } } })" },
 		{ "a conversion without to", R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "to": null } } } } })" },
 		{ "a conversion without label", R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "label": null } } } } })" },
@@ -52,10 +53,10 @@ TEST_CASE("unknown keys are rejected everywhere", "[schema]")
 		{ "a jurisdiction with \"title\"", R"({ "jurisdictions": { "s:whiterun": { "title": "$Whiterun" } } })" },
 		{ "a law encounter entry with a key other than responses", R"({ "encounters": { "guards:arrest": { "title": "$Arrest" } } })" },
 		{ "a law response with \"label\"", R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "label": "$Bribe" } } } } })" },
-		{ "a statute with let", R"({ "statutes": { "s:theft": { "let": { "x": "=1" } } } })" },
-		{ "a statute with match.statutes", R"({ "statutes": { "s:theft": { "match": { "statutes": ["s:assault"] } } } })" },
+		{ "a statute with let", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "let": { "x": "=1" } } } } } })" },
+		{ "a statute with match.statutes", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "match": { "statutes": ["s:assault"] } } } } } })" },
 		{ "a modifier's match with punishments", R"({ "modifiers": { "s:m": { "label": "$M", "match": { "punishments": ["skyrim:fine"] } } } })" },
-		{ "a rule's match with another key", R"({ "enforcement": { "s:rules": { "arrest": { "match": { "jurisdictions": ["s:rift"] } } } } })" }
+		{ "a rule's match with another key", R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "match": { "jurisdictions": ["s:rift"] } } } } } })" }
 	};
 	for (const auto& [name, patch] : unknown) {
 		DYNAMIC_SECTION(name << " is rejected")
@@ -67,8 +68,8 @@ TEST_CASE("unknown keys are rejected everywhere", "[schema]")
 	SECTION("a rule's match with crimes, tags, statutes, punishments and due is accepted")
 	{
 		SpecWorld w;
-		CHECK(w.Try(R"({ "enforcement": { "s:rules": { "arrest": { "match": {
-		              "crimes": ["skyrim:theft"], "tags": ["property"], "statutes": ["s:theft"], "punishments": ["skyrim:fine"], "due": ["skyrim:fine"] } } } } })")
+		CHECK(w.Try(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "match": {
+		              "crimes": ["skyrim:theft"], "tags": ["property"], "statutes": ["s:theft"], "punishments": ["skyrim:fine"], "due": ["skyrim:fine"] } } } } } })")
 				  .empty());
 	}
 }
@@ -78,19 +79,20 @@ TEST_CASE("names (tags, params and partial) match ^[A-Za-z_][A-Za-z0-9_]*$", "[s
 	SpecWorld w;
 	SECTION("the param name \"2x\" is rejected")
 	{
-		CHECK_FALSE(w.Try(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "2x": 1 } } } } } })").empty());
+		CHECK_FALSE(w.Try(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "params": { "2x": 1 } } } } } } } })").empty());
 	}
 	SECTION("\"a:b\" in a statute's match.tags is rejected")
 	{
-		CHECK_FALSE(w.Try(R"({ "statutes": { "s:theft": { "match": { "tags": ["a:b"] } } } })").empty());
+		CHECK_FALSE(w.Try(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "match": { "tags": ["a:b"] } } } } } })").empty());
 	}
 }
 
 TEST_CASE("keys of rules, statute punishments, forget and share entries, effects and conversions are a plain name or an ID", "[schema]")
 {
 	const Cases places{
-		{ "a rule", R"({ "enforcement": { "s:rules": { "@": { "order": 20, "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })" },
-		{ "a statute punishment", R"({ "statutes": { "s:theft": { "punishments": { "@": { "punishment": "skyrim:confiscation" } } } } })" },
+		{ "a rule",
+			R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "@": { "order": 20, "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } } })" },
+		{ "a statute punishment", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "@": { "punishment": "skyrim:confiscation" } } } } } } })" },
 		{ "a forget entry", R"({ "jurisdictions": { "s:whiterun": { "forget": { "@": { "afterDays": 1 } } } } })" },
 		{ "a share entry", R"({ "jurisdictions": { "s:whiterun": { "share": { "@": { "with": ["s:rift"] } } } } })" },
 		{ "an effect", R"({ "modifiers": { "s:m": { "label": "$M", "effects": { "@": { "remove": { "punishment": "skyrim:confiscation" } } } } } })" },
@@ -119,7 +121,7 @@ TEST_CASE("ID lists have unique items", "[schema]")
 	SpecWorld w;
 	SECTION("a crime listed twice in a match")
 	{
-		CHECK_FALSE(w.Try(R"({ "statutes": { "s:theft": { "match": { "crimes": ["skyrim:theft", "skyrim:theft"] } } } })").empty());
+		CHECK_FALSE(w.Try(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "match": { "crimes": ["skyrim:theft", "skyrim:theft"] } } } } } })").empty());
 	}
 	SECTION("a share's with naming a jurisdiction twice")
 	{
@@ -130,39 +132,42 @@ TEST_CASE("ID lists have unique items", "[schema]")
 TEST_CASE("a statute punishment entry's param values are a number, a bool or a string", "[schema]")
 {
 	SpecWorld w;
+	const auto theftFine = [](std::string_view a_params) {
+		return ReplaceAtSigns(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "params": @ } } } } } } })", a_params);
+	};
 	SECTION("a number")
 	{
-		CHECK(w.Try(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": 60 } } } } } })").empty());
+		CHECK(w.Try(theftFine(R"({ "gold": 60 })")).empty());
 	}
 	SECTION("a bool")
 	{
-		CHECK(w.Try(R"({ "statutes": { "s:assault": { "punishments": { "jail": { "params": { "keepBelongings": true } } } } } })").empty());
+		CHECK(w.Try(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:assault": { "punishments": { "jail": { "params": { "keepBelongings": true } } } } } } } })").empty());
 	}
 	SECTION("a string")
 	{
-		CHECK(w.Try(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": "=incident.unitValue * 2" } } } } } })").empty());
+		CHECK(w.Try(theftFine(R"({ "gold": "=incident.unitValue * 2" })")).empty());
 	}
 	SECTION("an object is rejected")
 	{
-		CHECK_FALSE(w.Try(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": { "value": 60 } } } } } } })").empty());
+		CHECK_FALSE(w.Try(theftFine(R"({ "gold": { "value": 60 } })")).empty());
 	}
 	SECTION("a list is rejected")
 	{
-		CHECK_FALSE(w.Try(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": [60] } } } } } })").empty());
+		CHECK_FALSE(w.Try(theftFine(R"({ "gold": [60] })")).empty());
 	}
 }
 
-TEST_CASE("a code's statutes map a statute ID to an object", "[schema]")
+TEST_CASE("a jurisdiction's statutes map a statute ID to an object", "[schema]")
 {
 	// Set as a whole, so that null is a value and not a removal.
 	SpecWorld w;
 	SECTION("null is refused")
 	{
-		CHECK_FALSE(w.core.SetLaw("/codes/s:code/statutes", R"({ "s:theft": null, "s:assault": {} })").empty());
+		CHECK_FALSE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes", R"({ "s:theft": null, "s:assault": {} })").empty());
 	}
 	SECTION("false is refused")
 	{
-		CHECK_FALSE(w.core.SetLaw("/codes/s:code/statutes", R"({ "s:theft": false, "s:assault": {} })").empty());
+		CHECK_FALSE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes", R"({ "s:theft": false, "s:assault": {} })").empty());
 	}
 }
 
@@ -186,7 +191,7 @@ TEST_CASE("who is an object with at least one of faction, keyword and conditions
 	for (const auto& [name, who] : refused) {
 		DYNAMIC_SECTION("\"who\": " << name << " is refused")
 		{
-			CHECK_FALSE(w.core.SetLaw("/enforcement/s:rules/arrest/who", who).empty());
+			CHECK_FALSE(w.core.SetLaw("/jurisdictions/s:whiterun/enforcement/arrest/who", who).empty());
 		}
 	}
 }
@@ -194,7 +199,7 @@ TEST_CASE("who is an object with at least one of faction, keyword and conditions
 TEST_CASE("a rule's match fields are lists", "[schema]")
 {
 	SpecWorld w;
-	CHECK_FALSE(w.Try(R"({ "enforcement": { "s:rules": { "arrest": { "match": { "due": true } } } } })").empty());
+	CHECK_FALSE(w.Try(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "match": { "due": true } } } } } })").empty());
 }
 
 TEST_CASE("an effect has exactly one of scale, add or remove; scale's by is a number or an expression, and add takes optional params", "[schema]")
@@ -243,8 +248,7 @@ TEST_CASE("player-visible text isn't empty: a modifier's or conversion's label, 
 	const Cases empty{
 		{ "a modifier's label", R"({ "modifiers": { "s:m": { "label": "", "effects": { "keep": { "remove": { "punishment": "skyrim:confiscation" } } } } } })" },
 		{ "a conversion's label", R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "label": "" } } } } })" },
-		{ "a statute's title", R"({ "statutes": { "s:theft": { "title": "" } } })" },
-		{ "a statute's title in a code", R"({ "codes": { "s:code": { "statutes": { "s:theft": { "title": "" } } } } })" }
+		{ "a statute's title", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "title": "" } } } } })" }
 	};
 	for (const auto& [name, patch] : empty) {
 		DYNAMIC_SECTION(name << " that is empty is rejected")

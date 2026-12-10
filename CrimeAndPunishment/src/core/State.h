@@ -80,8 +80,7 @@ namespace cnp
 		Id definition;
 		FormID jurisdiction = 0;
 		double began = 0.0;
-		Id set;   // the enforcement rule that began it:
-		Id rule;  // its set, and its ID in the set
+		Id rule;  // the enforcement rule of the jurisdiction that began it
 	};
 
 	struct Custody

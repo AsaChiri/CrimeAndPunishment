@@ -183,7 +183,7 @@ TEST_CASE("the presenter's alias is cleared when custody ends, at the latest whe
 
 TEST_CASE("SubmitTo returns false and does nothing for an NPC of no jurisdiction, in custody, while punished, or with nothing to sentence; a failed fine due is enough", "[custody]")
 {
-	SpecWorld w(R"x({ "statutes": { "s:theft": { "when": "=global('0x801~Favor.esp') == 0" } } })x");
+	SpecWorld w(InEveryJurisdiction(R"x({ "s:theft": { "when": "=global('0x801~Favor.esp') == 0" } })x"));
 	w.game.AddGuard(kRiftGuard, kRift).available = false;
 
 	SECTION("an NPC that stands for no jurisdiction")

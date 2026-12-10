@@ -5,7 +5,7 @@
 #include "core/Types.h"
 #include "ui/Client.h"
 
-// The natives of Scriptname CnP (05 §2). Each calls the function of the C++ API of the same name, with the game's types, so that the C++ API
+// The natives of Scriptname CnP. Each calls the function of the C++ API of the same name, with the game's types, so that the C++ API
 // has every call of the Papyrus API. The report built in steps is Papyrus's way to pass fields: the runtime keeps it until it is sent, into
 // the queue that Report uses. They run on the main thread: a script that calls one waits for it.
 namespace cnp::bridge

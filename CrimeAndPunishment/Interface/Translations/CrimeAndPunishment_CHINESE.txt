@@ -1,0 +1,229 @@
+$CnP_Section	罪与罚
+$CnP_InstalledPage	已安装
+$CnP_LawPage	法律
+$CnP_FilesPage	导入与导出
+$CnP_StatusPage	状态
+$CnP_DebugPage	调试
+$CnP_StoppedForSession	罪与罚在本次游戏中已停止运行。请排除原因后重新读档。
+$CnP_RestInLog	其余内容见 CrimeAndPunishment.log。
+$CnP_StoppedAtLoad	罪与罚在读档时停止运行。请排除原因后重新读档；在此之前无法更改法律。
+$CnP_Changing	正在更改法律……
+$CnP_Done	完成：{}
+$CnP_Refused	已拒绝，未作任何更改：{}
+$CnP_ChangeSet	设置 {}
+$CnP_ChangeRemove	移除 {}
+$CnP_ChangeRemoveDraft	移除草稿 {}
+$CnP_ChangeAdd	添加 {}
+$CnP_ChangeImport	导入 {}
+$CnP_ChangeMerge	合并 {}
+$CnP_ChangeExport	导出 {}
+$CnP_Crimes	罪行
+$CnP_Encounters	遭遇
+$CnP_Presenters	宣判
+$CnP_Punishments	刑罚
+$CnP_Jurisdictions	辖区
+$CnP_Modifiers	修正
+$CnP_NewJurisdiction	新建辖区
+$CnP_NewModifier	新建修正
+$CnP_CrimeParams	参数，由每次举报给出
+$CnP_EncounterParams	参数，由启动它的每条规则设定
+$CnP_PresenterParams	参数，由使用它的每个辖区设定
+$CnP_Params	参数
+$CnP_ChargedBy	由以下法条指控
+$CnP_StartedByRulesOf	由以下辖区的规则启动
+$CnP_UsedBy	由以下辖区使用
+$CnP_GivenBy	由以下条目判处
+$CnP_Labeled	{}：{}
+$CnP_Heading	{}：
+$CnP_Choose	选择……
+$CnP_Add	添加……
+$CnP_New	新建……
+$CnP_AddTo	添加到 {}
+$CnP_NotInstalled	{}（未安装）
+$CnP_AnExpression	表达式
+$CnP_RemoveIt	移除
+$CnP_TakeItOut	去掉
+$CnP_Draft	草稿，尚未写入法律
+$CnP_NameId	名称，例如 my:theft
+$CnP_Name	名称
+$CnP_Create	创建
+$CnP_Cancel	取消
+$CnP_RemoveQuestion	移除 {}？
+$CnP_RemoveNote	它和其中的所有内容都会从法律中移除。
+$CnP_Remove	移除
+$CnP_ChargedByNone	没有法条指控它
+$CnP_ChargedByCount	由 {} 指控
+$CnP_StartedByNone	没有执法规则启动它
+$CnP_StartedByCount	由 {} 的规则启动
+$CnP_UsedByNone	没有辖区使用它
+$CnP_UsedByCount	由 {} 使用
+$CnP_GivenByNone	法律中没有条目判处它
+$CnP_GivenByCount	由 {} 判处
+$CnP_And	{}、{}
+$CnP_OneJurisdiction	1 个辖区
+$CnP_ManyJurisdictions	{} 个辖区
+$CnP_OneConversion	1 项折算
+$CnP_ManyConversions	{} 项折算
+$CnP_OneModifier	1 项修正
+$CnP_ManyModifiers	{} 项修正
+$CnP_Offered	遭遇是否提供这个回应
+$CnP_Registered	已登记：接受它的举报
+$CnP_Off	已关闭：拒绝它的举报
+$CnP_Tags	标签
+$CnP_Responses	回应
+$CnP_NoResponses	它没有回应。
+$CnP_NoneInstalled	没有已安装的模组提供这类内容。
+$CnP_Import	导入
+$CnP_ChooseLawFile	选择法律文件
+$CnP_MergeIntoLaw	合并到法律中
+$CnP_Export	导出
+$CnP_ReplaceQuestion	替换 {}？
+$CnP_ReplaceNote	这个法律文件会被当前的法律覆盖。
+$CnP_Replace	替换
+$CnP_FactionsWithoutJurisdiction	没有辖区的犯罪阵营
+$CnP_FactionsDropped	向这些犯罪阵营的举报会被丢弃。
+$CnP_NewJurisdictionForIt	为它新建辖区
+$CnP_NewJurisdictionFor	为 {} 新建辖区
+$CnP_LawEmpty	法律是空的。
+$CnP_None	无
+$CnP_Running	进行中
+$CnP_Jurisdiction	辖区
+$CnP_Enforcer	执法者
+$CnP_Encounter	遭遇
+$CnP_Custody	羁押
+$CnP_NoIncidents	没有未结的案件。
+$CnP_Incident	案件
+$CnP_Crime	罪行
+$CnP_NotCharged	未受指控
+$CnP_Selected	已选中：{}
+$CnP_Run	运行
+$CnP_Crime_JailEscape	逃狱
+$CnP_Fine	罚金
+$CnP_Confiscation	没收
+$CnP_Jail	监禁
+$CnP_Command_incidents	列出某辖区已知的未结案件，或只列出其中某个罪行、标签或法条的案件
+$CnP_Command_incidents_name	罪行、标签或法条
+$CnP_Command_charges	列出某辖区指控的案件，或只列出其中某个罪行、标签或法条的案件
+$CnP_Command_charges_name	罪行、标签或法条
+$CnP_Command_report	举报一项针对所选 NPC 或物体的罪行
+$CnP_Command_report_jurisdiction	不填时为受害者的犯罪阵营
+$CnP_Command_pardon	赦免某辖区中某个罪行、标签或法条的案件，或它已知的全部案件
+$CnP_Command_pardon_name	罪行、标签或法条
+$CnP_Command_pardonincident	赦免一个案件
+$CnP_Command_clearpunishments	清除某辖区待执行的某种刑罚，或全部待执行的刑罚
+$CnP_Command_clearpunishments_punishment	刑罚
+$CnP_Command_submit	玩家向所选 NPC 投降
+$CnP_law#	玩家的法律，或一个法律文件
+$CnP_law#/properties/crimes	每个已安装的罪行是否登记；只有登记的罪行才接受举报
+$CnP_law#/properties/jurisdictions	每个犯罪阵营的法条、执法规则、宣判、遗忘与共享的内容，以及辖地
+$CnP_law#/properties/encounters	每种遭遇有哪些回应可以使用，以及何时可用
+$CnP_law#/properties/modifiers	可以改变判决的修正，以及它们何时可用
+$CnP_law#/properties/punishments	每种刑罚：顺序、合并、折算
+$CnP_law#/definitions/id	前缀加名称，例如 my:theft；不区分大小写
+$CnP_law#/definitions/name	普通名称：标签、字段或参数
+$CnP_law#/definitions/key	普通名称或 ID
+$CnP_law#/definitions/text	玩家看到的文本
+$CnP_law#/definitions/form	一个 Form：0x123~Plugin.esp（插件内的 FormID），或其 EditorID
+$CnP_law#/definitions/expression	表达式：以 = 开头的文本
+$CnP_law#/definitions/conditions	Creation Kit 条件，须全部成立：每条写作 Subject Function Param [Param] Op Value [AND|OR]，函数不接受的参数写 NONE。检查时以玩家为主体；有执法者时，以执法者为目标
+$CnP_law#/definitions/days	游戏天数
+$CnP_law#/definitions/order	数值小的在前
+$CnP_law#/definitions/term	字面值，或表达式
+$CnP_law#/definitions/params	它的各个参数的值
+$CnP_law#/definitions/incidentMatch	它针对的案件。不填时为所有案件
+$CnP_law#/definitions/chargeMatch	它改变的指控。不填时为全部指控
+$CnP_law#/definitions/ruleMatch	它针对的指控和待执行的刑罚。不填时为所有指控和待执行的刑罚
+$CnP_law#/definitions/jurisdiction/properties/faction	它的犯罪阵营，不能与其他辖区相同。没有辖区的犯罪阵营不保存任何罪行
+$CnP_law#/definitions/jurisdiction/properties/enforcement	它的执法规则：在什么情况下，由哪些 NPC 发起哪种遭遇。不填时，没有 NPC 会为它的指控而来
+$CnP_law#/definitions/jurisdiction/properties/presenterParams	它的宣判所用的参数值
+$CnP_law#/definitions/jurisdiction/properties/forget	它会遗忘哪些案件：不与任何条目匹配的案件永远不会被遗忘
+$CnP_law#/definitions/jurisdiction/properties/share	它把哪些内容共享给哪些辖区
+$CnP_law#/definitions/jurisdiction/properties/territory	它的地点，以及这些地点之内的地点。不填时为指定了它的犯罪阵营的地点
+$CnP_law#/definitions/forget/properties/while	何时计算天数
+$CnP_law#/definitions/share/properties/afterDays	不填时立即共享
+$CnP_law#/definitions/rule/properties/params	它所启动的遭遇的参数值
+$CnP_law#/definitions/who	哪些 NPC：NPC 须符合给出的所有项。检查条件时以该 NPC 为主体、玩家为目标
+$CnP_law#/definitions/crime/properties/off	该罪行不登记，它的举报会被拒绝，例如另一个模组的罪行取代了它时
+$CnP_law#/definitions/encounter/properties/responses	可以使用的回应：{} 表示始终可用。未列出的回应不能使用
+$CnP_law#/definitions/effect	scale、add、remove 三者恰好取其一
+$CnP_law#/definitions/punishment/properties/merge	每个参数如何合并。没有设置 merge 的参数：数字取最大值，布尔值有一个为 true 即为 true，文本或 Form 取第一个
+$CnP_law#/definitions/conversion/properties/partial	可以部分折算的参数。不填时只能全部折算或不折算
+$CnP_law#/definitions/conversion/properties/params	折算成的刑罚的参数值
+$CnP_Error_CantCall	菜单无法调用 {}
+$CnP_Error_CantRead	无法读取 {}
+$CnP_Error_CantReadHere	此处不能读取“{}”
+$CnP_Error_CantWrite	无法写入 {}
+$CnP_Error_ConditionDoesntParse	第 {} 条条件“{}”无法解析：每条写作 Subject Function Param [Param] Op Value [AND|OR]，函数不接受的参数写 NONE
+$CnP_Error_ConditionParamNotFound	第 {} 条条件“{}”：找不到它的 {}
+$CnP_Error_ConditionsDontParse	条件无法解析
+$CnP_Error_ConditionSubjectNotFound	第 {} 条条件“{}”：找不到 {}
+$CnP_Error_CountedFrom	record 只能从 sentence 或 report 起算，不能从“{}”起算
+$CnP_Error_CrimeNotInstalled	罪行“{}”未安装
+$CnP_Error_CrimeNotRegistered	0：该罪行未登记
+$CnP_Error_DefinedAsCrime	已由 {} 定义为罪行
+$CnP_Error_DefinedAsEncounter	已由 {} 定义为遭遇
+$CnP_Error_DefinedAsPresenter	已由 {} 定义为宣判
+$CnP_Error_DefinedAsPunishment	已由 {} 定义为刑罚
+$CnP_Error_DefinedAsResponse	已由 {} 定义为 {} 的回应
+$CnP_Error_EffectKind	效果须为 scale、add 或 remove 之一
+$CnP_Error_EncounterHandlerQuest	遭遇的处理者须为任务
+$CnP_Error_EncounterNoParam	遭遇“{}”没有参数“{}”
+$CnP_Error_EncounterNotInstalled	遭遇“{}”未安装
+$CnP_Error_Expression	表达式无法解析
+$CnP_Error_ExpressionAt	表达式在“{}”处无法解析
+$CnP_Error_FactionTwice	辖区“{}”的犯罪阵营与它相同
+$CnP_Error_FormCreatedInPlay	Form“{}”是在游戏过程中创建的
+$CnP_Error_FormNotLoaded	Form“{}”未加载
+$CnP_Error_FunctionNotRegistered	函数“{}”未注册
+$CnP_Error_HandlerAliasMissing	找不到处理者“{}”及其别名“{}”
+$CnP_Error_HandlerMissing	找不到处理者“{}”
+$CnP_Error_KeyTwice	“{}”出现了两次，仅大小写不同
+$CnP_Error_LawFileName	法律文件名不带文件夹和扩展名，例如 MyLaw
+$CnP_Error_LawFileNotObject	法律文件须为一个 JSON 对象
+$CnP_Error_LawNotObject	法律须为一个 JSON 对象
+$CnP_Error_NameId	这里的名称须为“命名空间:名称”，例如 {}
+$CnP_Error_NamePlain	这里的名称由字母、数字和 _ 组成，并以字母开头
+$CnP_Error_NamesNobody	没有指定任何 NPC：请给出阵营、关键字或条件
+$CnP_Error_NameTaken	{} 已被使用
+$CnP_Error_NeedsAlias	需要执法者别名
+$CnP_Error_NeedsHandler	需要处理者
+$CnP_Error_NeedsName	需要名称
+$CnP_Error_NeedsNameAfterDot	“{}”的点号后需要名称
+$CnP_Error_NeedsTimeout	需要 timeoutHours
+$CnP_Error_NoJurisdiction	法律中没有辖区“{}”
+$CnP_Error_NoStatute	没有辖区设有法条“{}”
+$CnP_Error_NotAnObject	“{}”不是 JSON 对象
+$CnP_Error_NotANumber	“{}”不是数字
+$CnP_Error_NotAPointer	“{}”不是 JSON Pointer
+$CnP_Error_NotCrimeOrStatute	“{}”既不是已安装的罪行，也不是法律中的法条
+$CnP_Error_NotEncounterOrResponse	“{}”既不是已安装的遭遇，也不是遭遇的回应
+$CnP_Error_NotJson	文本不是有效的 JSON：第 {} 行第 {} 列有误
+$CnP_Error_OpenFrom	incidents 只能从 report 或 known 起算，不能从“{}”起算
+$CnP_Error_ParentNotAnObject	包含“{}”的不是 JSON 对象
+$CnP_Error_PresenterHandlerQuest	宣判的处理者须为任务
+$CnP_Error_PresenterNoParam	宣判“{}”没有参数“{}”
+$CnP_Error_PresenterNotInstalled	宣判“{}”未安装
+$CnP_Error_PunishmentNoParam	刑罚“{}”没有参数“{}”
+$CnP_Error_PunishmentNotInstalled	刑罚“{}”未安装
+$CnP_Error_ReadActorValue	未知的“{}”：读取 Actor Value 请用 {}.av(名称)
+$CnP_Error_Required	必须填写 {}
+$CnP_Error_ResponseNoParam	回应“{}”没有参数“{}”
+$CnP_Error_ResponseNotInstalled	这种遭遇没有已安装的回应“{}”
+$CnP_Error_RollOnlyIn	roll 只能用于法条、遗忘与共享
+$CnP_Error_SavedCrimeNotInstalled	一个未结案件的罪行“{}”未安装
+$CnP_Error_SavedCustodyFaction	羁押所属辖区的犯罪阵营未加载
+$CnP_Error_SavedDueNotInstalled	待执行的刑罚“{}”未安装
+$CnP_Error_SavedEncounterFaction	进行中的遭遇所属辖区的犯罪阵营未加载
+$CnP_Error_SavedEncounterNotInstalled	进行中的遭遇“{}”未安装
+$CnP_Error_SavedPresenterNotInstalled	羁押所用的宣判“{}”未安装
+$CnP_Error_SavedPunishmentsFaction	正在执行的刑罚所属辖区的犯罪阵营未加载
+$CnP_Error_SavedVersion	该记录的版本为 {}，这个版本的罪与罚无法读取
+$CnP_Error_StatuteIsCrime	法条不能使用已安装罪行“{}”的 ID
+$CnP_Error_Stopped	罪与罚已停止运行：{}
+$CnP_Error_TakesNumber	须为数字或表达式
+$CnP_Error_TakesText	须为文本或表达式
+$CnP_Error_TextNotJson	这不是有效的 JSON
+$CnP_Error_UnknownName	未知的名称“{}”
+$CnP_law#/definitions/jurisdiction/properties/statutes	它指控哪些案件，以及判处哪些刑罚
+$CnP_ConvertedBy	{}，经 {} 折算
+$CnP_AddedBy	{}，由 {} 添加

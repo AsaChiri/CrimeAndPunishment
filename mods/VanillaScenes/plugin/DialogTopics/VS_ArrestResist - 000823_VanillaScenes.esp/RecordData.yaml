@@ -2,7 +2,11 @@ FormKey: 000823:VanillaScenes.esp
 EditorID: VS_ArrestResist
 Name:
   TargetLanguage: English
-  Value: I'd rather die than go to prison!
+  Values:
+  - Language: Chinese
+    String: "要我进监狱我宁愿死！"
+  - Language: English
+    String: I'd rather die than go to prison!
 Branch: 000820:VanillaScenes.esp
 Quest: 000800:VanillaScenes.esp
 SubtypeName: CUST

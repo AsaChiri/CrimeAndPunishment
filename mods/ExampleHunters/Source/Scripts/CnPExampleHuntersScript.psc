@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: MIT
-; CnP Example - Hunters (docs/design/05 §6): bounty hunters of this mod, which the player's law can send. An enforcement rule whose who names
+; CnP Example - Hunters: bounty hunters of this mod, which the player's law can send. An enforcement rule whose who names
 ; their faction (CnPExampleHuntersFaction) asks for them; the encounter is the rule's, such as the guards' arrest. The quest keeps three hunters,
 ; disabled. While a rule asks for them (IsEnforcerWanted) and the player is in the wilderness, it brings them to the nearest
 ; wilderness-encounter center in the loaded area, and CnP begins the rule's encounter with the nearest. Once they aren't wanted, none is the

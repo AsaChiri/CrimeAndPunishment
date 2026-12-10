@@ -2,7 +2,11 @@ FormKey: 000869:VanillaScenes.esp
 EditorID: VS_CompanionsSubmit
 Name:
   TargetLanguage: English
-  Value: I'm sorry.
+  Values:
+  - Language: Chinese
+    String: "抱歉。"
+  - Language: English
+    String: I'm sorry.
 Branch: 000865:VanillaScenes.esp
 Quest: 000860:VanillaScenes.esp
 SubtypeName: CUST

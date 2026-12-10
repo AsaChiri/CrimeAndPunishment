@@ -36,7 +36,7 @@ const sections = new Map(
 		]),
 );
 
-const isDoc = (file) => (file.startsWith("docs/") && file.endsWith(".md")) || file === "README.md";
+const isDoc = (file) => (file.startsWith("docs/") && file.endsWith(".md")) || /^README(\.[\w-]+)?\.md$/.test(file) || file === "CONTRIBUTING.md";
 const isSource = (file) => /\.(cpp|h|psc)$/.test(file);
 // A version of an original game's script is one of its fragment scripts, named for the form ID of the record it belongs to.
 const isVersion = (file) => /^mods\/[^/]+\/Source\/Scripts\/[^/]+_[0-9A-F]{8}\.psc$/i.test(file);
@@ -47,7 +47,7 @@ const lineRules = [
 	{
 		rule: "documents describe the current design only, without history wording",
 		applies: isDoc,
-		check: firstMatch(/\b(earlier|previously|formerly|no longer|anymore|instead of)\b/i),
+		check: firstMatch(/\b(earlier|previously|formerly|no longer|anymore|instead of)\b|不再|原先|曾经|取而代之|旧版/i),
 	},
 	{
 		rule: "public files hold no machine paths",
@@ -55,12 +55,17 @@ const lineRules = [
 		check: firstMatch(/(?<![A-Za-z0-9])[A-Z]:[\\/]\w|\/(?:mnt\/)?[a-z]\/Users\/|[\\/](?:Users|home)[\\/][^\\/\s]+[\\/]|[A]ppData|steamapp[s]/),
 	},
 	{
-		rule: "a section cited as '04 §3.3' is a section of that design document",
-		applies: () => true,
+		rule: "a section a document cites as '04 \u00a73' is a section of that design document",
+		applies: isDoc,
 		check: (line) =>
-			[...line.matchAll(/\b(0\d) §(\d+(?:\.\d+)*)/g)]
+			[...line.matchAll(/\b(0\d) \u00a7(\d+(?:\.\d+)*)/g)]
 				.filter(([, doc, section]) => !sections.get(doc)?.has(section))
 				.map(([citation]) => citation),
+	},
+	{
+		rule: "only documents point to documents: code, data and text say what they need themselves",
+		applies: (file) => !isDoc(file),
+		check: firstMatch(/\u00a7|docs\/[\w-]+\/[\w.-]+\.md/),
 	},
 ];
 

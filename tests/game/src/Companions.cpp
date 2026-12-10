@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Vanilla Scenes, the Companions (docs/design/03 §5.2): after a crime in Jorrvaskr, a member of their Circle walks up and asks the player to pay;
+// Vanilla Scenes, the Companions: after a crime in Jorrvaskr, a member of their Circle walks up and asks the player to pay;
 // apologizing submits, and the conversation goes on in custody with the fine. The player is charged with pickpocketing: a fine of 25 gold,
 // and confiscation, which takes nothing, as the Companions have no evidence chest. The member is a copy of Farkas.
 #include "CnP.h"

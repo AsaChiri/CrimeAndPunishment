@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; CnP Starter Pack - Vanilla Scenes: the bounty collector's encounter collector:demand (docs/design/03 §5.2), with the NPC an enforcement rule gives
+; CnP Starter Pack - Vanilla Scenes: the bounty collector's encounter collector:demand, with the NPC an enforcement rule gives
 ; it, such as the collector that VS_BountyCollectorWatchScript brings. Its lines say the original game's words (WEBountyCollectorQST) and read
 ; the globals below in their conditions and text; their fragments call the functions below.
 Scriptname VS_BountyCollectorScript extends Quest

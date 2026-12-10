@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; CnP Starter Pack - Vanilla Scenes: the Companions' confrontation over what the player took in Jorrvaskr (docs/design/03 §5.2). The quest handles
+; CnP Starter Pack - Vanilla Scenes: the Companions' confrontation over what the player took in Jorrvaskr. The quest handles
 ; the encounter companions:confront, in which a member of the Circle asks the player to pay their debts, and the presenter companions:payment, with
 ; which the conversation goes on once the player submits: they pay, or are sent away when they can't. Its topics share the original game's lines
 ; and read the globals below in their conditions and text; their fragments call the functions below.

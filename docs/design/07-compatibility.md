@@ -23,7 +23,7 @@ How mods that touch crime work with CnP and the CnP Starter Pack ([03 §5](03-en
 | shows which witnesses have reported | Witness Indicator (NM:177592) | works: it shows the engine's own state, and Vanilla Reports pardons what the engine withdraws |
 | holds back the engine's own report, such as until a witness reaches a guard | | Vanilla Reports reports when the engine's report runs |
 | holds a bounty or moves crime gold itself, with witnesses of its own | Living Reputation (NM:198143), Witness - For the Prosecution (NM:192599) | its crime gold changes do nothing. Patched, it reports crimes of its own through CnP, and the law turns off Vanilla Reports' ([03 §5.3](03-engine-integration.md#53-vanilla-reports)); its rules belong in the law |
-| new crime factions | Travellers of Skyrim | covered by a jurisdiction without `faction`, such as the Vanilla law's |
+| new crime factions | Travellers of Skyrim | a jurisdiction for each in the law; the menu lists the crime factions without one, and reports to them are dropped until then |
 | new guards in a crime faction | | picked by enforcement rules for that faction's guards, like the game's own |
 | a DLL that ends hostility without a bounty | Zero Bounty Hostility Fix (NM:95989) | works as in the original game, with CnP's answer as the bounty ([03 §3.3](03-engine-integration.md#33-crime-gold-is-an-answer)) |
 
@@ -43,13 +43,13 @@ in the law.
 
 ## 2. Replaced by law files
 
-For each of these mods, a law file merged into Vanilla does what the mod does, without a script or a DLL. The law files are examples, each shipped as
-a separate mod ([02 §2](02-architecture.md#2-what-ships)). The mod's own settings become values in the law, which the player sets in CnP's menu.
+For each of these mods, a law file merged into Vanilla does what the mod does, without a script or a DLL, and the mod's own settings become
+values in the law, which the player sets in CnP's menu.
 
-| Mod | What it does | In the law | Example law file | Differences |
-| --- | --- | --- | --- | --- |
-| Vinis Crime Gold (NM:2714) | edited records with higher bounties | fines in the statutes | `example-fines` | none |
-| Wergild Depreciation (NM:11452) | bounties fade per hold, only in exile, with allied holds sharing | `forget` per crime and jurisdiction, `while` away, and `share` | `example-forgetting` | an incident is forgotten whole, not reduced over time; what is forgotten stays forgotten |
+| Mod | What it does | In the law | Differences |
+| --- | --- | --- | --- |
+| Vinis Crime Gold (NM:2714) | edited records with higher bounties | fines in the statutes | none |
+| Wergild Depreciation (NM:11452) | bounties fade per hold, only in exile, with allied holds sharing | `forget` per crime and jurisdiction, `while` away, and `share` | an incident is forgotten whole, not reduced over time; what is forgotten stays forgotten |
 
 ## 3. Building on CnP
 
@@ -59,7 +59,7 @@ decides how its crimes, NPCs, encounters and punishments fit with everything els
 | A mod that… | Provides | Adds to the law | Keeps |
 | --- | --- | --- | --- |
 | notices crimes of its own (ELAF Crime Report While Lockpicking NM:112271, NPCs React To Necromancy NM:70428) | crime definitions | statutes for them, which can differ per hold | noticing them, its dialogue, and reporting them |
-| decides whether and when the engine's crimes are reported, such as witnesses who must reach a guard first | crime definitions of its own for the engine's crimes, and their reports ([04 §3.4](04-definitions-and-the-law.md#34-the-engines-definitions)) | Vanilla Reports' crimes turned off ([04 §4.1](04-definitions-and-the-law.md#41-crimes-and-statutes)), and statutes for its own | its witnesses, and what stops them |
+| decides whether and when the engine's crimes are reported, such as witnesses who must reach a guard first | crime definitions of its own for the engine's crimes, and their reports ([04 §3](04-definitions-and-the-law.md#3-definitions)) | Vanilla Reports' crimes turned off ([reference](../guide/reference.md#crimes)), and statutes for its own | its witnesses, and what stops them |
 | defeats or captures the player (Acheron NM:108159) | a call when an NPC has defeated the player: the player submits to that NPC ([01 §6.1](01-concepts.md#61-submitting-to-an-npc)) | — | the defeat, in an encounter or outside one |
 | sends bounty hunters | its hunters, as NPCs | enforcement rules that make its hunters start an encounter, the guards' arrest or another mod's | the hunters, spawned while an enforcement rule asks for them |
 | adds NPCs who arrest like guards | the NPCs | enforcement rules that make them start the guards' arrest | the NPCs |

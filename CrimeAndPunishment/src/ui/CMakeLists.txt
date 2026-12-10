@@ -1,4 +1,4 @@
-# CnP's menu without its drawing: what they show and what they send, over the public API (docs/design/02 §3). It has
+# CnP's menu without its drawing: what they show and what they send, over the public API. It has
 # no game dependency, so it can be unit tested.
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(yaml-cpp CONFIG REQUIRED)
@@ -13,5 +13,5 @@ target_compile_definitions(cnp_ui PRIVATE NOMINMAX)
 
 # The menu shows every part of the law by its schema.
 cnp_embed(cnp_ui kUiLawSchema "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/schemas/law.schema.json")
-# The Debug page offers the console command's commands, from its file (02 §10).
+# The Debug page offers the console command's commands, from its file.
 cnp_embed(cnp_ui kConsoleCommands "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/SKSE/CustomConsole/CrimeAndPunishment.yaml")

@@ -7,27 +7,60 @@
 
 namespace cnp::test
 {
+	// Six jurisdictions with the same two statutes; Whiterun and the Rift have their guards arrest.
 	inline constexpr std::string_view kSpecLaw = R"x({
 	  "jurisdictions": {
-	    "s:whiterun": { "faction": "0x267EA~Skyrim.esm", "code": "s:code", "enforcement": "s:rules", "presenter": "guards:conversation" },
-	    "s:rift":     { "faction": "0x2816B~Skyrim.esm", "code": "s:code", "enforcement": "s:rift_rules", "presenter": "guards:conversation" },
-	    "s:haafingar": { "faction": "0x29DB0~Skyrim.esm", "code": "s:code", "presenter": "guards:conversation" },
-	    "s:eastmarch": { "faction": "0x267E3~Skyrim.esm", "code": "s:code", "presenter": "guards:conversation" },
-	    "s:reach":     { "faction": "0x2816C~Skyrim.esm", "code": "s:code", "presenter": "guards:conversation" },
-	    "s:falkreath": { "faction": "0x28170~Skyrim.esm", "code": "s:code", "presenter": "guards:conversation" }
+	    "s:whiterun": { "faction": "0x267EA~Skyrim.esm", "presenter": "guards:conversation",
+	      "statutes": {
+	        "s:theft":   { "match": { "crimes": ["skyrim:theft"] },
+	                       "punishments": { "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=incident.unitValue" } },
+	                                        "goods": { "punishment": "skyrim:confiscation" } } },
+	        "s:assault": { "match": { "crimes": ["skyrim:assault"] },
+	                       "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+	                                        "jail": { "punishment": "skyrim:jail", "params": { "days": 2, "skillLoss": 10 } } } } },
+	      "enforcement": { "arrest": { "order": 10, "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } } },
+	    "s:rift": { "faction": "0x2816B~Skyrim.esm", "presenter": "guards:conversation",
+	      "statutes": {
+	        "s:theft":   { "match": { "crimes": ["skyrim:theft"] },
+	                       "punishments": { "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=incident.unitValue" } },
+	                                        "goods": { "punishment": "skyrim:confiscation" } } },
+	        "s:assault": { "match": { "crimes": ["skyrim:assault"] },
+	                       "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+	                                        "jail": { "punishment": "skyrim:jail", "params": { "days": 2, "skillLoss": 10 } } } } },
+	      "enforcement": { "arrest": { "order": 10, "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } } },
+	    "s:haafingar": { "faction": "0x29DB0~Skyrim.esm", "presenter": "guards:conversation",
+	      "statutes": {
+	        "s:theft":   { "match": { "crimes": ["skyrim:theft"] },
+	                       "punishments": { "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=incident.unitValue" } },
+	                                        "goods": { "punishment": "skyrim:confiscation" } } },
+	        "s:assault": { "match": { "crimes": ["skyrim:assault"] },
+	                       "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+	                                        "jail": { "punishment": "skyrim:jail", "params": { "days": 2, "skillLoss": 10 } } } } } },
+	    "s:eastmarch": { "faction": "0x267E3~Skyrim.esm", "presenter": "guards:conversation",
+	      "statutes": {
+	        "s:theft":   { "match": { "crimes": ["skyrim:theft"] },
+	                       "punishments": { "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=incident.unitValue" } },
+	                                        "goods": { "punishment": "skyrim:confiscation" } } },
+	        "s:assault": { "match": { "crimes": ["skyrim:assault"] },
+	                       "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+	                                        "jail": { "punishment": "skyrim:jail", "params": { "days": 2, "skillLoss": 10 } } } } } },
+	    "s:reach": { "faction": "0x2816C~Skyrim.esm", "presenter": "guards:conversation",
+	      "statutes": {
+	        "s:theft":   { "match": { "crimes": ["skyrim:theft"] },
+	                       "punishments": { "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=incident.unitValue" } },
+	                                        "goods": { "punishment": "skyrim:confiscation" } } },
+	        "s:assault": { "match": { "crimes": ["skyrim:assault"] },
+	                       "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+	                                        "jail": { "punishment": "skyrim:jail", "params": { "days": 2, "skillLoss": 10 } } } } } },
+	    "s:falkreath": { "faction": "0x28170~Skyrim.esm", "presenter": "guards:conversation",
+	      "statutes": {
+	        "s:theft":   { "match": { "crimes": ["skyrim:theft"] },
+	                       "punishments": { "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=incident.unitValue" } },
+	                                        "goods": { "punishment": "skyrim:confiscation" } } },
+	        "s:assault": { "match": { "crimes": ["skyrim:assault"] },
+	                       "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+	                                        "jail": { "punishment": "skyrim:jail", "params": { "days": 2, "skillLoss": 10 } } } } } }
 	  },
-	  "codes": { "s:code": { "statutes": { "s:theft": {}, "s:assault": {} } } },
-	  "statutes": {
-	    "s:theft": { "match": { "crimes": ["skyrim:theft"] },
-	                 "punishments": { "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=incident.unitValue" } },
-	                                  "goods": { "punishment": "skyrim:confiscation" } } },
-	    "s:assault": { "match": { "crimes": ["skyrim:assault"] },
-	                   "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
-	                                    "jail": { "punishment": "skyrim:jail", "params": { "days": 2, "skillLoss": 10 } } } }
-	  },
-	  "enforcement": {
-    "s:rules":      { "arrest": { "order": 10, "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } },
-    "s:rift_rules": { "arrest": { "order": 10, "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } } },
 	  "encounters": { "guards:arrest": { "responses": { "guards:resist": {}, "guards:bribe": {} } } },
 	  "punishments": {
 	    "skyrim:confiscation": { "order": 10 },
@@ -38,6 +71,19 @@ namespace cnp::test
 	      "conversions": { "buy_off": { "label": "$BuyOff", "to": "skyrim:fine", "partial": "days", "params": { "gold": "=from.days * 200" } } } }
 	  }
 	})x";
+
+	// The IDs of its jurisdictions, for a change to all of them.
+	inline constexpr std::array<std::string_view, 6> kSpecJurisdictions{ "s:whiterun", "s:rift", "s:haafingar", "s:eastmarch", "s:reach", "s:falkreath" };
+
+	// a_statutes, a JSON object of statutes, added to every jurisdiction of the spec law.
+	inline std::string InEveryJurisdiction(std::string_view a_statutes)
+	{
+		std::string jurisdictions;
+		for (const auto id : kSpecJurisdictions) {
+			jurisdictions += std::format(R"({}"{}": {{ "statutes": {} }})", jurisdictions.empty() ? "" : ", ", id, a_statutes);
+		}
+		return std::format(R"({{ "jurisdictions": {{ {} }} }})", jurisdictions);
+	}
 
 	struct SpecWorld : World
 	{
@@ -52,10 +98,10 @@ namespace cnp::test
 
 		std::string Try(std::string_view a_patch)
 		{
-			std::string error;
+			Message error;
 			const auto patch = json::Parse(a_patch, error);
 			if (!patch) {
-				return "not JSON: " + error;
+				return "not JSON: " + error.detail;
 			}
 			return core.ImportLaw(*patch, true);
 		}
@@ -97,10 +143,9 @@ namespace cnp::test
 
 	inline std::string MixedStatute(std::string_view a_expression)
 	{
-		return std::format(R"x({{ "statutes": {{ "s:mixed": {{ "match": {{ "crimes": ["test:vandalism"] }},
-		                       "punishments": {{ "m": {{ "punishment": "test:mixed", "params": {{ "x": "{}" }} }} }} }} }},
-		                       "codes": {{ "s:code": {{ "statutes": {{ "s:mixed": {{}} }} }} }} }})x",
-			a_expression);
+		return InEveryJurisdiction(std::format(R"x({{ "s:mixed": {{ "match": {{ "crimes": ["test:vandalism"] }},
+		                       "punishments": {{ "m": {{ "punishment": "test:mixed", "params": {{ "x": "{}" }} }} }} }} }})x",
+			a_expression));
 	}
 
 	inline double Mixed(const World& a_world, FormID a_jurisdiction)
@@ -149,9 +194,9 @@ namespace cnp::test
 
 	inline Json Parsed(std::string_view a_text)
 	{
-		std::string error;
+		Message error;
 		const auto value = json::Parse(a_text, error);
-		INFO(error);
+		INFO(error.detail);
 		REQUIRE(value);
 		return *value;
 	}

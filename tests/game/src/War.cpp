@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// example-war (docs/design/05 §6): martial law in Whiterun while the original game's siege of the city runs. No siege runs in the tests: they
+// example-war: martial law in Whiterun while the original game's siege of the city runs. No siege runs in the tests: they
 // call the mod's SiegeBegins and SiegeEnds, which its Watch calls when the siege begins and ends, and its Watch while no siege runs.
 #include "CnP.h"
 #include "CrimeHelpers.h"
@@ -11,8 +11,8 @@ using namespace cnp_game_tests;
 
 namespace
 {
-	constexpr auto kCode = "/jurisdictions/skyrim:whiterun/code";
-	constexpr auto kMartial = "/codes/war:martial";
+	constexpr auto kTheft = "/jurisdictions/skyrim:whiterun/statutes/vanilla:theft";
+	constexpr auto kMartialTheft = "/jurisdictions/skyrim:whiterun/statutes/war:theft";
 
 	void Call(const char* a_function)
 	{
@@ -20,38 +20,42 @@ namespace
 	}
 }
 
-TEST_CASE("example-war: when the siege of Whiterun begins, Whiterun gets a code of its own, a copy of its code with theft's fine tripled; when it "
-		  "ends, Whiterun's code is put back and the copy removed",
+TEST_CASE("example-war: when the siege of Whiterun begins, war:theft, Whiterun's theft with its fine tripled, takes theft's place among "
+		  "Whiterun's statutes; when it ends, theft is put back and war:theft removed",
 	"[examples]")
 {
 	WithTheVanillaLaw();
+	const auto theft = GetLaw(kTheft);
+	REQUIRE_FALSE(theft.empty());
 	Call("SiegeBegins");
-	CHECK(GetLaw(kCode) == R"("war:martial")");
-	CHECK(GetLaw("/codes/war:martial/statutes/vanilla:theft/punishments/fine/params/gold") ==
-		  R"x("=max(1, floor(incident.count * incident.unitValue * 1.5))")x");
-	CHECK(GetLaw("/codes/war:martial/statutes/vanilla:murder") == "{}");
-	CHECK(GetLaw("/jurisdictions/skyrim:rift/code") == R"("vanilla:hold")");
+	CHECK(GetLaw((std::string(kMartialTheft) + "/punishments/fine/params/gold").c_str()) == R"x("=max(1, floor(incident.count * incident.unitValue * 1.5))")x");
+	CHECK(GetLaw((std::string(kMartialTheft) + "/title").c_str()) == R"("$Vanilla_Theft")");
+	CHECK(GetLaw(kTheft).empty());
+	CHECK_FALSE(GetLaw("/jurisdictions/skyrim:whiterun/statutes/vanilla:murder").empty());
+	CHECK(GetLaw("/jurisdictions/skyrim:rift/statutes/vanilla:theft") == theft);
+	CHECK(GetLaw("/jurisdictions/skyrim:rift/statutes/war:theft").empty());
 	Call("SiegeEnds");
-	CHECK(GetLaw(kCode) == R"("vanilla:hold")");
-	CHECK(GetLaw(kMartial).empty());
+	CHECK(GetLaw(kTheft) == theft);
+	CHECK(GetLaw(kMartialTheft).empty());
 }
 
-TEST_CASE("example-war: when the siege ends, a code the player has given Whiterun since stays", "[examples]")
+TEST_CASE("example-war: when the siege ends, the statutes the player has given Whiterun since stay", "[examples]")
 {
 	WithTheVanillaLaw();
 	Call("SiegeBegins");
-	SetLaw(kCode, R"("vanilla:reach")");
+	SetLaw(kMartialTheft, "null");
 	Call("SiegeEnds");
-	CHECK(GetLaw(kCode) == R"("vanilla:reach")");
-	CHECK(GetLaw(kMartial).empty());
+	CHECK(GetLaw(kTheft).empty());
+	CHECK(GetLaw(kMartialTheft).empty());
 }
 
 TEST_CASE("example-war: while no siege runs, the mod ends the martial law it had begun when it next looks, as after a location change", "[examples]")
 {
 	WithTheVanillaLaw();
+	const auto theft = GetLaw(kTheft);
 	Call("SiegeBegins");
-	REQUIRE(GetLaw(kCode) == R"("war:martial")");
+	REQUIRE(GetLaw(kTheft).empty());
 	Call("Watch");
-	CHECK(GetLaw(kCode) == R"("vanilla:hold")");
-	CHECK(GetLaw(kMartial).empty());
+	CHECK(GetLaw(kTheft) == theft);
+	CHECK(GetLaw(kMartialTheft).empty());
 }

@@ -21,7 +21,11 @@ Responses:
   Unknown3: 0x000000
   Text:
     TargetLanguage: English
-    Value: I will make sure this gets back to the Jarl. Minus my cut, of course. Consider your name cleared, for now.
+    Values:
+    - Language: Chinese
+      String: "我会保证把这笔钱交回给领主的。当然我会抽一部分酬劳。你的名声暂时清白了。"
+    - Language: English
+      String: I will make sure this gets back to the Jarl. Minus my cut, of course. Consider your name cleared, for now.
   ScriptNotes: ''
   Edits: ''
 Conditions:

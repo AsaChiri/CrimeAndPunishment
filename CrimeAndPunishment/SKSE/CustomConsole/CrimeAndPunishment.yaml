@@ -1,4 +1,4 @@
-# The console command cnp (docs/design/02 §11). ConsoleUtil Extended reads this file, calls the functions of CnP's Papyrus API that it
+# The console command cnp. ConsoleUtil Extended reads this file, calls the functions of CnP's Papyrus API that it
 # names, and prints what they return; CnP's menu reads it for its Debug page, which calls the same functions in C++. A jurisdiction
 # is its crime faction, as a form ID such as 0x267ea, or 0x267ea|skyrim.esm.
 name: CrimeAndPunishment
@@ -30,7 +30,7 @@ subs:
 
   - name: report
     func: Report
-    help: reports a crime against the selected reference; prints the incident, or 0 if the crime isn't registered
+    help: reports a crime against the selected NPC or object
     args:
       - name: crime
         type: String
@@ -76,7 +76,7 @@ subs:
 
   - name: submit
     func: SubmitTo
-    help: the player submits to the selected NPC; prints false if nothing happens, as CnP.SubmitTo says
+    help: the player submits to the selected NPC
     args:
       - name: npc
         type: Actor

@@ -43,7 +43,7 @@ namespace cnp_game_tests
 	std::vector<HoldNpcs> FindNpcs();
 	std::uint32_t Gold(RE::FormID a_crimeFaction);
 	std::string RecordOf(CrimeType a_type);
-	// The engine's record of a crime the player committed (docs/research/vanilla-crime-system.md §1).
+	// The engine's record of a crime the player committed.
 	struct EngineRecord
 	{
 		std::uint32_t number = 0;  // its running number

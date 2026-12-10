@@ -64,14 +64,14 @@ namespace
 
 	void AddWhiterunRules(World& a_world, std::string_view a_rules)
 	{
-		a_world.Law(std::format(R"({{ "enforcement": {{ "realism:whiterun": {{ {} }} }} }})", a_rules), true);
+		a_world.Law(std::format(R"({{ "jurisdictions": {{ "skyrim:whiterun": {{ "enforcement": {{ {} }} }} }} }})", a_rules), true);
 	}
 }
 
-TEST_CASE("a jurisdiction uses the rule set its enforcement names; one without enforcement charges, and no rule applies to it", "[enforcement]")
+TEST_CASE("a jurisdiction uses its own enforcement rules; one without enforcement charges, and no rule applies to it", "[enforcement]")
 {
 	World world(LawFile::kRealism);
-	SECTION("Whiterun, with realism:whiterun, uses kill, resisted, hunt, arrest and vigilants")
+	SECTION("Whiterun uses its rules kill, resisted, hunt, arrest and vigilants")
 	{
 		world.ReportCrime("skyrim:murder", kWhiterun);
 		world.ReportCrime("talos:worship", kWhiterun);
@@ -137,8 +137,8 @@ TEST_CASE("a rule's match selects charges by crimes, statutes and the punishment
 	}
 	SECTION("statutes: charges from those statutes")
 	{
-		SpecWorld world(R"({ "enforcement": { "s:rules": { "by_statute": { "order": 20, "match": { "statutes": ["s:assault"] },
-		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })");
+		SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "by_statute": { "order": 20, "match": { "statutes": ["s:assault"] },
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } } })");
 		world.Steal(kWhiterun, 10);
 		CHECK_FALSE(world.Applies("by_statute"));
 		world.ReportCrime("skyrim:assault", kWhiterun);
@@ -146,8 +146,8 @@ TEST_CASE("a rule's match selects charges by crimes, statutes and the punishment
 	}
 	SECTION("punishments: charges that impose those punishments")
 	{
-		SpecWorld world(R"({ "enforcement": { "s:rules": { "by_punishment": { "order": 20, "match": { "punishments": ["skyrim:jail"] },
-		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })");
+		SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "by_punishment": { "order": 20, "match": { "punishments": ["skyrim:jail"] },
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } } })");
 		world.Steal(kWhiterun, 10);
 		CHECK_FALSE(world.Applies("by_punishment"));
 		world.ReportCrime("skyrim:assault", kWhiterun);
@@ -193,8 +193,8 @@ TEST_CASE("a rule's when is tested for each charge; for a punishment due, charge
 {
 	SECTION("the rule applies if one of the charges it matches passes")
 	{
-		SpecWorld world(R"x({ "enforcement": { "s:rules": { "dear": { "order": 20, "match": { "crimes": ["skyrim:theft"] }, "when": "=charge.unitValue > 100",
-		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })x");
+		SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "dear": { "order": 20, "match": { "crimes": ["skyrim:theft"] }, "when": "=charge.unitValue > 100",
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } } })x");
 		world.Steal(kWhiterun, 50);
 		CHECK_FALSE(world.Applies("dear"));
 		world.Steal(kWhiterun, 150);
@@ -202,8 +202,8 @@ TEST_CASE("a rule's when is tested for each charge; for a punishment due, charge
 	}
 	SECTION("for a punishment due, charge.days counts from when it became due")
 	{
-		SpecWorld world(R"x({ "enforcement": { "s:rules": { "late": { "order": 20, "match": { "due": ["skyrim:fine"] }, "when": "=charge.days >= 1",
-		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })x");
+		SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "late": { "order": 20, "match": { "due": ["skyrim:fine"] }, "when": "=charge.days >= 1",
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } } })x");
 		world.Steal(kWhiterun, 30);
 		world.Advance(2);
 		FailWhiterunFine(world);
@@ -213,9 +213,9 @@ TEST_CASE("a rule's when is tested for each charge; for a punishment due, charge
 	}
 	SECTION("for a punishment due, the rest of charge reads 0")
 	{
-		SpecWorld world(R"x({ "enforcement": { "s:rules": { "zero": { "order": 20, "match": { "due": ["skyrim:fine"] },
+		SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "zero": { "order": 20, "match": { "due": ["skyrim:fine"] },
 		    "when": "=charge.count == 0 and charge.unitValue == 0",
-		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } })x");
+		    "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" } } } } })x");
 		world.Steal(kWhiterun, 30);
 		FailWhiterunFine(world);
 		CHECK(world.Applies("zero"));

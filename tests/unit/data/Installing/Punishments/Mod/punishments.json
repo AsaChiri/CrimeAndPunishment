@@ -1,4 +1,4 @@
-// Punishments for the punishment tests: an execution, as in the table of docs/design/01 §6; one that requires as much gold as the sentence's
+// Punishments for the punishment tests: an execution; one that requires as much gold as the sentence's
 // fine; and two that differ only by ID, for the order of punishments with equal orders.
 {
   "punishments": {

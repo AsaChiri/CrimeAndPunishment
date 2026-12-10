@@ -10,9 +10,9 @@ namespace
 {
 	std::string MergeError(World& a_world, std::string_view a_patch)
 	{
-		std::string error;
+		Message error;
 		const auto patch = json::Parse(a_patch, error);
-		return patch ? a_world.core.ImportLaw(*patch, true) : "not JSON: " + error;
+		return patch ? a_world.core.ImportLaw(*patch, true) : "not JSON: " + error.detail;
 	}
 }
 
@@ -28,9 +28,9 @@ TEST_CASE("the law sets params of responses, of enforcement rules for their enco
 	}
 	SECTION("an enforcement rule's params, for its encounter")
 	{
-		CHECK(MergeError(w, R"({ "enforcement": { "realism:whiterun": { "hunt": { "params": { "gang": 3 } } } } })").empty());
-		CHECK_FALSE(MergeError(w, R"({ "enforcement": { "realism:whiterun": { "hunt": { "params": { "size": 3 } } } } })").empty());
-		CHECK_FALSE(MergeError(w, R"({ "enforcement": { "realism:whiterun": { "hunt": { "params": { "gang": "two" } } } } })").empty());
+		CHECK(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "enforcement": { "hunt": { "params": { "gang": 3 } } } } } })").empty());
+		CHECK_FALSE(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "enforcement": { "hunt": { "params": { "size": 3 } } } } } })").empty());
+		CHECK_FALSE(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "enforcement": { "hunt": { "params": { "gang": "two" } } } } } })").empty());
 	}
 	SECTION("a jurisdiction's presenterParams")
 	{
@@ -76,7 +76,7 @@ TEST_CASE("GetParamFloat of an encounter's param gives the value the rule that b
 	}
 	CHECK(w.core.GetParamFloat("ambush:roadside", "gang") == 5);
 
-	w.Law(R"({ "enforcement": { "realism:whiterun": { "hunt": null } } })", true);
+	w.Law(R"({ "jurisdictions": { "skyrim:whiterun": { "enforcement": { "hunt": null } } } })", true);
 	CHECK(w.core.GetParamFloat("ambush:roadside", "gang") == 0);
 }
 
@@ -127,7 +127,7 @@ TEST_CASE("responses' when and the params of encounters, responses and presenter
 		return std::vector<std::string>{
 			MergeError(w, std::format(R"({{ "encounters": {{ "guards:arrest": {{ "responses": {{ "guards:bribe": {{ "when": "{}" }} }} }} }} }})", a_expression)),
 			MergeError(w, std::format(R"({{ "encounters": {{ "guards:arrest": {{ "responses": {{ "guards:bribe": {{ "params": {{ "price": "{}" }} }} }} }} }} }})", a_expression)),
-			MergeError(w, std::format(R"({{ "enforcement": {{ "realism:whiterun": {{ "hunt": {{ "params": {{ "gang": "{}" }} }} }} }} }})", a_expression)),
+			MergeError(w, std::format(R"({{ "jurisdictions": {{ "skyrim:whiterun": {{ "enforcement": {{ "hunt": {{ "params": {{ "gang": "{}" }} }} }} }} }} }})", a_expression)),
 			MergeError(w, std::format(R"({{ "jurisdictions": {{ "skyrim:whiterun": {{ "presenterParams": {{ "courtroom": "{}" }} }} }} }})", a_expression))
 		};
 	};

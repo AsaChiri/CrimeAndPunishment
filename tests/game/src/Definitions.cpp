@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Whether a handler's quest has the alias a definition names, as the bridge answers the core from the game (docs/design/04 §3).
+// Whether a handler's quest has the alias a definition names, as the bridge answers the core from the game.
 #include "CnP.h"
 
 #include "bridge/Game.h"

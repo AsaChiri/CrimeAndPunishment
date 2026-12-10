@@ -71,15 +71,6 @@ TEST_CASE("Pardon(j, name) closes only the incidents of that crime, tag or statu
 		world.core.Pardon(kWhiterun, "realism:theft");
 		CHECK(OpenIncidents(world, kWhiterun) == std::vector<std::uint32_t>{ assault });
 	}
-	SECTION("a statute, as j's code changes it")
-	{
-		World world(LawFile::kRealism);
-		world.Law(R"({ "codes": { "realism:whiterun": { "statutes": { "realism:theft": { "match": { "crimes": ["skyrim:pickpocket"] } } } } } })", true);
-		const auto theft = world.Necklace();
-		world.ReportCrime("skyrim:pickpocket", kWhiterun);
-		world.core.Pardon(kWhiterun, "realism:theft");
-		CHECK(OpenIncidents(world, kWhiterun) == std::vector<std::uint32_t>{ theft });
-	}
 }
 
 TEST_CASE("a pardon by the jurisdiction an incident was reported to closes it everywhere; one it was shared with, only there", "[pardons]")

@@ -113,8 +113,8 @@ TEST_CASE("forgetting is per jurisdiction", "[forgetting]")
 
 TEST_CASE("an incident that no jurisdiction knows of any more is dropped", "[forgetting]")
 {
-	SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "forget": { "f": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 1 } } } },
-	                      "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": "=incident.unitValue + incidents('skyrim:assault') * 1000" } } } } } })x");
+	SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "forget": { "f": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 1 } },
+	                      "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": "=incident.unitValue + incidents('skyrim:assault') * 1000" } } } } } } } })x");
 	const auto assault = world.ReportCrime("skyrim:assault", kWhiterun);
 	world.Advance(1);
 	CHECK(world.core.FindIncident(assault) == nullptr);

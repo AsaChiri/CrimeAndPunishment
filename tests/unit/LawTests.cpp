@@ -4,25 +4,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
-#include <utility>
 #include <vector>
 
 using namespace cnp;
 using namespace cnp::test;
-
-namespace
-{
-	std::vector<Id> Imposed(const World& a_world, FormID a_jurisdiction)
-	{
-		std::vector<Id> punishments;
-		for (const auto& charge : a_world.core.Charges(a_jurisdiction)) {
-			for (const auto& item : charge.items) {
-				punishments.push_back(item.punishment);
-			}
-		}
-		return Sorted(std::move(punishments));
-	}
-}
 
 TEST_CASE("a new save's law is empty and takes no report; once a law is imported or set up, its jurisdictions take them", "[law]")
 {
@@ -48,7 +33,7 @@ TEST_CASE("GetLaw(path) returns that part as JSON, or \"\" if nothing is there",
 	World w(LawFile::kRealism);
 	SECTION("a part")
 	{
-		CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("/statutes/realism:murder")),
+		CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:murder")),
 			Parsed(R"({ "match": { "crimes": ["skyrim:murder"] }, "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } } })")));
 	}
 	SECTION("/jurisdictions/talos:thalmor before the Talos import")
@@ -115,7 +100,7 @@ TEST_CASE("ListLaw(path) returns the names in that part", "[law]")
 	{
 		World w(LawFile::kRealism);
 		CHECK(Sorted(w.core.ListLaw("")) ==
-			  std::vector<std::string>{ "codes", "encounters", "enforcement", "jurisdictions", "modifiers", "punishments", "statutes" });
+			  std::vector<std::string>{ "encounters", "jurisdictions", "modifiers", "punishments" });
 	}
 	SECTION("a missing path gives an empty list")
 	{
@@ -129,8 +114,9 @@ TEST_CASE("SetLaw(path, json) replaces that part and returns \"\"; the empty pat
 	World w(LawFile::kRealism);
 	SECTION("a part is replaced")
 	{
-		CHECK(w.core.SetLaw("/statutes/realism:assault/punishments", R"({ "cell": { "punishment": "skyrim:jail", "params": { "days": 1 } } })").empty());
-		CHECK(w.core.ListLaw("/statutes/realism:assault/punishments") == std::vector<std::string>{ "cell" });
+		CHECK(w.core.SetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:assault/punishments", R"({ "cell": { "punishment": "skyrim:jail", "params": { "days": 1 } } })")
+				  .empty());
+		CHECK(w.core.ListLaw("/jurisdictions/skyrim:whiterun/statutes/realism:assault/punishments") == std::vector<std::string>{ "cell" });
 	}
 	SECTION("the empty path is the whole law")
 	{
@@ -150,43 +136,39 @@ TEST_CASE("SetLaw creates missing objects on the way; the result is checked whol
 	}
 	SECTION("a path below a string returns an error")
 	{
-		CHECK_FALSE(w.core.SetLaw("/statutes/s:theft/punishments/fine/punishment/x", "1").empty());
+		CHECK_FALSE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/punishments/fine/punishment/x", "1").empty());
 	}
 	SECTION("a punishment entry made without punishment is refused")
 	{
-		CHECK_FALSE(w.core.SetLaw("/statutes/new:x/punishments/fine/params/gold", "1").empty());
+		CHECK_FALSE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/new:x/punishments/fine/params/gold", "1").empty());
 	}
 }
 
-TEST_CASE("SetLaw(path, \"null\") removes only that key; in the siege example the empty objects above it stay and change nothing", "[law]")
+TEST_CASE("SetLaw(path, \"null\") removes only that key; the object that held it stays, also when it is left empty", "[law]")
 {
 	World w(LawFile::kRealism);
-	w.Necklace();
-	REQUIRE(w.Fine(kWhiterun) == 150);
-	REQUIRE(w.core.GetLaw(kSiegeFine).empty());
-	REQUIRE(w.core.SetLaw(kSiegeFine, kTripled).empty());
-	CHECK(w.core.SetLaw(kSiegeFine, "null").empty());
-	CHECK(w.core.GetLaw(kSiegeFine).empty());
-	CHECK(SameIgnoringKeyOrder(Parsed(w.core.GetLaw("/codes/realism:whiterun/statutes/realism:theft")), Parsed(R"({ "punishments": { "fine": { "params": {} } } })")));
-	CHECK(w.Fine(kWhiterun) == 150);
+	REQUIRE(w.core.SetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/match/crimes", "null").empty());
+	CHECK(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/match/crimes").empty());
+	CHECK(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/match") == "{}");
 }
 
 TEST_CASE("PatchLaw(path, patch) merges an RFC 7396 merge patch into that part", "[law]")
 {
 	World w(LawFile::kRealism);
+	const std::string punishments = "/jurisdictions/skyrim:whiterun/statutes/realism:theft/punishments";
 	SECTION("objects merge recursively: patching goods leaves fine and cell unchanged")
 	{
-		const auto fine = w.core.GetLaw("/statutes/realism:theft/punishments/fine");
-		const auto cell = w.core.GetLaw("/statutes/realism:theft/punishments/cell");
-		CHECK(w.core.PatchLaw("/statutes/realism:theft/punishments/goods", R"({ "when": "=false" })").empty());
-		CHECK(w.core.GetLaw("/statutes/realism:theft/punishments/goods/punishment") == R"("skyrim:confiscation")");
-		CHECK(w.core.GetLaw("/statutes/realism:theft/punishments/fine") == fine);
-		CHECK(w.core.GetLaw("/statutes/realism:theft/punishments/cell") == cell);
+		const auto fine = w.core.GetLaw(punishments + "/fine");
+		const auto cell = w.core.GetLaw(punishments + "/cell");
+		CHECK(w.core.PatchLaw(punishments + "/goods", R"({ "when": "=false" })").empty());
+		CHECK(w.core.GetLaw(punishments + "/goods/punishment") == R"("skyrim:confiscation")");
+		CHECK(w.core.GetLaw(punishments + "/fine") == fine);
+		CHECK(w.core.GetLaw(punishments + "/cell") == cell);
 	}
 	SECTION("null deletes a key")
 	{
-		CHECK(w.core.PatchLaw("/statutes/realism:theft/punishments", R"({ "cell": null })").empty());
-		CHECK(Sorted(w.core.ListLaw("/statutes/realism:theft/punishments")) == std::vector<std::string>{ "fine", "goods" });
+		CHECK(w.core.PatchLaw(punishments, R"({ "cell": null })").empty());
+		CHECK(Sorted(w.core.ListLaw(punishments)) == std::vector<std::string>{ "fine", "goods" });
 	}
 	SECTION("lists are replaced whole: [\"violent\",\"heresy\"] merged with [\"violent\"] gives [\"violent\"]")
 	{
@@ -213,15 +195,15 @@ TEST_CASE("each accepted change sends CnP_LawChanged once, with the changed path
 	const auto lastPath = [&] { return w.game.LastEvent(EventType::kLawChanged)->text; };
 	SECTION("SetLaw")
 	{
-		REQUIRE(w.core.SetLaw("/statutes/s:assault/punishments/fine/params/gold", "50").empty());
+		REQUIRE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:assault/punishments/fine/params/gold", "50").empty());
 		CHECK(w.game.CountEvents(EventType::kLawChanged) == sent + 1);
-		CHECK(lastPath() == "/statutes/s:assault/punishments/fine/params/gold");
+		CHECK(lastPath() == "/jurisdictions/s:whiterun/statutes/s:assault/punishments/fine/params/gold");
 	}
 	SECTION("PatchLaw")
 	{
-		REQUIRE(w.core.PatchLaw("/statutes/s:assault", R"({ "title": "$Assault" })").empty());
+		REQUIRE(w.core.PatchLaw("/jurisdictions/s:whiterun/statutes/s:assault", R"({ "title": "$Assault" })").empty());
 		CHECK(w.game.CountEvents(EventType::kLawChanged) == sent + 1);
-		CHECK(lastPath() == "/statutes/s:assault");
+		CHECK(lastPath() == "/jurisdictions/s:whiterun/statutes/s:assault");
 	}
 	SECTION("the whole law, set: \"\"")
 	{
@@ -237,7 +219,7 @@ TEST_CASE("each accepted change sends CnP_LawChanged once, with the changed path
 	}
 	SECTION("a rejected change")
 	{
-		REQUIRE_FALSE(w.core.SetLaw("/statutes/s:theft/match/crimes", R"(["other:crime"])").empty());
+		REQUIRE_FALSE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/match/crimes", R"(["other:crime"])").empty());
 		CHECK(w.game.CountEvents(EventType::kLawChanged) == sent);
 	}
 }
@@ -250,7 +232,7 @@ TEST_CASE("a change that fails any check returns an error and leaves the whole l
 	const auto unchanged = [&] { return w.core.GetLaw("") == before && w.core.LawVersion() == version; };
 	SECTION("JSON that isn't valid, given to SetLaw")
 	{
-		CHECK_FALSE(w.core.SetLaw("/statutes/s:theft/title", "{").empty());
+		CHECK_FALSE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/title", "{").empty());
 		CHECK(unchanged());
 	}
 	SECTION("JSON that isn't valid, given to PatchLaw")
@@ -277,9 +259,9 @@ TEST_CASE("a change that fails any check returns an error and leaves the whole l
 	for (const auto& [name, rule] : rules) {
 		DYNAMIC_SECTION("a PatchLaw over three sections, one part failing: " << name)
 		{
-			const auto patch = R"({ "statutes": { "s:theft": { "title": "$Theft" } }, "punishments": { "skyrim:fine": { "order": 25 } },
-			                        "enforcement": { "s:rules": { "arrest": { )" +
-							   rule + " } } } }";
+			const auto patch = R"({ "modifiers": { "s:m": { "label": "$M" } }, "punishments": { "skyrim:fine": { "order": 25 } },
+			                        "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "title": "$Theft" } }, "enforcement": { "arrest": { )" +
+							   rule + " } } } } }";
 			CHECK_FALSE(w.core.PatchLaw("", patch).empty());
 			CHECK(unchanged());
 		}
@@ -290,7 +272,7 @@ TEST_CASE("a failing change of the law is logged with its validation report", "[
 {
 	SpecWorld w;
 	const auto logged = w.game.logs.size();
-	const auto error = w.core.SetLaw("/statutes/s:theft/match/crimes", R"(["other:crime"])");
+	const auto error = w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/match/crimes", R"(["other:crime"])");
 	REQUIRE_FALSE(error.empty());
 	CHECK(w.game.logs.size() > logged);
 	CHECK(w.game.Logged(error.substr(0, error.find('\n'))));
@@ -331,51 +313,21 @@ TEST_CASE("the law names only installed crimes in crimes", "[law]")
 	CHECK(w.core.GetLaw("/crimes").empty());
 }
 
-TEST_CASE("a jurisdiction applies only the statutes its code lists", "[law]")
+TEST_CASE("a jurisdiction applies only its own statutes", "[law]")
 {
-	SpecWorld w(R"({ "codes": { "s:code": { "statutes": { "s:theft": null } }, "s:rift_code": { "statutes": { "s:theft": {} } } },
-	                 "jurisdictions": { "s:rift": { "code": "s:rift_code" } } })");
-	SECTION("a statute the code doesn't list charges nothing there")
+	SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": null } } } })");
+	SECTION("a statute another jurisdiction has charges nothing there")
 	{
 		w.Steal(kWhiterun, 30);
 		w.Steal(kRift, 30);
 		CHECK(w.Charged(kWhiterun) == 0);
 		CHECK(w.Charged(kRift) == 1);
 	}
-	SECTION("an incident no statute of the code matches isn't charged, but the jurisdiction knows it")
+	SECTION("an incident none of its statutes matches isn't charged, but the jurisdiction knows it")
 	{
 		const auto theft = w.Steal(kWhiterun, 30);
 		CHECK(w.core.GetCharges(kWhiterun, "skyrim:theft").empty());
 		CHECK(w.Knows(kWhiterun, theft));
-	}
-}
-
-TEST_CASE("a code's entry for a statute is a merge patch on it that applies in that code only", "[law]")
-{
-	// Whiterun's code is realism:whiterun; Haafingar's is realism:hold. Both list realism:theft and realism:assault as {}.
-	World w(LawFile::kRealism);
-	SECTION("{} applies the statute as it is")
-	{
-		w.Necklace();
-		CHECK(w.Fine(kWhiterun) == 150);
-		CHECK(Imposed(w, kWhiterun) == std::vector<Id>{ "skyrim:confiscation", "skyrim:fine" });
-	}
-	SECTION("{\"punishments\":{\"goods\":null}} removes that punishment there")
-	{
-		REQUIRE(w.core.SetLaw("/codes/realism:whiterun/statutes/realism:theft", R"({ "punishments": { "goods": null } })").empty());
-		w.Necklace();
-		w.ReportCrime("skyrim:theft", kHaafingar, Theft(1, 300));
-		CHECK(Imposed(w, kWhiterun) == std::vector<Id>{ "skyrim:fine" });
-		CHECK(Imposed(w, kHaafingar) == std::vector<Id>{ "skyrim:confiscation", "skyrim:fine" });
-	}
-	SECTION("lists such as match.crimes are replaced whole")
-	{
-		REQUIRE(w.core.SetLaw("/codes/realism:whiterun/statutes/realism:assault", R"({ "match": { "crimes": ["skyrim:murder"] } })").empty());
-		w.ReportCrime("skyrim:assault", kWhiterun);
-		const auto murder = w.ReportCrime("skyrim:murder", kWhiterun);
-		const auto elsewhere = w.ReportCrime("skyrim:assault", kHaafingar);
-		CHECK(w.core.GetCharges(kWhiterun, "realism:assault") == std::vector<std::uint32_t>{ murder });
-		CHECK(w.core.GetCharges(kHaafingar, "realism:assault") == std::vector<std::uint32_t>{ elsewhere });
 	}
 }
 

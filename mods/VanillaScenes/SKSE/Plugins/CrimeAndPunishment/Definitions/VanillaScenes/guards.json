@@ -1,5 +1,5 @@
 // CnP Starter Pack - Vanilla Scenes: the guards' arrest conversation and their attack as encounters, and the conversation that goes on in
-// custody as a presenter (docs/design/03 §5.2).
+// custody as a presenter.
 {
   "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
   "encounters": {

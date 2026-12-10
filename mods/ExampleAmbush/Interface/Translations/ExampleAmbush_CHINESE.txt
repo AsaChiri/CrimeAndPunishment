@@ -1,0 +1,5 @@
+$Ambush_Roadside	路边的伏击
+$Ambush_Fight	战斗
+$Ambush_Fight_Desc	玩家与伏击者及其同伙战斗：打倒伏击者即结束伏击，战败即为投降。
+$Ambush_Run	逃跑
+$Ambush_Run_Desc	玩家逃离这伙人，与伏击者拉开 4000 单位的距离即为脱身。

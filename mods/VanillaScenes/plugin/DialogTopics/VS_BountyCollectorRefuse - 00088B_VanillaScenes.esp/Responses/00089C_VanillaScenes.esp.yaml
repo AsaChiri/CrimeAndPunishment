@@ -21,7 +21,11 @@ Responses:
   Unknown3: 0x000000
   Text:
     TargetLanguage: English
-    Value: Then you are worth more to me dead!
+    Values:
+    - Language: Chinese
+      String: "那你死掉的话更加值钱！"
+    - Language: English
+      String: Then you are worth more to me dead!
   ScriptNotes: ''
   Edits: ''
 Conditions:

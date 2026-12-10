@@ -1,4 +1,4 @@
-// Vanilla: the original game's crime rules, with its default values (docs/design/03 §5.1). It names the crimes of Vanilla Reports, or of a mod
+// Vanilla: the original game's crime rules, with its default values. It names the crimes of Vanilla Reports, or of a mod
 // installed in its place, and the encounters, responses and presenters of Vanilla Scenes. Import it in CnP's menu.
 {
   "$schema": "../../../../../../CrimeAndPunishment/schemas/law.schema.json",
@@ -7,117 +7,16 @@
   // Rock's DLC2CrimeRavenRockFaction, the Orc strongholds' CrimeFactionOrcs, the Legion's CrimeFactionImperial, the Stormcloaks'
   // CrimeFactionSons and the Companions' CompanionsFaction.
   // A jurisdiction for each crime faction with guards: the nine holds, Raven Rock and the Orc strongholds, each with the rules for its own
-  // guards, and the holds' also with the bounty collector's; the Legion and the Stormcloaks, whose soldiers attack; and the Companions, whose Circle asks the player to pay for what they took in
-  // Jorrvaskr. The game's other crime factions have no guards, so their reports are dropped. Nothing is forgotten or shared. moveAfterPaying:
-  // once the player pays a guard who came for them, they are moved to the jail's release marker, where the faction has a jail.
-  "jurisdictions": {
-    "skyrim:whiterun":    { "faction": "0x267EA~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:whiterun",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:rift":        { "faction": "0x2816B~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:rift",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:haafingar":   { "faction": "0x29DB0~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:haafingar",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:eastmarch":   { "faction": "0x267E3~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:eastmarch",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:falkreath":   { "faction": "0x28170~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:falkreath",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:pale":        { "faction": "0x2816E~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:pale",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:hjaalmarch":  { "faction": "0x2816D~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:hjaalmarch",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:reach":       { "faction": "0x2816C~Skyrim.esm",     "code": "vanilla:reach", "enforcement": "vanilla:reach",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:winterhold":  { "faction": "0x2816F~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:winterhold",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:raven_rock":  { "faction": "0x18279~Dragonborn.esm", "code": "vanilla:hold",  "enforcement": "vanilla:raven_rock",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true } },
-    "skyrim:orcs":        { "faction": "0x28713~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:orcs",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": false } },
-    "skyrim:legion":      { "faction": "0x28848~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:legion",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": false } },
-    "skyrim:stormcloaks": { "faction": "0x28849~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:stormcloaks",
-                            "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": false } },
-    "skyrim:companions":  { "faction": "0x48362~Skyrim.esm",     "code": "vanilla:hold",  "enforcement": "vanilla:companions",
-                            "presenter": "companions:payment" }
-  },
-
-  "codes": {
-    "vanilla:hold":  { "statutes": { "vanilla:theft": {}, "vanilla:horse_theft": {}, "vanilla:pickpocket": {}, "vanilla:trespass": {}, "vanilla:assault": {},
-                                     "vanilla:murder": {}, "vanilla:werewolf": {}, "vanilla:disturbing_the_peace": {},
-                                     "vanilla:obstruction": {}, "vanilla:jail_escape": {} } },
-    // The Reach charges nothing for escaping from jail.
-    "vanilla:reach": { "statutes": { "vanilla:theft": {}, "vanilla:horse_theft": {}, "vanilla:pickpocket": {}, "vanilla:trespass": {}, "vanilla:assault": {},
-                                     "vanilla:murder": {}, "vanilla:werewolf": {}, "vanilla:disturbing_the_peace": {},
-                                     "vanilla:obstruction": {} } }
-  },
-
-  // One statute per crime of the original game: its fine, and confiscation of stolen goods.
-  "statutes": {
-    "vanilla:theft": {
-      "title": "$Vanilla_Theft",
-      "match": { "crimes": ["skyrim:theft"] },
-      "punishments": {
-        // Half of what the stolen items are worth, rounded down, and at least 1.
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
-        "goods": { "punishment": "skyrim:confiscation" } } },
-    "vanilla:horse_theft": {
-      "title": "$Vanilla_HorseTheft",
-      "match": { "crimes": ["skyrim:horse_theft"] },
-      "punishments": {
-        // Half of the original game's 100 for a horse.
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 50 } },
-        "goods": { "punishment": "skyrim:confiscation" } } },
-    "vanilla:pickpocket": {
-      "title": "$Vanilla_Pickpocket",
-      "match": { "crimes": ["skyrim:pickpocket"] },
-      "punishments": {
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 25 } },
-        "goods": { "punishment": "skyrim:confiscation" } } },
-    "vanilla:trespass": {
-      "title": "$Vanilla_Trespass",
-      "match": { "crimes": ["skyrim:trespass"] },
-      "punishments": {
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 5 } },
-        "goods": { "punishment": "skyrim:confiscation" } } },
-    "vanilla:assault": {
-      "title": "$Vanilla_Assault",
-      "match": { "crimes": ["skyrim:assault"] },
-      "punishments": {
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 40 } },
-        "goods": { "punishment": "skyrim:confiscation" } } },
-    "vanilla:murder": {
-      "title": "$Vanilla_Murder",
-      "match": { "crimes": ["skyrim:murder"] },
-      "punishments": {
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
-        "goods": { "punishment": "skyrim:confiscation" } } },
-    "vanilla:werewolf": {
-      "title": "$Vanilla_Werewolf",
-      "match": { "crimes": ["skyrim:werewolf"] },
-      "punishments": {
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
-        "goods": { "punishment": "skyrim:confiscation" } } },
-    "vanilla:disturbing_the_peace": {
-      "title": "$Vanilla_DisturbingThePeace",
-      "match": { "crimes": ["skyrim:disturbing_the_peace"] },
-      "punishments": {
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 10 } },
-        "goods": { "punishment": "skyrim:confiscation" } } },
-    "vanilla:obstruction": {
-      "title": "$Vanilla_Obstruction",
-      "match": { "crimes": ["skyrim:obstruction"] },
-      "punishments": {
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 100 } },
-        "goods": { "punishment": "skyrim:confiscation" } } },
-    "vanilla:jail_escape": {
-      "title": "$Vanilla_JailEscape",
-      "match": { "crimes": ["skyrim:jail_escape"] },
-      "punishments": {
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": 100 } },
-        "goods": { "punishment": "skyrim:confiscation" } } }
-  },
-
-  // A set per hold, for Raven Rock and for the Orc strongholds: the same rules, each for the guards of its own crime faction. Each is named after
+  // guards, and the holds' also with the bounty collector's; the Legion and the Stormcloaks, whose soldiers attack; and the Companions,
+  // whose Circle asks the player to pay for what they took in Jorrvaskr. The game's other crime factions have no guards, so their reports
+  // are dropped. Nothing is forgotten or shared. moveAfterPaying: once the player pays a guard who came for them, they are moved to the
+  // jail's release marker, where the faction has a jail.
+  //
+  // Each jurisdiction has one statute per crime of the original game: its fine, and confiscation of stolen goods. The fine for theft is
+  // half of what the stolen items are worth, rounded down, and at least 1, and for a horse half of the original game's 100. The Reach
+  // charges nothing for escaping from jail.
+  //
+  // The holds, Raven Rock and the Orc strongholds have the same rules, each for the guards of its own crime faction. Each is named after
   // the original game's trigger it reproduces. By order:
   //   attack:    guards who see the player attack when the player is charged with three murders or more, and for about two hours after the
   //              player resisted, like the original game's timer.
@@ -127,196 +26,683 @@
   //   alarm:     guards within 4000 units, the engine's alert distance, arrest when a crime was reported after the last arrest ended.
   //   talked_to: a guard the player talks to arrests while anything is charged or due, except within a day after the player chose "never mind"
   //              in that hold.
-  // The nine holds' sets also have the bounty collector of Vanilla Scenes (VS_BountyCollectorFaction), who comes in the wilderness:
+  // The nine holds also have rules for the bounty collector of Vanilla Scenes (VS_BountyCollectorFaction), who comes in the wilderness:
   //   collector_attack: he attacks for about two hours after the player refused to pay him.
   //   collector:        he comes for a murder or a werewolf sighting, or for ten incidents or more, while the player is outside the hold's
   //                     territory, at most once a day.
   // The Reach's guards wait while Cidhna Mine's story has the player, from the ambush the player ran from (MS01GuardAmbushQuest, 0x210CD:
   // stage 10 done) until MS02 (0x40A5E) is completed: Vanilla Scenes' Reach guard takes the player into the story, whose jail is the mine.
-  "enforcement": {
-    "vanilla:whiterun": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
-      "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
-                     "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
-                     "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "collector": { "order": 60,
-                     "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
-                     "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
-                     "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" } },
-    "vanilla:rift": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
-      "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
-                     "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "collector": { "order": 60,
-                     "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
-                     "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" } },
-    "vanilla:haafingar": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x29DB0~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x29DB0~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x29DB0~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x29DB0~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
-      "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
-                     "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "collector": { "order": 60,
-                     "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
-                     "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" } },
-    "vanilla:eastmarch": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x267E3~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x267E3~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x267E3~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x267E3~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
-      "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
-                     "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "collector": { "order": 60,
-                     "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
-                     "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" } },
-    "vanilla:falkreath": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x28170~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x28170~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x28170~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x28170~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
-      "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
-                     "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "collector": { "order": 60,
-                     "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
-                     "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" } },
-    "vanilla:pale": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x2816E~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x2816E~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x2816E~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x2816E~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
-      "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
-                     "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "collector": { "order": 60,
-                     "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
-                     "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" } },
-    "vanilla:hjaalmarch": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
-      "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
-                     "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "collector": { "order": 60,
-                     "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
-                     "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" } },
-    "vanilla:reach": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
-                     "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
-                     "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
-                     "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
-                     "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
-      "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
-                     "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
-                     "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "collector": { "order": 60,
-                     "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
-                     "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
-                     "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" } },
-    "vanilla:winterhold": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x2816F~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x2816F~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x2816F~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x2816F~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
-      "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
-                     "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "collector": { "order": 60,
-                     "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
-                     "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" } },
-    "vanilla:raven_rock": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x18279~Dragonborn.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x18279~Dragonborn.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x18279~Dragonborn.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x18279~Dragonborn.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" } },
-    "vanilla:orcs": {
-      "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
-                     "who": { "faction": "0x28713~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
-                     "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
-                     "who": { "faction": "0x28713~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
-      "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
-                     "who": { "faction": "0x28713~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
-      "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
-                     "who": { "faction": "0x28713~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" } },
+  "jurisdictions": {
+    "skyrim:whiterun": {
+      "faction": "0x267EA~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
+        "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
+                       "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
+                       "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "collector": { "order": 60,
+                       "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
+                       "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
+                       "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" }
+      } },
+    "skyrim:rift": {
+      "faction": "0x2816B~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x2816B~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
+        "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
+                       "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "collector": { "order": 60,
+                       "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
+                       "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" }
+      } },
+    "skyrim:haafingar": {
+      "faction": "0x29DB0~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x29DB0~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x29DB0~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x29DB0~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x29DB0~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
+        "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
+                       "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "collector": { "order": 60,
+                       "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
+                       "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" }
+      } },
+    "skyrim:eastmarch": {
+      "faction": "0x267E3~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x267E3~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x267E3~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x267E3~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x267E3~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
+        "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
+                       "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "collector": { "order": 60,
+                       "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
+                       "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" }
+      } },
+    "skyrim:falkreath": {
+      "faction": "0x28170~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x28170~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x28170~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x28170~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x28170~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
+        "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
+                       "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "collector": { "order": 60,
+                       "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
+                       "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" }
+      } },
+    "skyrim:pale": {
+      "faction": "0x2816E~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x2816E~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x2816E~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x2816E~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x2816E~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
+        "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
+                       "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "collector": { "order": 60,
+                       "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
+                       "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" }
+      } },
+    "skyrim:hjaalmarch": {
+      "faction": "0x2816D~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x2816D~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
+        "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
+                       "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "collector": { "order": 60,
+                       "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
+                       "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" }
+      } },
+    "skyrim:reach": {
+      "faction": "0x2816C~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
+                       "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
+                       "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
+                       "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
+                       "who": { "faction": "0x2816C~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
+        "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
+                       "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
+                       "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "collector": { "order": 60,
+                       "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
+                       "conditions": ["Self GetStageDone 0x210CD~Skyrim.esm 10 == 0 OR", "Self GetQuestCompleted 0x40A5E~Skyrim.esm == 1"],
+                       "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" }
+      } },
+    "skyrim:winterhold": {
+      "faction": "0x2816F~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x2816F~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x2816F~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x2816F~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x2816F~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" },
+        "collector_attack": { "order": 50, "when": "=days_since('collector:refuse') < 2 / 24",
+                       "who": { "faction": "0x881~VanillaScenes.esp", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "collector": { "order": 60,
+                       "when": "=away() and days_since('collector:demand') >= 1 and (charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or incidents('') >= 10)",
+                       "who": { "faction": "0x881~VanillaScenes.esp" }, "encounter": "collector:demand" }
+      } },
+    "skyrim:raven_rock": {
+      "faction": "0x18279~Dragonborn.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": true },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x18279~Dragonborn.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x18279~Dragonborn.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x18279~Dragonborn.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x18279~Dragonborn.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" }
+      } },
+    "skyrim:orcs": {
+      "faction": "0x28713~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": false },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10, "when": "=charges('skyrim:murder') >= 3 or days_since('guards:resist') < 2 / 24",
+                       "who": { "faction": "0x28713~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "on_sight":  { "order": 20, "match": { "crimes": ["skyrim:murder", "skyrim:werewolf", "skyrim:assault"] },
+                       "when": "=charges('skyrim:murder') + charges('skyrim:werewolf') > 0 or charge.days < 1",
+                       "who": { "faction": "0x28713~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" },
+        "alarm":     { "order": 30, "when": "=charge.days < days_since('guards:arrest')",
+                       "who": { "faction": "0x28713~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDistance PlayerRef <= 4000"] }, "encounter": "guards:arrest" },
+        "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+                       "who": { "faction": "0x28713~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "guards:arrest" }
+      } },
     // The camps' crime factions don't arrest: their soldiers who see the player attack while anything is charged or due.
-    "vanilla:legion": {
-      "attack":    { "order": 10,
-                     "who": { "faction": "0x28848~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" } },
-    "vanilla:stormcloaks": {
-      "attack":    { "order": 10,
-                     "who": { "faction": "0x28849~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" } },
+    "skyrim:legion": {
+      "faction": "0x28848~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": false },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10,
+                       "who": { "faction": "0x28848~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" }
+      } },
+    "skyrim:stormcloaks": {
+      "faction": "0x28849~Skyrim.esm", "presenter": "guards:conversation", "presenterParams": { "moveAfterPaying": false },
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10,
+                       "who": { "faction": "0x28849~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" }
+      } },
     // The Companions' Circle (CompanionsCirclePlusKodlak), whose members are their guards. By order:
     //   attack:    a member who sees the player attacks for a crime reported after the player refused to pay, while one from before the
     //              refusal is still charged.
     //   alarm:     members within 4000 units come when a crime was reported after the last confrontation ended.
     //   talked_to: a member the player talks to asks them to pay.
-    "vanilla:companions": {
-      "attack":    { "order": 10,
-                     "when": "=charge.days < days_since('companions:refuse') and incidents('') > incidents('', days_since('companions:refuse'))",
-                     "who": { "faction": "0x109C71~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
-      "alarm":     { "order": 20, "when": "=charge.days < days_since('companions:confront')",
-                     "who": { "faction": "0x109C71~Skyrim.esm", "conditions": ["Self GetDistance PlayerRef <= 4000"] }, "encounter": "companions:confront" },
-      "talked_to": { "order": 30,
-                     "who": { "faction": "0x109C71~Skyrim.esm", "conditions": ["Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "companions:confront" } }
+    "skyrim:companions": {
+      "faction": "0x48362~Skyrim.esm", "presenter": "companions:payment",
+      "statutes": {
+        "vanilla:theft": { "title": "$Vanilla_Theft", "match": { "crimes": ["skyrim:theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 0.5))" } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:horse_theft": { "title": "$Vanilla_HorseTheft", "match": { "crimes": ["skyrim:horse_theft"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 50 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:pickpocket": { "title": "$Vanilla_Pickpocket", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 25 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:trespass": { "title": "$Vanilla_Trespass", "match": { "crimes": ["skyrim:trespass"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 5 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:assault": { "title": "$Vanilla_Assault", "match": { "crimes": ["skyrim:assault"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:murder": { "title": "$Vanilla_Murder", "match": { "crimes": ["skyrim:murder"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:werewolf": { "title": "$Vanilla_Werewolf", "match": { "crimes": ["skyrim:werewolf"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:disturbing_the_peace": { "title": "$Vanilla_DisturbingThePeace", "match": { "crimes": ["skyrim:disturbing_the_peace"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:obstruction": { "title": "$Vanilla_Obstruction", "match": { "crimes": ["skyrim:obstruction"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } },
+        "vanilla:jail_escape": { "title": "$Vanilla_JailEscape", "match": { "crimes": ["skyrim:jail_escape"] }, "punishments": {
+          "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } },
+          "goods": { "punishment": "skyrim:confiscation" } } }
+      },
+      "enforcement": {
+        "attack":    { "order": 10,
+                       "when": "=charge.days < days_since('companions:refuse') and incidents('') > incidents('', days_since('companions:refuse'))",
+                       "who": { "faction": "0x109C71~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:attack" },
+        "alarm":     { "order": 20, "when": "=charge.days < days_since('companions:confront')",
+                       "who": { "faction": "0x109C71~Skyrim.esm", "conditions": ["Self GetDistance PlayerRef <= 4000"] }, "encounter": "companions:confront" },
+        "talked_to": { "order": 30,
+                       "who": { "faction": "0x109C71~Skyrim.esm", "conditions": ["Self IsInDialogueWithPlayer NONE == 1"] }, "encounter": "companions:confront" }
+      } }
   },
 
   // The responses of the guards' arrest. Vanilla Scenes also decides when it offers each: bribing and persuading only a guard not bribed

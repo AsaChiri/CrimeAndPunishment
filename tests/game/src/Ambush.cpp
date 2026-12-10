@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// example-ambush (docs/design/05 §6): its law file, merged into the Vanilla law, makes example-hunters' bounty hunters ambush the player charged
+// example-ambush: its law file, merged into the Vanilla law, makes example-hunters' bounty hunters ambush the player charged
 // with a murder for a week. Here Winterhold's rule applies without the week, and the collector's rules are taken out of Winterhold's set; the player stands
 // in the woods near Falkreath, as for the bounty collector (Collector.cpp), and is charged with one murder: the gang is one hunter.
 #include "CnP.h"
@@ -53,9 +53,9 @@ namespace
 			WithTheVanillaLaw();
 			ImportLaw("Ambush", true);
 			Pardon(kWinterhold);
-			SetLaw("/enforcement/vanilla:winterhold/collector", "null");
-			SetLaw("/enforcement/vanilla:winterhold/collector_attack", "null");
-			SetLaw("/enforcement/vanilla:winterhold/hunt/when", R"("=days_since('ambush:roadside') >= 1")");
+			SetLaw("/jurisdictions/skyrim:winterhold/enforcement/collector", "null");
+			SetLaw("/jurisdictions/skyrim:winterhold/enforcement/collector_attack", "null");
+			SetLaw("/jurisdictions/skyrim:winterhold/enforcement/hunt/when", R"("=days_since('ambush:roadside') >= 1")");
 			OnMain([] {
 				CallPapyrus(Player(), "ObjectReference", "MoveTo", RE::TESForm::LookupByID<RE::TESObjectREFR>(kSpot), 0.0f, 0.0f, 0.0f, true);
 				return true;

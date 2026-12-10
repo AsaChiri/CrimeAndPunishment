@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <format>
 #include <string>
 #include <vector>
 
@@ -47,24 +48,30 @@ TEST_CASE("a change, import or merge whose result names something that doesn't r
 {
 	SpecWorld w;
 	const std::vector<std::tuple<std::string, std::string, std::string>> unresolved{
-		{ "a jurisdiction's code", R"({ "jurisdictions": { "s:whiterun": { "code": "s:none" } } })", "/jurisdictions/s:whiterun/code" },
-		{ "a jurisdiction's enforcement", R"({ "jurisdictions": { "s:whiterun": { "enforcement": "s:none" } } })", "/jurisdictions/s:whiterun/enforcement" },
-		{ "a code's statutes key", R"({ "codes": { "s:code": { "statutes": { "s:none": {} } } } })", "/codes/s:code/statutes/s:none" },
+		{ "a statute no jurisdiction has, in a rule's match", R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "match": { "statutes": ["s:none"] } } } } } })",
+			"/jurisdictions/s:whiterun/enforcement/arrest/match/statutes" },
+		{ "a statute no jurisdiction has, in a modifier's match", R"({ "modifiers": { "s:m": { "label": "$M", "match": { "statutes": ["s:none"] } } } })",
+			"/modifiers/s:m/match/statutes" },
 		{ "a share's with", R"({ "jurisdictions": { "s:whiterun": { "share": { "a": { "with": ["s:none"] } } } } })", "/jurisdictions/s:whiterun/share/a/with" },
-		{ "an uninstalled crime", R"({ "statutes": { "s:theft": { "match": { "crimes": ["other:crime"] } } } })", "/statutes/s:theft/match/crimes" },
-		{ "an uninstalled encounter", R"({ "enforcement": { "s:rules": { "arrest": { "encounter": "other:arrest" } } } })", "/enforcement/s:rules/arrest/encounter" },
-		{ "an uninstalled punishment", R"({ "statutes": { "s:theft": { "punishments": { "goods": { "punishment": "other:goods" } } } } })",
-			"/statutes/s:theft/punishments/goods/punishment" },
+		{ "an uninstalled crime", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "match": { "crimes": ["other:crime"] } } } } } })",
+			"/jurisdictions/s:whiterun/statutes/s:theft/match/crimes" },
+		{ "an uninstalled encounter", R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "encounter": "other:arrest" } } } } })",
+			"/jurisdictions/s:whiterun/enforcement/arrest/encounter" },
+		{ "an uninstalled punishment", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "goods": { "punishment": "other:goods" } } } } } } })",
+			"/jurisdictions/s:whiterun/statutes/s:theft/punishments/goods/punishment" },
 		{ "an uninstalled presenter", R"({ "jurisdictions": { "s:whiterun": { "presenter": "other:presenter" } } })", "/jurisdictions/s:whiterun/presenter" },
 		{ "a response the encounter doesn't define", R"({ "encounters": { "guards:arrest": { "responses": { "guards:sing": {} } } } })",
 			"/encounters/guards:arrest/responses/guards:sing" },
 		{ "another encounter's response", R"({ "encounters": { "guards:arrest": { "responses": { "ambush:run": {} } } } })",
 			"/encounters/guards:arrest/responses/ambush:run" },
-		{ "an unregistered function", R"({ "statutes": { "s:theft": { "when": "=loadchecktests.unregistered(1) > 0" } } })", "/statutes/s:theft/when" },
+		{ "an unregistered function", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": "=loadchecktests.unregistered(1) > 0" } } } } })",
+			"/jurisdictions/s:whiterun/statutes/s:theft/when" },
 		{ "a form that doesn't resolve", R"({ "jurisdictions": { "s:rift": { "faction": "0x800~Missing.esp" } } })", "/jurisdictions/s:rift/faction" },
 		{ "a form created in play", R"({ "jurisdictions": { "s:rift": { "faction": "SpawnedThing" } } })", "/jurisdictions/s:rift/faction" },
-		{ "days_since('x:y')", R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=days_since('x:y') < 1" } } } })x", "/enforcement/s:rules/arrest/when" },
-		{ "incidents('x:y')", R"x({ "statutes": { "s:theft": { "when": "=incidents('x:y') > 0" } } })x", "/statutes/s:theft/when" }
+		{ "days_since('x:y')", R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "when": "=days_since('x:y') < 1" } } } } })x",
+			"/jurisdictions/s:whiterun/enforcement/arrest/when" },
+		{ "incidents('x:y')", R"x({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": "=incidents('x:y') > 0" } } } } })x",
+			"/jurisdictions/s:whiterun/statutes/s:theft/when" }
 	};
 	for (const auto& [name, patch, path] : unresolved) {
 		DYNAMIC_SECTION(name << " is refused by a merge")
@@ -76,25 +83,34 @@ TEST_CASE("a change, import or merge whose result names something that doesn't r
 	}
 	SECTION("a change")
 	{
-		const auto error = w.core.SetLaw("/statutes/s:theft/match/crimes", R"(["other:crime"])");
+		const auto error = w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/match/crimes", R"(["other:crime"])");
 		INFO(error);
-		CHECK(error.find("/statutes/s:theft/match/crimes") != std::string::npos);
+		CHECK(error.find("/jurisdictions/s:whiterun/statutes/s:theft/match/crimes") != std::string::npos);
 	}
 	SECTION("an import")
 	{
 		const auto error = w.core.ImportLawFile(LawPath("Unresolved.json"), false);
 		INFO(error);
-		CHECK(error.find("/statutes/w:other/match/crimes") != std::string::npos);
+		CHECK(error.find("/jurisdictions/w:whiterun/statutes/w:other/match/crimes") != std::string::npos);
 	}
-	SECTION("a statute that a code lists can't be deleted")
+	SECTION("a statute that a modifier names")
 	{
-		const auto error = w.core.SetLaw("/statutes/s:assault", "null");
-		INFO(error);
-		CHECK(error.find("s:assault") != std::string::npos);
-	}
-	SECTION("deleting a statute and taking it out of the code in one change is accepted")
-	{
-		CHECK(w.core.PatchLaw("", R"({ "statutes": { "s:assault": null }, "codes": { "s:code": { "statutes": { "s:assault": null } } } })").empty());
+		REQUIRE(w.Try(R"({ "modifiers": { "s:m": { "label": "$M", "match": { "statutes": ["s:assault"] } } } })").empty());
+		for (const auto id : kSpecJurisdictions) {
+			if (id != "s:whiterun") {
+				REQUIRE(w.core.SetLaw(std::format("/jurisdictions/{}/statutes/s:assault", id), "null").empty());
+			}
+		}
+		SECTION("can't be deleted from the last jurisdiction that has it")
+		{
+			const auto error = w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:assault", "null");
+			INFO(error);
+			CHECK(error.find("s:assault") != std::string::npos);
+		}
+		SECTION("can be deleted from it together with the modifier in one change")
+		{
+			CHECK(w.core.PatchLaw("", R"({ "modifiers": { "s:m": null }, "jurisdictions": { "s:whiterun": { "statutes": { "s:assault": null } } } })").empty());
+		}
 	}
 }
 
@@ -104,11 +120,13 @@ TEST_CASE("tags need no installed crime", "[load-checks]")
 	REQUIRE(std::ranges::none_of(w.core.GetDefinitions().Crimes(), [](const auto& a_crime) { return std::ranges::find(a_crime.second.tags, "arson") != a_crime.second.tags.end(); }));
 	SECTION("match.tags [\"arson\"] in a statute")
 	{
-		CHECK(w.Try(R"({ "statutes": { "s:arson": { "match": { "tags": ["arson"] }, "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } } } })").empty());
+		CHECK(w.Try(R"({ "jurisdictions": { "s:whiterun": { "statutes": {
+		                 "s:arson": { "match": { "tags": ["arson"] }, "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 1 } } } } } } } })")
+				  .empty());
 	}
 	SECTION("incidents('arson') in a rule")
 	{
-		CHECK(w.Try(R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=incidents('arson') > 0" } } } })x").empty());
+		CHECK(w.Try(R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "when": "=incidents('arson') > 0" } } } } })x").empty());
 	}
 }
 
@@ -119,7 +137,7 @@ TEST_CASE("a law that uses a punishment whose requires names a form that doesn't
 	Problems problems;
 	w.core.GetDefinitions().LoadDirectory(DefinitionsPath("ExileRequirement"), problems);
 	REQUIRE(w.core.GetDefinitions().Punishment("law:exile"));
-	CHECK_FALSE(w.core.SetLaw("/statutes/s:theft/punishments/exile", R"({ "punishment": "law:exile" })").empty());
+	CHECK_FALSE(w.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/punishments/exile", R"({ "punishment": "law:exile" })").empty());
 }
 
 TEST_CASE("a statute with the ID of an installed crime is refused, and stops CnP at load", "[load-checks]")
@@ -127,12 +145,15 @@ TEST_CASE("a statute with the ID of an installed crime is refused, and stops CnP
 	SECTION("on a change")
 	{
 		SpecWorld w;
-		CHECK_FALSE(w.Try(R"({ "statutes": { "skyrim:theft": { "match": { "crimes": ["skyrim:theft"] } } } })").empty());
+		const auto error = w.Try(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "skyrim:theft": { "match": { "crimes": ["skyrim:theft"] } } } } } })");
+		INFO(error);
+		CHECK(error.find("/jurisdictions/s:whiterun/statutes/skyrim:theft") != std::string::npos);
 	}
 	SECTION("at load")
 	{
 		World withoutVanillaReports(LawFile::kNone, Installed{ .vanillaReports = false });
-		withoutVanillaReports.Law(R"({ "statutes": { "skyrim:theft": { "match": { "crimes": ["skyrim:jail_escape"] } } } })");
+		withoutVanillaReports.Law(R"({ "jurisdictions": { "s:whiterun": { "faction": "0x267EA~Skyrim.esm", "presenter": "guards:conversation",
+		                             "statutes": { "skyrim:theft": { "match": { "crimes": ["skyrim:jail_escape"] } } } } } })");
 		World withVanillaReports(LawFile::kNone);
 		CHECK(LoadStops(withVanillaReports, withoutVanillaReports.core.Save()));
 	}
@@ -144,7 +165,7 @@ TEST_CASE("a law that calls a function a C++ mod registers at kPostLoad passes t
 	static const bool registered = RegisterExprFunction("loadchecktests.one", [](const std::vector<double>&, const ExprContext&) { return 1.0; });
 	(void)registered;
 	REQUIRE(IsExprFunctionRegistered("loadchecktests.one"));
-	SpecWorld w(R"({ "statutes": { "s:theft": { "when": "=loadchecktests.one(0) == 1" } } })");
+	SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": "=loadchecktests.one(0) == 1" } } } } })");
 	World loaded(LawFile::kNone);
 	Problems problems;
 	CHECK(loaded.core.Load(w.core.Save(), problems));
@@ -176,7 +197,7 @@ TEST_CASE("a saved law that doesn't pass its checks at load stops CnP, with the 
 		auto saved = w.core.Save();
 		auto* law = SavedLaw(saved, w.core.LawSource());
 		REQUIRE(law);
-		(*law)["statutes"]["s:theft"]["when"] = "=loadchecktests.gone(1) == 1";
+		(*law)["jurisdictions"]["s:whiterun"]["statutes"]["s:theft"]["when"] = "=loadchecktests.gone(1) == 1";
 		World loaded(LawFile::kNone);
 		CHECK(LoadStops(loaded, saved));
 		CHECK(Describe(loaded.core.Errors()).find("loadchecktests.gone") != std::string::npos);
@@ -189,12 +210,12 @@ TEST_CASE("what the save has running is checked at load", "[load-checks]")
 	const Installed withoutExamples{ .examples = false };
 	SECTION("a running encounter whose definition is gone")
 	{
-		SpecWorld w(R"({ "enforcement": { "s:rules": { "arrest": { "encounter": "ambush:roadside" } } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "encounter": "ambush:roadside" } } } } })");
 		w.game.AddGuard(kGuard, kWhiterun);
 		w.Steal(kWhiterun, 30);
 		w.core.Update();
 		REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");
-		REQUIRE(w.core.SetLaw("/enforcement/s:rules/arrest/encounter", R"("guards:arrest")").empty());
+		REQUIRE(w.core.SetLaw("/jurisdictions/s:whiterun/enforcement/arrest/encounter", R"("guards:arrest")").empty());
 		REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");
 		World loaded(LawFile::kNone, withoutExamples);
 		CHECK(LoadStops(loaded, w.core.Save()));
@@ -211,12 +232,15 @@ TEST_CASE("what the save has running is checked at load", "[load-checks]")
 	}
 	SECTION("a punishment whose definition is gone")
 	{
-		SpecWorld w(R"({ "statutes": { "s:theft": { "punishments": { "m": { "punishment": "test:mixed" } } } }, "punishments": { "test:mixed": { "order": 1 } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "m": { "punishment": "test:mixed" } } } } } },
+		                 "punishments": { "test:mixed": { "order": 1 } } })");
 		w.Steal(kWhiterun, 30);
 		REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));
 		REQUIRE(w.core.CurrentPunishment() == "test:mixed");
 		const auto removeFromLaw = [&] {
-			REQUIRE(w.core.PatchLaw("", R"({ "statutes": { "s:theft": { "punishments": { "m": null } } }, "punishments": { "test:mixed": null } })").empty());
+			REQUIRE(w.core.PatchLaw("", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "m": null } } } } },
+			                                 "punishments": { "test:mixed": null } })")
+						.empty());
 		};
 		SECTION("being carried out")
 		{
@@ -244,15 +268,15 @@ TEST_CASE("what the save has running is checked at load", "[load-checks]")
 TEST_CASE("a mod can be uninstalled once the law, its incidents and its punishments due are cleared of it", "[load-checks]")
 {
 	// The example definitions play the mod.
-	SpecWorld w(R"({ "statutes": { "s:vandal": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } } },
-	                 "codes": { "s:code": { "statutes": { "s:vandal": {} } } } })");
+	SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": {
+	                 "s:vandal": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } } } } } })");
 	w.ReportCrime("test:vandalism", kWhiterun);
 	REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));
 	REQUIRE(w.core.CurrentPunishment() == "test:mixed");
 	w.core.PunishmentDone("test:mixed", false);
 	REQUIRE(IsDue(w, kWhiterun, "test:mixed"));
 	REQUIRE(w.ReportCrime("test:vandalism", kWhiterun) != 0);
-	REQUIRE(w.core.PatchLaw("", R"({ "statutes": { "s:vandal": null }, "codes": { "s:code": { "statutes": { "s:vandal": null } } } })").empty());
+	REQUIRE(w.core.PatchLaw("", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:vandal": null } } } })").empty());
 	World loaded(LawFile::kNone, Installed{ .examples = false });
 	SECTION("its incidents pardoned and its punishments due cleared: the save loads, and the record keeps its sentenced incidents")
 	{
@@ -350,7 +374,7 @@ TEST_CASE("a stopped CnP does nothing, and its errors can be read", "[load-check
 	}
 	SECTION("law changes and imports are refused")
 	{
-		CHECK_FALSE(core.SetLaw("/statutes", "{}").empty());
+		CHECK_FALSE(core.SetLaw("/jurisdictions/s:whiterun/statutes", "{}").empty());
 		CHECK_FALSE(core.PatchLaw("", "{}").empty());
 		CHECK_FALSE(core.ImportLaw(Json::object(), true).empty());
 		CHECK_FALSE(core.ImportLawFile(LawPath("Whole.json"), false).empty());

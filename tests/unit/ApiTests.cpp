@@ -154,9 +154,8 @@ TEST_CASE("the C++ API has each call of the Papyrus API, whose functions call it
 
 	SECTION("GetParamFloat, GetParamString and GetParamForm, by the type of the param")
 	{
-		SpecWorld w(R"({ "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] },
-		    "punishments": { "m": { "punishment": "test:mixed", "params": { "x": 2.5, "text": "abc", "item": "0x58F72~Skyrim.esm" } } } } },
-		  "codes": { "s:code": { "statutes": { "s:mixed": {} } } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] },
+		    "punishments": { "m": { "punishment": "test:mixed", "params": { "x": 2.5, "text": "abc", "item": "0x58F72~Skyrim.esm" } } } } } } } })");
 		w.ReportCrime("test:vandalism", kWhiterun);
 		REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));
 		cnp::Api mixed(w.core);
@@ -167,28 +166,28 @@ TEST_CASE("the C++ API has each call of the Papyrus API, whose functions call it
 
 	SECTION("SetLaw")
 	{
-		CHECK(t.papyrus.core.SetLaw("/statutes/s:theft/title", R"("$Theft")").empty());
-		CHECK(t.api.SetLaw("/statutes/s:theft/title", R"("$Theft")", &errors));
+		CHECK(t.papyrus.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/title", R"("$Theft")").empty());
+		CHECK(t.api.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/title", R"("$Theft")", &errors));
 		CHECK(errors.texts.empty());
 		CHECK(t.cpp.core.LawSource() == t.papyrus.core.LawSource());
 
-		const auto error = t.papyrus.core.SetLaw("/statutes/s:theft/match/crimes", R"(["no:such"])");
+		const auto error = t.papyrus.core.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/match/crimes", R"(["no:such"])");
 		REQUIRE_FALSE(error.empty());
-		CHECK_FALSE(t.api.SetLaw("/statutes/s:theft/match/crimes", R"(["no:such"])", &errors));
+		CHECK_FALSE(t.api.SetLaw("/jurisdictions/s:whiterun/statutes/s:theft/match/crimes", R"(["no:such"])", &errors));
 		CHECK(errors.texts == std::vector{ error });
 		CHECK(t.cpp.core.LawSource() == t.papyrus.core.LawSource());
 	}
 
 	SECTION("PatchLaw")
 	{
-		CHECK(t.papyrus.core.PatchLaw("/statutes/s:theft", R"({ "title": "$Theft" })").empty());
-		CHECK(t.api.PatchLaw("/statutes/s:theft", R"({ "title": "$Theft" })", &errors));
+		CHECK(t.papyrus.core.PatchLaw("/jurisdictions/s:whiterun/statutes/s:theft", R"({ "title": "$Theft" })").empty());
+		CHECK(t.api.PatchLaw("/jurisdictions/s:whiterun/statutes/s:theft", R"({ "title": "$Theft" })", &errors));
 		CHECK(errors.texts.empty());
 		CHECK(t.cpp.core.LawSource() == t.papyrus.core.LawSource());
 
-		const auto error = t.papyrus.core.PatchLaw("/statutes/s:theft", R"({ "punishments": { "fine": { "punishment": "no:such" } } })");
+		const auto error = t.papyrus.core.PatchLaw("/jurisdictions/s:whiterun/statutes/s:theft", R"({ "punishments": { "fine": { "punishment": "no:such" } } })");
 		REQUIRE_FALSE(error.empty());
-		CHECK_FALSE(t.api.PatchLaw("/statutes/s:theft", R"({ "punishments": { "fine": { "punishment": "no:such" } } })", &errors));
+		CHECK_FALSE(t.api.PatchLaw("/jurisdictions/s:whiterun/statutes/s:theft", R"({ "punishments": { "fine": { "punishment": "no:such" } } })", &errors));
 		CHECK(errors.texts == std::vector{ error });
 		CHECK(t.cpp.core.LawSource() == t.papyrus.core.LawSource());
 	}
@@ -251,10 +250,9 @@ TEST_CASE("GetJurisdiction and the params, by the ID of the running encounter, i
 
 	SECTION("the punishment being carried out, with a param of each type")
 	{
-		SpecWorld w(R"({ "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] },
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] },
 		    "punishments": { "m": { "punishment": "test:mixed",
-		                            "params": { "x": 2.5, "text": "abc", "item": "0x58F72~Skyrim.esm", "flag": true, "n": 3 } } } } },
-		  "codes": { "s:code": { "statutes": { "s:mixed": {} } } } })");
+		                            "params": { "x": 2.5, "text": "abc", "item": "0x58F72~Skyrim.esm", "flag": true, "n": 3 } } } } } } } })");
 		w.ReportCrime("test:vandalism", kWhiterun);
 		REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));
 		REQUIRE(w.core.CurrentPunishment() == "test:mixed");
@@ -344,9 +342,8 @@ TEST_CASE("GetCharges gives the open incidents a jurisdiction charges, each once
 
 	SECTION("an incident two statutes charge is listed once")
 	{
-		w.Law(R"({ "statutes": { "realism:larceny": { "match": { "crimes": ["skyrim:theft"] },
-		                                              "punishments": { "goods": { "punishment": "skyrim:confiscation" } } } },
-		           "codes": { "realism:whiterun": { "statutes": { "realism:larceny": {} } } } })",
+		w.Law(R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "realism:larceny": { "match": { "crimes": ["skyrim:theft"] },
+		                                              "punishments": { "goods": { "punishment": "skyrim:confiscation" } } } } } } })",
 			true);
 		REQUIRE(w.core.Charges(kWhiterun).size() == 3);
 		CHECK(Occurrences(w.core.GetCharges(kWhiterun, ""), necklace) == 1);
@@ -403,7 +400,7 @@ TEST_CASE("ImportLaw and ExportLaw name a file in the law files' folder; a name 
 	std::filesystem::create_directories(folder);
 	Api api(world.core, folder);
 	ErrorSink errors;
-	outside.Write("Elsewhere.json", R"({ "statutes": { "s:theft": { "title": "$Elsewhere" } } })");
+	outside.Write("Elsewhere.json", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "title": "$Elsewhere" } } } } })");
 	const auto law = world.core.LawSource();
 
 	for (const auto* name : { "../Elsewhere", "..\\Elsewhere", "Sub/Mine", "" }) {

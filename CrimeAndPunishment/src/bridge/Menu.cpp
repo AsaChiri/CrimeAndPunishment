@@ -2,22 +2,13 @@
 #include "bridge/Menu.h"
 
 #include "bridge/Game.h"
+#include "bridge/Text.h"
 
 #include "pages/Pages.h"
 #include "ui/Menu.h"
 
 namespace cnp::bridge
 {
-	namespace
-	{
-		std::string Translate(std::string_view a_key)
-		{
-			std::string text;
-			return SKSE::Translation::Translate(std::string(a_key), text) ? text : std::string(a_key);
-		}
-
-	}
-
 	ui::Forms MenuForms()
 	{
 		static const Game game;
@@ -57,7 +48,7 @@ namespace cnp::bridge
 	{
 		// For the session: never destroyed, as the framework may draw the pages until the game exits.
 		static auto* menu = new ui::Menu(
-			a_api, [](std::function<void()> a_task) { SKSE::GetTaskInterface()->AddTask(std::move(a_task)); }, Translate, MenuForms());
+			a_api, [](std::function<void()> a_task) { SKSE::GetTaskInterface()->AddTask(std::move(a_task)); }, [](std::string_view a_key) { return Tr(a_key); }, MenuForms());
 
 		if (!pages::Install(*menu)) {
 			logger::info("SKSE Menu Framework isn't installed: CnP's menu isn't shown");

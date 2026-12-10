@@ -1,4 +1,4 @@
-# CnP Example - Magistrate: custody as an escort to court, with an escape, and sentencing as a courtroom scene (docs/design/05 §6), a plugin, its
+# CnP Example - Magistrate: custody as an escort to court, with an escape, and sentencing as a courtroom scene, a plugin, its
 # scripts, its definitions and a law file that makes it Whiterun's presenter.
 cnp_mod(ExampleMagistrate FOLDER "CnP Example - Magistrate")
 cnp_mod_plugin(ExampleMagistrate plugin CnPExampleMagistrate.esp)

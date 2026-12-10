@@ -129,7 +129,7 @@ namespace cnp::ui
 	{
 		++_pending;
 		_post([this, command = a_command, values = std::move(a_values)] {
-			auto result = RunCommand(_client, _forms, *Current(), command, values);
+			auto result = Tr(RunCommand(_client, _forms, *Current(), command, values));
 			Read();
 			{
 				const std::lock_guard lock(_lock);
@@ -145,30 +145,41 @@ namespace cnp::ui
 		return _run;
 	}
 
-	void Menu::Refused(std::string a_what, std::string a_error)
+	std::string Menu::Tr(std::string_view a_key, const std::vector<std::string>& a_args) const
 	{
-		const std::lock_guard lock(_lock);
-		_outcome = Outcome{ .change = std::move(a_what), .error = std::move(a_error) };
+		const auto text = _translate ? _translate(a_key) : std::string(a_key);
+		return a_args.empty() ? text : Fill(text, a_args);
 	}
 
-	void Menu::Change(std::string a_what, std::function<std::string(const Client&)> a_change)
+	std::string Menu::Tr(const Words& a_words) const
+	{
+		return a_words.key.starts_with('$') ? Tr(a_words.key, a_words.args) : a_words.key;
+	}
+
+	void Menu::Refused(Change a_change, std::string a_subject, std::string a_error)
+	{
+		const std::lock_guard lock(_lock);
+		_outcome = Outcome{ .change = a_change, .subject = std::move(a_subject), .error = std::move(a_error) };
+	}
+
+	void Menu::Send(Change a_change, std::string a_subject, std::function<std::string(const Client&)> a_send)
 	{
 		++_pending;
-		_post([this, what = std::move(a_what), change = std::move(a_change)]() mutable {
-			auto error = change(_client);
+		_post([this, a_change, subject = std::move(a_subject), send = std::move(a_send)]() mutable {
+			auto error = send(_client);
 			Read();
 			{
 				const std::lock_guard lock(_lock);
-				_outcome = Outcome{ .change = std::move(what), .error = std::move(error) };
+				_outcome = Outcome{ .change = a_change, .subject = std::move(subject), .error = std::move(error) };
 			}
 			--_pending;
 		});
 	}
 
-	void Menu::Commit(std::string a_path, Json a_entry, std::string a_what)
+	void Menu::Commit(Change a_change, std::string a_path, Json a_entry, std::string a_subject)
 	{
 		++_pending;
-		_post([this, path = std::move(a_path), entry = std::move(a_entry), what = std::move(a_what)]() mutable {
+		_post([this, a_change, path = std::move(a_path), entry = std::move(a_entry), subject = std::move(a_subject)]() mutable {
 			auto error = _client.SetLaw(path, entry.dump());
 			Read();
 			{
@@ -178,7 +189,7 @@ namespace cnp::ui
 				} else {
 					_drafts[path] = Draft{ .value = std::move(entry), .error = error };
 				}
-				_outcome = Outcome{ .change = std::move(what), .error = std::move(error) };
+				_outcome = Outcome{ .change = a_change, .subject = std::move(subject), .error = std::move(error) };
 			}
 			--_pending;
 		});
@@ -191,7 +202,7 @@ namespace cnp::ui
 			const std::lock_guard lock(_lock);
 			for (const auto& [path, draft] : _drafts) {
 				if (a_path == path && a_value.is_null()) {
-					_outcome = Outcome{ .change = "remove the draft " + path };
+					_outcome = Outcome{ .change = Change::kRemoveDraft, .subject = path };
 					_drafts.erase(path);
 					return;
 				}
@@ -203,14 +214,14 @@ namespace cnp::ui
 			}
 		}
 		if (drafted) {
-			Commit(std::move(drafted->first), std::move(drafted->second), "set " + std::string(a_path));
+			Commit(Change::kSet, std::move(drafted->first), std::move(drafted->second), std::string(a_path));
 			return;
 		}
 		if (!a_value.is_null()) {
-			Change("set " + std::string(a_path), [path = std::string(a_path), json = a_value.dump()](const Client& a_client) { return a_client.SetLaw(path, json); });
+			Send(Change::kSet, std::string(a_path), [path = std::string(a_path), json = a_value.dump()](const Client& a_client) { return a_client.SetLaw(path, json); });
 			return;
 		}
-		Change("remove " + std::string(a_path), [this, path = std::string(a_path)](const Client& a_client) {
+		Send(Change::kRemove, std::string(a_path), [this, path = std::string(a_path)](const Client& a_client) {
 			auto error = a_client.SetLaw(path, "null");
 			if (error.empty()) {
 				const std::lock_guard lock(_lock);
@@ -222,40 +233,40 @@ namespace cnp::ui
 
 	void Menu::Edit(const Field& a_field, std::string_view a_text)
 	{
-		std::string error;
+		Words error;
 		if (auto value = ValueOf(a_field, a_text, error)) {
 			Set(a_field.path, *value);
 		} else {
-			Refused("set " + a_field.path, std::move(error));
+			Refused(Change::kSet, a_field.path, Tr(error));
 		}
 	}
 
 	void Menu::SetJson(std::string_view a_path, std::string_view a_json)
 	{
-		Change("set " + std::string(a_path), [path = std::string(a_path), json = std::string(a_json)](const Client& a_client) { return a_client.SetLaw(path, json); });
+		Send(Change::kSet, std::string(a_path), [path = std::string(a_path), json = std::string(a_json)](const Client& a_client) { return a_client.SetLaw(path, json); });
 	}
 
 	void Menu::Add(const Node& a_map, std::string_view a_name, std::string_view a_choice, Json a_start)
 	{
 		const auto path = Append(a_map.path, a_name);
-		if (auto error = NameError(a_map, a_name); !error.empty()) {
-			Refused("add " + path, std::move(error));
+		if (const auto error = NameError(a_map, a_name); !error.Empty()) {
+			Refused(Change::kAdd, path, Tr(error));
 			return;
 		}
 		if (a_map.chosenBy && !a_choice.empty()) {
 			const bool list = a_map.chosenBy->kind == Kind::kIds;
 			a_start[a_map.chosenBy->key] = list ? Json::array({ std::string(a_choice) }) : Json(std::string(a_choice));
 		}
-		Commit(path, View().Template(path, a_start), "add " + path);
+		Commit(Change::kAdd, path, View().Template(path, a_start), path);
 	}
 
 	void Menu::Import(std::string_view a_file, bool a_merge)
 	{
 		if (a_file.empty()) {
-			Refused(a_merge ? "merge" : "import", "choose a law file");
+			Refused(a_merge ? Change::kMerge : Change::kImport, "", Tr("$CnP_ChooseLawFile"));
 			return;
 		}
-		Change(std::string(a_merge ? "merge " : "import ") + std::string(a_file), [this, file = std::string(a_file), a_merge](const Client& a_client) {
+		Send(a_merge ? Change::kMerge : Change::kImport, std::string(a_file), [this, file = std::string(a_file), a_merge](const Client& a_client) {
 			auto error = a_client.ImportLaw(file, a_merge);
 			if (error.empty() && !a_merge) {
 				const std::lock_guard lock(_lock);
@@ -267,6 +278,6 @@ namespace cnp::ui
 
 	void Menu::Export(std::string_view a_file)
 	{
-		Change("export " + std::string(a_file), [file = std::string(a_file)](const Client& a_client) { return a_client.ExportLaw(file); });
+		Send(Change::kExport, std::string(a_file), [file = std::string(a_file)](const Client& a_client) { return a_client.ExportLaw(file); });
 	}
 }

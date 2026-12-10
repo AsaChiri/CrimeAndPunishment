@@ -1,4 +1,4 @@
-# CnP Example - Ambush: an encounter of its own, with its enforcer alias and responses, ending in custody or cancelled (docs/design/05 §6), a plugin,
+# CnP Example - Ambush: an encounter of its own, with its enforcer alias and responses, ending in custody or cancelled, a plugin,
 # its scripts, its definitions and a law file that pairs it with CnP Example - Hunters.
 cnp_mod(ExampleAmbush FOLDER "CnP Example - Ambush")
 cnp_mod_plugin(ExampleAmbush plugin CnPExampleAmbush.esp)

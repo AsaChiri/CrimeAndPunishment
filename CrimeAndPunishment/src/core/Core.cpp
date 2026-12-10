@@ -14,11 +14,11 @@ namespace cnp
 {
 	namespace
 	{
-		std::string DuplicateKeys(const Json& a_value)
+		Problems DuplicateKeys(const Json& a_value)
 		{
 			Problems problems;
 			json::FindDuplicateKeys(a_value, "", problems);
-			return Describe(problems);
+			return problems;
 		}
 
 		Params DeclaredFields(const CrimeDef* a_crime, const Params& a_reported)
@@ -111,7 +111,7 @@ namespace cnp
 		for (; _reportsLogged < reports.size(); ++_reportsLogged) {
 			const auto& report = reports[_reportsLogged];
 			_game.Log(report.problems.empty() ? "Definitions " + report.source + ": valid"
-											  : "Definitions " + report.source + ": refused\n" + Describe(report.problems));
+											  : "Definitions " + report.source + ": refused\n" + Logged(report.problems));
 		}
 	}
 
@@ -203,12 +203,12 @@ namespace cnp
 	std::string Core::CommitLaw(Json a_candidate, std::string_view a_path)
 	{
 		if (_stopped) {
-			return "CnP is stopped: " + Describe(_errors);
+			return StoppedText();
 		}
 		Problems errors;
 		auto compiled = CompileLaw(a_candidate, _definitions, _game, errors);
 		if (!compiled) {
-			return LogRefused(a_path, Describe(errors));
+			return Refused(a_path, errors);
 		}
 		_lawSource = std::move(a_candidate);
 		InForce(std::move(compiled));
@@ -220,28 +220,46 @@ namespace cnp
 		return {};
 	}
 
-	std::string Core::LogRefused(std::string_view a_path, std::string a_report)
+	std::string Core::Say(const Problems& a_problems) const
 	{
-		_game.Log("A change of the law at '" + std::string(a_path) + "' is refused\n" + a_report);
-		return a_report;
+		return Describe(a_problems, [this](const Message& a_message) { return _game.Say(a_message); });
+	}
+
+	std::string Core::Logged(const Problems& a_problems) const
+	{
+		return Describe(a_problems, [this](const Message& a_message) {
+			const auto text = _game.SayInEnglish(a_message);
+			return a_message.detail.empty() ? text : text + " (" + a_message.detail + ")";
+		});
+	}
+
+	std::string Core::Refused(std::string_view a_path, const Problems& a_problems)
+	{
+		_game.Log("A change of the law at '" + std::string(a_path) + "' is refused\n" + Logged(a_problems));
+		return Say(a_problems);
+	}
+
+	std::string Core::StoppedText() const
+	{
+		return _game.Say({ "$CnP_Error_Stopped", { Say(_errors) } });
 	}
 
 	std::string Core::SetLaw(std::string_view a_path, std::string_view a_json)
 	{
 		if (_stopped) {
-			return "CnP is stopped: " + Describe(_errors);
+			return StoppedText();
 		}
-		std::string error;
+		Message error;
 		const auto value = json::Parse(a_json, error);
 		if (!value) {
-			return LogRefused(a_path, error);
+			return Refused(a_path, { { "", error } });
 		}
-		if (auto duplicates = DuplicateKeys(*value); !duplicates.empty()) {
-			return LogRefused(a_path, std::move(duplicates));
+		if (const auto duplicates = DuplicateKeys(*value); !duplicates.empty()) {
+			return Refused(a_path, duplicates);
 		}
 		Json candidate = _lawSource;
 		if (!json::Set(candidate, a_path, *value, error)) {
-			return LogRefused(a_path, error);
+			return Refused(a_path, { { "", error } });
 		}
 		return CommitLaw(std::move(candidate), a_path);
 	}
@@ -249,19 +267,19 @@ namespace cnp
 	std::string Core::PatchLaw(std::string_view a_path, std::string_view a_patch)
 	{
 		if (_stopped) {
-			return "CnP is stopped: " + Describe(_errors);
+			return StoppedText();
 		}
-		std::string error;
+		Message error;
 		const auto patch = json::Parse(a_patch, error);
 		if (!patch) {
-			return LogRefused(a_path, error);
+			return Refused(a_path, { { "", error } });
 		}
-		if (auto duplicates = DuplicateKeys(*patch); !duplicates.empty()) {
-			return LogRefused(a_path, std::move(duplicates));
+		if (const auto duplicates = DuplicateKeys(*patch); !duplicates.empty()) {
+			return Refused(a_path, duplicates);
 		}
 		Json candidate = _lawSource;
 		if (!json::Patch(candidate, a_path, *patch, error)) {
-			return LogRefused(a_path, error);
+			return Refused(a_path, { { "", error } });
 		}
 		return CommitLaw(std::move(candidate), a_path);
 	}
@@ -269,13 +287,13 @@ namespace cnp
 	std::string Core::ImportLaw(const Json& a_file, bool a_merge)
 	{
 		if (_stopped) {
-			return "CnP is stopped: " + Describe(_errors);
+			return StoppedText();
 		}
 		if (!a_file.is_object()) {
-			return LogRefused("", "a law file holds a JSON object");
+			return Refused("", { { "", { "$CnP_Error_LawFileNotObject" } } });
 		}
-		if (auto duplicates = DuplicateKeys(a_file); !duplicates.empty()) {
-			return LogRefused("", std::move(duplicates));
+		if (const auto duplicates = DuplicateKeys(a_file); !duplicates.empty()) {
+			return Refused("", duplicates);
 		}
 		Json candidate = a_merge ? _lawSource : Json::object();
 		json::MergePatch(candidate, a_file);
@@ -289,18 +307,18 @@ namespace cnp
 	std::string Core::ImportLawFile(const std::filesystem::path& a_file, bool a_merge)
 	{
 		if (_stopped) {
-			return "CnP is stopped: " + Describe(_errors);
+			return StoppedText();
 		}
 		std::ifstream stream(a_file, std::ios::binary);
 		if (!stream) {
-			return LogRefused("", "can't read " + a_file.filename().string());
+			return Refused("", { { "", { "$CnP_Error_CantRead", { a_file.filename().string() } } } });
 		}
 		std::stringstream text;
 		text << stream.rdbuf();
-		std::string error;
+		Message error;
 		const auto document = json::Parse(text.str(), error);
 		if (!document) {
-			return LogRefused("", a_file.filename().string() + ": " + error);
+			return Refused("", { { a_file.filename().string(), error } });
 		}
 		return ImportLaw(*document, a_merge);
 	}
@@ -308,13 +326,13 @@ namespace cnp
 	std::string Core::ExportLawFile(const std::filesystem::path& a_file) const
 	{
 		if (_stopped) {
-			return "CnP is stopped";
+			return StoppedText();
 		}
 		std::error_code error;
 		std::filesystem::create_directories(a_file.parent_path(), error);
 		std::ofstream stream(a_file, std::ios::binary | std::ios::trunc);
 		if (!stream) {
-			return "can't write " + a_file.filename().string();
+			return _game.Say({ "$CnP_Error_CantWrite", { a_file.filename().string() } });
 		}
 		stream << _lawSource.dump(2) << '\n';
 		return {};
@@ -923,8 +941,8 @@ namespace cnp
 			}
 			{
 				const auto* law = _law ? _law->ForFaction(a_jurisdiction) : nullptr;
-				return law && law->code && std::ranges::any_of(law->code->statutes, [&](const auto& a_statute) {
-					return a_statute->id == name && a_statute->match.Matches(*a_view.crime, tags);
+				return law && std::ranges::any_of(law->statutes, [&](const Statute& a_statute) {
+					return a_statute.id == name && a_statute.match.Matches(*a_view.crime, tags);
 				});
 			}
 		}
@@ -955,7 +973,7 @@ namespace cnp
 		std::vector<Charge> charges;
 		const auto stateIt = _states.find(a_jurisdiction);
 		const auto* law = _law ? _law->ForFaction(a_jurisdiction) : nullptr;
-		if (stateIt == _states.end() || !law || !law->code) {
+		if (stateIt == _states.end() || !law) {
 			return charges;
 		}
 		for (const auto& [id, knowledge] : stateIt->second.known) {
@@ -966,19 +984,19 @@ namespace cnp
 			const auto& incident = incidentIt->second;
 			const auto& tags = TagsOf(incident.crime);
 			const auto view = ViewOf(incident, knowledge.since);
-			for (const auto& statute : law->code->statutes) {
-				if (!statute->match.Matches(incident.crime, tags)) {
+			for (const auto& statute : law->statutes) {
+				if (!statute.match.Matches(incident.crime, tags)) {
 					continue;
 				}
 				auto context = Context(a_jurisdiction);
 				context.incident = &view;
 				context.victim = incident.victim;
-				if (!statute->condition.Test(context, _game.Player(), 0)) {
+				if (!statute.condition.Test(context, _game.Player(), 0)) {
 					continue;
 				}
 				Charge charge{
 					.incident = id,
-					.statute = statute->id,
+					.statute = statute.id,
 					.crime = incident.crime,
 					.tags = tags,
 					.day = incident.day,
@@ -986,7 +1004,7 @@ namespace cnp
 					.violent = std::ranges::find(tags, Id("violent")) != tags.end(),
 					.fields = incident.fields,
 				};
-				for (const auto& punishment : statute->punishments) {
+				for (const auto& punishment : statute.punishments) {
 					if (!punishment.condition.Test(context, _game.Player(), 0)) {
 						continue;
 					}
@@ -1065,7 +1083,7 @@ namespace cnp
 		if (!law) {
 			return answer;
 		}
-		// Crime gold only says whether the player is wanted there (03 §3.3).
+		// Crime gold only says whether the player is wanted there.
 		for (const auto& charge : Charges(a_jurisdiction)) {
 			(charge.violent ? answer.violent : answer.nonviolent) = 1.0;
 		}
@@ -1216,7 +1234,7 @@ namespace cnp
 
 		std::string signature;
 		for (const auto& [faction, rule] : ApplyingRules()) {
-			signature += std::to_string(faction) + "/" + rule->set + "/" + rule->id + ";";
+			signature += std::to_string(faction) + "/" + rule->id + ";";
 		}
 		const bool waiting = IsWaiting();
 		if (signature != _applyingSignature || waiting != _wasWaiting) {

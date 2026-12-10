@@ -1,119 +1,293 @@
-// The example law of docs/design/04 §4 and the vigilants rule of 01 §4, put together, with the statutes and jurisdictions it names: the statutes
-// realism:assault, realism:murder and realism:heresy, and the jurisdictions skyrim:haafingar and skyrim:reach, which forget nothing and have no
-// enforcement.
+// An example law with a vigilants rule, with the statutes and jurisdictions it names: every jurisdiction has the statutes
+// realism:theft, realism:assault, realism:murder and realism:heresy; skyrim:whiterun and skyrim:raven_rock have enforcement rules, and the
+// other jurisdictions forget nothing and have no enforcement.
 {
-  "statutes": {
-    "realism:theft": {
-      "title": "$Realism_Theft",
-      "match": { "crimes": ["skyrim:theft"] },
-      "when": "=incident.unitValue > 0",
-      "punishments": {
-        "fine":  { "punishment": "skyrim:fine", "params": { "gold": "=floor(incident.count * incident.unitValue * 0.5)" } },
-        "goods": { "punishment": "skyrim:confiscation" },
-        "cell":  { "punishment": "skyrim:jail", "when": "=record.charges('realism:theft', 30) >= 3", "params": { "days": 2 } } } },
-    "realism:assault": {
-      "match": { "crimes": ["skyrim:assault"] },
-      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } } } },
-    "realism:murder": {
-      "match": { "crimes": ["skyrim:murder"] },
-      "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } } },
-    "realism:heresy": {
-      "match": { "tags": ["heresy"] },
-      "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 3 } } } }
-  },
-
-  "codes": {
-    "realism:hold":     { "statutes": { "realism:theft": {}, "realism:assault": {}, "realism:murder": {}, "realism:heresy": {} } },
-    // Whiterun has a code of its own, so that a change to it applies there only.
-    "realism:whiterun": { "statutes": { "realism:theft": {}, "realism:assault": {}, "realism:murder": {}, "realism:heresy": {} } } },
-
   "jurisdictions": {
-    "skyrim:whiterun": { "faction": "CrimeFactionWhiterun", "code": "realism:whiterun", "enforcement": "realism:whiterun",
-                         "presenter": "magistrate:court", "presenterParams": { "courtroom": "0xDD050~Skyrim.esm" },
-      "forget": { "petty": { "match": { "tags": ["property"] }, "afterDays": 7, "while": "=away()" },
-                  "brawl": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 30 } },
-      "share":  { "allies": { "match": { "tags": ["violent"] }, "with": ["skyrim:haafingar", "skyrim:reach"], "afterDays": 2,
-                              "when": "=global('0x801~CivilWar.esp') == 0" } } },
-    "skyrim:raven_rock": { "faction": "DLC2CrimeRavenRockFaction", "code": "realism:hold", "enforcement": "realism:raven_rock",
-                           "presenter": "guards:conversation", "territory": ["DLC2SolstheimLocation"] },
-    "skyrim:haafingar":  { "faction": "CrimeFactionHaafingar", "code": "realism:hold", "presenter": "guards:conversation" },
-    "skyrim:reach":      { "faction": "CrimeFactionReach", "code": "realism:hold", "presenter": "guards:conversation" },
-    "skyrim:rift":       { "faction": "CrimeFactionRift", "code": "realism:hold", "presenter": "guards:conversation" },
-    "skyrim:eastmarch":  { "faction": "CrimeFactionEastmarch", "code": "realism:hold", "presenter": "guards:conversation" },
-    "skyrim:falkreath":  { "faction": "CrimeFactionFalkreath", "code": "realism:hold", "presenter": "guards:conversation" } },
-
-  "enforcement": {
-    "realism:whiterun": {
-      "kill": {
-        "order": 10,
-        "match": { "crimes": ["skyrim:murder"] },
-        "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
-        "encounter": "guards:attack" },
-      "resisted": {
-        "order": 15,
-        "when": "=days_since('guards:resist') < 2 / 24",
-        "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
-        "encounter": "guards:attack" },
-      "hunt": {
-        "order": 20,
-        "match": { "crimes": ["skyrim:murder"] },
-        "when": "=charge.days >= 7",
-        "who": { "faction": "0x805~CnPExampleHunters.esp" },
-        "encounter": "ambush:roadside",
-        "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } },
-      "arrest": {
-        "order": 30,
-        "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-        "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
-        "encounter": "guards:arrest" },
-      "vigilants": {
-        "order": 40,
-        "match": { "tags": ["heresy"] },
-        "who": { "faction": "VigilantOfStendarrFaction" },
-        "encounter": "guards:arrest" } },
-    // The same rules for Raven Rock's own guards.
-    "realism:raven_rock": {
-      "kill": {
-        "order": 10,
-        "match": { "crimes": ["skyrim:murder"] },
-        "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["Self IsGuard NONE == 1"] },
-        "encounter": "guards:attack" },
-      "resisted": {
-        "order": 15,
-        "when": "=days_since('guards:resist') < 2 / 24",
-        "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["Self IsGuard NONE == 1"] },
-        "encounter": "guards:attack" },
-      "arrest": {
-        "order": 30,
-        "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-        "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["Self IsGuard NONE == 1"] },
-        "encounter": "guards:arrest" } } },
-
+    "skyrim:whiterun": {
+      "faction": "CrimeFactionWhiterun",
+      "presenter": "magistrate:court",
+      "presenterParams": { "courtroom": "0xDD050~Skyrim.esm" },
+      "statutes": {
+        "realism:theft": {
+          "title": "$Realism_Theft",
+          "match": { "crimes": ["skyrim:theft"] },
+          "when": "=incident.unitValue > 0",
+          "punishments": {
+            "fine": { "punishment": "skyrim:fine", "params": { "gold": "=floor(incident.count * incident.unitValue * 0.5)" } },
+            "goods": { "punishment": "skyrim:confiscation" },
+            "cell": { "punishment": "skyrim:jail", "when": "=record.charges('realism:theft', 30) >= 3", "params": { "days": 2 } }
+          }
+        },
+        "realism:assault": {
+          "match": { "crimes": ["skyrim:assault"] },
+          "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } } }
+        },
+        "realism:murder": {
+          "match": { "crimes": ["skyrim:murder"] },
+          "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } }
+        },
+        "realism:heresy": { "match": { "tags": ["heresy"] }, "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 3 } } } }
+      },
+      "enforcement": {
+        "kill": {
+          "order": 10,
+          "match": { "crimes": ["skyrim:murder"] },
+          "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
+          "encounter": "guards:attack"
+        },
+        "resisted": {
+          "order": 15,
+          "when": "=days_since('guards:resist') < 2 / 24",
+          "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
+          "encounter": "guards:attack"
+        },
+        "hunt": {
+          "order": 20,
+          "match": { "crimes": ["skyrim:murder"] },
+          "when": "=charge.days >= 7",
+          "who": { "faction": "0x805~CnPExampleHunters.esp" },
+          "encounter": "ambush:roadside",
+          "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" }
+        },
+        "arrest": {
+          "order": 30,
+          "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+          "who": { "faction": "CrimeFactionWhiterun", "conditions": ["Self IsGuard NONE == 1"] },
+          "encounter": "guards:arrest"
+        },
+        "vigilants": { "order": 40, "match": { "tags": ["heresy"] }, "who": { "faction": "VigilantOfStendarrFaction" }, "encounter": "guards:arrest" }
+      },
+      "forget": {
+        "petty": { "match": { "tags": ["property"] }, "afterDays": 7, "while": "=away()" },
+        "brawl": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 30 }
+      },
+      "share": {
+        "allies": {
+          "match": { "tags": ["violent"] },
+          "with": ["skyrim:haafingar", "skyrim:reach"],
+          "afterDays": 2,
+          "when": "=global('0x801~CivilWar.esp') == 0"
+        }
+      }
+    },
+    "skyrim:raven_rock": {
+      "faction": "DLC2CrimeRavenRockFaction",
+      "presenter": "guards:conversation",
+      "statutes": {
+        "realism:theft": {
+          "title": "$Realism_Theft",
+          "match": { "crimes": ["skyrim:theft"] },
+          "when": "=incident.unitValue > 0",
+          "punishments": {
+            "fine": { "punishment": "skyrim:fine", "params": { "gold": "=floor(incident.count * incident.unitValue * 0.5)" } },
+            "goods": { "punishment": "skyrim:confiscation" },
+            "cell": { "punishment": "skyrim:jail", "when": "=record.charges('realism:theft', 30) >= 3", "params": { "days": 2 } }
+          }
+        },
+        "realism:assault": {
+          "match": { "crimes": ["skyrim:assault"] },
+          "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } } }
+        },
+        "realism:murder": {
+          "match": { "crimes": ["skyrim:murder"] },
+          "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } }
+        },
+        "realism:heresy": { "match": { "tags": ["heresy"] }, "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 3 } } } }
+      },
+      "enforcement": {
+        "kill": {
+          "order": 10,
+          "match": { "crimes": ["skyrim:murder"] },
+          "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["Self IsGuard NONE == 1"] },
+          "encounter": "guards:attack"
+        },
+        "resisted": {
+          "order": 15,
+          "when": "=days_since('guards:resist') < 2 / 24",
+          "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["Self IsGuard NONE == 1"] },
+          "encounter": "guards:attack"
+        },
+        "arrest": {
+          "order": 30,
+          "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+          "who": { "faction": "DLC2CrimeRavenRockFaction", "conditions": ["Self IsGuard NONE == 1"] },
+          "encounter": "guards:arrest"
+        }
+      },
+      "territory": ["DLC2SolstheimLocation"]
+    },
+    "skyrim:haafingar": {
+      "faction": "CrimeFactionHaafingar",
+      "presenter": "guards:conversation",
+      "statutes": {
+        "realism:theft": {
+          "title": "$Realism_Theft",
+          "match": { "crimes": ["skyrim:theft"] },
+          "when": "=incident.unitValue > 0",
+          "punishments": {
+            "fine": { "punishment": "skyrim:fine", "params": { "gold": "=floor(incident.count * incident.unitValue * 0.5)" } },
+            "goods": { "punishment": "skyrim:confiscation" },
+            "cell": { "punishment": "skyrim:jail", "when": "=record.charges('realism:theft', 30) >= 3", "params": { "days": 2 } }
+          }
+        },
+        "realism:assault": {
+          "match": { "crimes": ["skyrim:assault"] },
+          "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } } }
+        },
+        "realism:murder": {
+          "match": { "crimes": ["skyrim:murder"] },
+          "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } }
+        },
+        "realism:heresy": { "match": { "tags": ["heresy"] }, "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 3 } } } }
+      }
+    },
+    "skyrim:reach": {
+      "faction": "CrimeFactionReach",
+      "presenter": "guards:conversation",
+      "statutes": {
+        "realism:theft": {
+          "title": "$Realism_Theft",
+          "match": { "crimes": ["skyrim:theft"] },
+          "when": "=incident.unitValue > 0",
+          "punishments": {
+            "fine": { "punishment": "skyrim:fine", "params": { "gold": "=floor(incident.count * incident.unitValue * 0.5)" } },
+            "goods": { "punishment": "skyrim:confiscation" },
+            "cell": { "punishment": "skyrim:jail", "when": "=record.charges('realism:theft', 30) >= 3", "params": { "days": 2 } }
+          }
+        },
+        "realism:assault": {
+          "match": { "crimes": ["skyrim:assault"] },
+          "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } } }
+        },
+        "realism:murder": {
+          "match": { "crimes": ["skyrim:murder"] },
+          "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } }
+        },
+        "realism:heresy": { "match": { "tags": ["heresy"] }, "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 3 } } } }
+      }
+    },
+    "skyrim:rift": {
+      "faction": "CrimeFactionRift",
+      "presenter": "guards:conversation",
+      "statutes": {
+        "realism:theft": {
+          "title": "$Realism_Theft",
+          "match": { "crimes": ["skyrim:theft"] },
+          "when": "=incident.unitValue > 0",
+          "punishments": {
+            "fine": { "punishment": "skyrim:fine", "params": { "gold": "=floor(incident.count * incident.unitValue * 0.5)" } },
+            "goods": { "punishment": "skyrim:confiscation" },
+            "cell": { "punishment": "skyrim:jail", "when": "=record.charges('realism:theft', 30) >= 3", "params": { "days": 2 } }
+          }
+        },
+        "realism:assault": {
+          "match": { "crimes": ["skyrim:assault"] },
+          "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } } }
+        },
+        "realism:murder": {
+          "match": { "crimes": ["skyrim:murder"] },
+          "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } }
+        },
+        "realism:heresy": { "match": { "tags": ["heresy"] }, "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 3 } } } }
+      }
+    },
+    "skyrim:eastmarch": {
+      "faction": "CrimeFactionEastmarch",
+      "presenter": "guards:conversation",
+      "statutes": {
+        "realism:theft": {
+          "title": "$Realism_Theft",
+          "match": { "crimes": ["skyrim:theft"] },
+          "when": "=incident.unitValue > 0",
+          "punishments": {
+            "fine": { "punishment": "skyrim:fine", "params": { "gold": "=floor(incident.count * incident.unitValue * 0.5)" } },
+            "goods": { "punishment": "skyrim:confiscation" },
+            "cell": { "punishment": "skyrim:jail", "when": "=record.charges('realism:theft', 30) >= 3", "params": { "days": 2 } }
+          }
+        },
+        "realism:assault": {
+          "match": { "crimes": ["skyrim:assault"] },
+          "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } } }
+        },
+        "realism:murder": {
+          "match": { "crimes": ["skyrim:murder"] },
+          "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } }
+        },
+        "realism:heresy": { "match": { "tags": ["heresy"] }, "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 3 } } } }
+      }
+    },
+    "skyrim:falkreath": {
+      "faction": "CrimeFactionFalkreath",
+      "presenter": "guards:conversation",
+      "statutes": {
+        "realism:theft": {
+          "title": "$Realism_Theft",
+          "match": { "crimes": ["skyrim:theft"] },
+          "when": "=incident.unitValue > 0",
+          "punishments": {
+            "fine": { "punishment": "skyrim:fine", "params": { "gold": "=floor(incident.count * incident.unitValue * 0.5)" } },
+            "goods": { "punishment": "skyrim:confiscation" },
+            "cell": { "punishment": "skyrim:jail", "when": "=record.charges('realism:theft', 30) >= 3", "params": { "days": 2 } }
+          }
+        },
+        "realism:assault": {
+          "match": { "crimes": ["skyrim:assault"] },
+          "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 40 } } }
+        },
+        "realism:murder": {
+          "match": { "crimes": ["skyrim:murder"] },
+          "punishments": { "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } }
+        },
+        "realism:heresy": { "match": { "tags": ["heresy"] }, "punishments": { "labor": { "punishment": "labor:service", "params": { "days": 3 } } } }
+      }
+    }
+  },
   "encounters": {
-    "guards:arrest": { "responses": {
-      "guards:resist": {},
-      "guards:bribe":  { "when": "=charges('skyrim:murder') == 0",
-                         "params": { "price": "=300 * incidents('')" } },
-      "guards:persuade": { "when": "=offender.av('Speechcraft') >= 50" } } },
-    "ambush:roadside": { "responses": {
-      "ambush:fight":     {},
-      "ambush:run":       {} } } },
-
-  "modifiers": { "vanilla:guild_influence": {
-    "label": "$Vanilla_Guild",
-    "when": "=jurisdiction.is('skyrim:whiterun') and global('TGCrimeWhiterunTaken') == 1",
-    "effects": { "halve": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } },
-                 "keep":  { "remove": { "punishment": "skyrim:confiscation" } } } } },
-
+    "guards:arrest": {
+      "responses": {
+        "guards:resist": {},
+        "guards:bribe": { "when": "=charges('skyrim:murder') == 0", "params": { "price": "=300 * incidents('')" } },
+        "guards:persuade": { "when": "=offender.av('Speechcraft') >= 50" }
+      }
+    },
+    "ambush:roadside": { "responses": { "ambush:fight": {}, "ambush:run": {} } }
+  },
+  "modifiers": {
+    "vanilla:guild_influence": {
+      "label": "$Vanilla_Guild",
+      "when": "=jurisdiction.is('skyrim:whiterun') and global('TGCrimeWhiterunTaken') == 1",
+      "effects": {
+        "halve": { "scale": { "punishment": "skyrim:fine", "param": "gold", "by": 0.5 } },
+        "keep": { "remove": { "punishment": "skyrim:confiscation" } }
+      }
+    }
+  },
   "punishments": {
     "skyrim:confiscation": { "order": 10 },
-    "skyrim:fine": { "order": 20, "merge": { "gold": "sum" },
-      "conversions": { "serve": { "label": "$Vanilla_Serve", "to": "skyrim:jail",
-        "params": { "days": "=clamp(1, trunc(from.gold / 100), 7)",
-                    "skillLoss": "=trunc(from.gold / 10)" } } } },
+    "skyrim:fine": {
+      "order": 20,
+      "merge": { "gold": "sum" },
+      "conversions": {
+        "serve": {
+          "label": "$Vanilla_Serve",
+          "to": "skyrim:jail",
+          "params": { "days": "=clamp(1, trunc(from.gold / 100), 7)", "skillLoss": "=trunc(from.gold / 10)" }
+        }
+      }
+    },
     "labor:service": { "order": 30, "merge": { "days": "sum" } },
-    "skyrim:jail": { "order": 40, "merge": { "days": "sum", "skillLoss": "sum" },
-      "conversions": { "buy_off": { "label": "$Realism_BuyOff", "to": "skyrim:fine", "partial": "days",
-        "when": "=charges('skyrim:murder') == 0",
-        "params": { "gold": "=from.days * 200" } } } } }
+    "skyrim:jail": {
+      "order": 40,
+      "merge": { "days": "sum", "skillLoss": "sum" },
+      "conversions": {
+        "buy_off": {
+          "label": "$Realism_BuyOff",
+          "to": "skyrim:fine",
+          "partial": "days",
+          "when": "=charges('skyrim:murder') == 0",
+          "params": { "gold": "=from.days * 200" }
+        }
+      }
+    }
+  }
 }

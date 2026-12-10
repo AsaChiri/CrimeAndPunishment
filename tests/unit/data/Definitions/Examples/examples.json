@@ -1,9 +1,9 @@
-// The example definitions of docs/design/04 §3 and 05 §3 that no example mod has yet, and the tests' own.
+// Definitions of mods that the tests use, which no example mod has.
 {
   "crimes": {
     "talos:worship": { "title": "$Talos_Worship", "tags": ["heresy"], "fields": { "shrine": "form" } },
     "burglary:lockpick": { "title": "$Burglary_Lockpick", "tags": ["property"] },
-    // For 04 §4's "=arson.damage(incident.building) * 0.8".
+    // For "=arson.damage(incident.building) * 0.8".
     "arson:fire": { "title": "$Arson_Fire", "fields": { "building": "form" } },
     "test:vandalism": { "title": "$Vandalism", "fields": { "damage": "int", "public": "bool", "note": "string" } },
     // For the tests: a crime of any gold, violent or not.
@@ -11,7 +11,7 @@
     "test:violent_gold": { "title": "$TestViolentGold", "tags": ["violent"], "fields": { "gold": "int" } }
   },
   "punishments": {
-    // A second fine: a punishment of its own, with the built-in handler (04 §3.3).
+    // A second fine: a punishment of its own, with the built-in handler.
     "realism:penalty": { "title": "$Penalty", "params": { "gold": "int" }, "handler": "cnp:fine" },
     "labor:service": { "title": "$Labor", "params": { "days": "int" }, "handler": "0x800~Labor.esp",
                        "requires": "=offender.av('Health') >= 50" },

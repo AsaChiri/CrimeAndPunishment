@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/CrimeAndPunishment/schemas/definitions.schema.json",
   "title": "Crime and Punishment definitions",
-  "description": "Content the law can name by ID: crimes, encounters with their responses, punishments and presenters (docs/design/04 §3). Each ID is defined once, across all kinds and all mods.",
+  "description": "Content the law can name by ID: crimes, encounters with their responses, punishments and presenters. Each ID is defined once, across all kinds and all mods.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -34,12 +34,12 @@
   },
   "definitions": {
     "id": {
-      "description": "namespace:name; case is ignored",
+      "description": "A prefix and a name, such as my:theft; case is ignored",
       "type": "string",
       "pattern": "^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$"
     },
     "name": {
-      "description": "A plain name: a tag, a field, a parameter",
+      "description": "A plain name: a tag, a field, a param",
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
     },
@@ -64,7 +64,7 @@
       "exclusiveMinimum": 0
     },
     "params": {
-      "description": "Parameters, each with its type. One that nothing sets has its type's empty value: 0, false, empty text or no form",
+      "description": "Params, each with its type. One that nothing sets has its type's empty value: 0, false, empty text or no form",
       "type": "object",
       "propertyNames": { "$ref": "#/definitions/name" },
       "additionalProperties": { "enum": ["int", "float", "bool", "string", "form"] }

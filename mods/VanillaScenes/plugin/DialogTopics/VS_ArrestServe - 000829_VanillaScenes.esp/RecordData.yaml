@@ -2,7 +2,11 @@ FormKey: 000829:VanillaScenes.esp
 EditorID: VS_ArrestServe
 Name:
   TargetLanguage: English
-  Value: Take me to jail.
+  Values:
+  - Language: Chinese
+    String: "送我进监狱吧。"
+  - Language: English
+    String: Take me to jail.
 Branch: 000820:VanillaScenes.esp
 Quest: 000800:VanillaScenes.esp
 SubtypeName: CUST

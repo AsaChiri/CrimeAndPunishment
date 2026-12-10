@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: MIT
-; Crime and Punishment's Papyrus API (docs/design/05-extension-api.md §2). Handlers receive the events OnCnPEncounter, OnCnPEncounterEnded,
+; Crime and Punishment's Papyrus API. Handlers receive the events OnCnPEncounter, OnCnPEncounterEnded,
 ; OnCnPCustody, OnCnPCustodyEnded, OnCnPPunishment and OnCnPPunishmentEnded on their quest's scripts; CnP's events come as SKSE mod events.
 
 Scriptname CnP Hidden
@@ -33,7 +33,7 @@ Function ClearPunishmentsDue(Faction akJurisdiction, string asPunishment = "") g
 ; A path is a JSON Pointer into the law, such as "/jurisdictions/skyrim:whiterun"; "" is the whole law.
 string Function GetLaw(string asPath = "") global native                ; that part as JSON, "" if there is nothing
 string[] Function ListLaw(string asPath = "") global native             ; the names in that part
-; These return "" on success, otherwise the error; a change that fails leaves the law as it was.
+; These return "" on success, otherwise the error, in the game's language; a change that fails leaves the law as it was.
 string Function SetLaw(string asPath, string asJson) global native      ; replaces that part; "null" removes it; missing objects on the way are created
 string Function PatchLaw(string asPath, string asPatch) global native   ; merges a JSON Merge Patch into that part
 string Function ImportLaw(string asFile, bool abMerge = false) global native   ; Laws/<asFile>.json: replaces the law, or is merged into it

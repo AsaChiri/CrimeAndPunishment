@@ -1,2 +1,3 @@
 // A whole law that names a crime that isn't installed.
-{ "statutes": { "w:other": { "match": { "crimes": ["other:crime"] } } } }
+{ "jurisdictions": { "w:whiterun": { "faction": "CrimeFactionWhiterun", "presenter": "guards:conversation",
+                                     "statutes": { "w:other": { "match": { "crimes": ["other:crime"] } } } } } }

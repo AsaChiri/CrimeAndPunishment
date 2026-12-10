@@ -1,6 +1,8 @@
 // A law with comments of both kinds; PlainLaw.json is the same law without them.
 {
-  /* One statute, */ "statutes": {
-    "fmt:theft": { "match": { "crimes": ["skyrim:theft"] }, // what it is about
-                   "punishments": { "fine": { "punishment": "skyrim:fine", /* inline */ "params": { "gold": 10 } } } } }
+  /* One jurisdiction, */ "jurisdictions": {
+    "fmt:whiterun": { "faction": "CrimeFactionWhiterun", "presenter": "guards:conversation", // with one statute
+      "statutes": {
+        "fmt:theft": { "match": { "crimes": ["skyrim:theft"] }, // what it is about
+                       "punishments": { "fine": { "punishment": "skyrim:fine", /* inline */ "params": { "gold": 10 } } } } } } }
 }

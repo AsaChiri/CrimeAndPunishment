@@ -1,0 +1,9 @@
+$VanillaReports_Theft	偷窃
+$VanillaReports_HorseTheft	偷窃马匹
+$VanillaReports_Pickpocket	扒窃
+$VanillaReports_Trespass	非法入侵
+$VanillaReports_Assault	袭击
+$VanillaReports_Murder	谋杀
+$VanillaReports_Werewolf	被目击化身狼人
+$VanillaReports_DisturbingThePeace	扰乱治安
+$VanillaReports_Obstruction	妨碍卫兵

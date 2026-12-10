@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <map>
 #include <memory>
@@ -71,12 +72,26 @@ namespace cnp
 		std::vector<std::pair<std::string, Value>> _entries;
 	};
 
+	// A text the player reads: the $KEY of a text in CnP's translation files and the values of its {}, or text that is its own text, as the
+	// schema validator's English is. What a library said where CnP has its own text is the detail, which only the log has.
+	struct Message
+	{
+		std::string key;
+		std::vector<std::string> args;
+		std::string detail;
+
+		bool Empty() const { return key.empty(); }
+	};
+
 	struct Problem
 	{
 		std::string where;
-		std::string what;
+		Message what;
 	};
 	using Problems = std::vector<Problem>;
 
-	std::string Describe(const Problems& a_problems);
+	// Problems as text, a line each, with where each is. a_text gives a message's text: in the game's language for the player, in English for
+	// the log.
+	using MessageText = std::function<std::string(const Message&)>;
+	std::string Describe(const Problems& a_problems, const MessageText& a_text);
 }

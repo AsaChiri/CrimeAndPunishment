@@ -1,17 +1,26 @@
-// Necromancy, an example (docs/design/05 §6): the holds fine raising their dead 100 gold, and 4 more for each skill level the spell needs, which
+// Necromancy, an example: the holds fine raising their dead 100 gold, and 4 more for each skill level the spell needs, which
 // necromancy.skill gives: 100 for Raise Zombie, 500 for Dead Thrall. Merge it into the Vanilla law in CnP's menu, with CnP Example - Cpp
 // installed.
 {
   "$schema": "../../../../../../CrimeAndPunishment/schemas/law.schema.json",
-  "codes": {
-    "vanilla:hold": { "statutes": { "necromancy:desecration": {} } },
-    "vanilla:reach": { "statutes": { "necromancy:desecration": {} } }
-  },
-  "statutes": {
-    "necromancy:desecration": {
-      "title": "Desecration",
-      "match": { "crimes": ["necromancy:raising"] },
-      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } }
-    }
+  "jurisdictions": {
+    "skyrim:whiterun": { "statutes": { "necromancy:desecration": { "title": "$Necromancy_Desecration", "match": { "crimes": ["necromancy:raising"] },
+      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } } } } },
+    "skyrim:rift": { "statutes": { "necromancy:desecration": { "title": "$Necromancy_Desecration", "match": { "crimes": ["necromancy:raising"] },
+      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } } } } },
+    "skyrim:haafingar": { "statutes": { "necromancy:desecration": { "title": "$Necromancy_Desecration", "match": { "crimes": ["necromancy:raising"] },
+      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } } } } },
+    "skyrim:eastmarch": { "statutes": { "necromancy:desecration": { "title": "$Necromancy_Desecration", "match": { "crimes": ["necromancy:raising"] },
+      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } } } } },
+    "skyrim:falkreath": { "statutes": { "necromancy:desecration": { "title": "$Necromancy_Desecration", "match": { "crimes": ["necromancy:raising"] },
+      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } } } } },
+    "skyrim:pale": { "statutes": { "necromancy:desecration": { "title": "$Necromancy_Desecration", "match": { "crimes": ["necromancy:raising"] },
+      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } } } } },
+    "skyrim:hjaalmarch": { "statutes": { "necromancy:desecration": { "title": "$Necromancy_Desecration", "match": { "crimes": ["necromancy:raising"] },
+      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } } } } },
+    "skyrim:reach": { "statutes": { "necromancy:desecration": { "title": "$Necromancy_Desecration", "match": { "crimes": ["necromancy:raising"] },
+      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } } } } },
+    "skyrim:winterhold": { "statutes": { "necromancy:desecration": { "title": "$Necromancy_Desecration", "match": { "crimes": ["necromancy:raising"] },
+      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=100 + 4 * necromancy.skill(incident.effect)" } } } } } }
   }
 }

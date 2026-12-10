@@ -1,2 +1,2 @@
-// A part of a law to merge into the tests' small law: a title for its theft statute.
-{ "statutes": { "s:theft": { "title": "$Theft" } } }
+// A part of a law to merge into the tests' small law: a title for Whiterun's theft statute.
+{ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "title": "$Theft" } } } } }

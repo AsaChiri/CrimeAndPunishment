@@ -2,7 +2,11 @@ FormKey: 00086D:VanillaScenes.esp
 EditorID: VS_CompanionsCantPay
 Name:
   TargetLanguage: English
-  Value: I can't afford to pay.
+  Values:
+  - Language: Chinese
+    String: "我没钱来赔。"
+  - Language: English
+    String: I can't afford to pay.
 Branch: 000865:VanillaScenes.esp
 Quest: 000860:VanillaScenes.esp
 SubtypeName: CUST

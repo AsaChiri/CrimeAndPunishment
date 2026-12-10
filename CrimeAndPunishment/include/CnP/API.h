@@ -161,7 +161,7 @@ namespace CnP::API
 
 		// ---- The law and the definitions ----
 		// Paths are JSON Pointers; files are Laws/<file>.json, named without folder or extension. A change returns false when it is refused:
-		// the law stays as it was, and the errors go to a_errors, which may be null.
+		// the law stays as it was, and the errors, in the game's language, go to a_errors, which may be null.
 		virtual const char* GetLaw(const char* a_path, IScratch& a_scratch) const noexcept = 0;  // "" if there is nothing
 		virtual void ListLaw(const char* a_path, IStringSink& a_names) const noexcept = 0;
 		virtual bool SetLaw(const char* a_path, const char* a_json, IErrorSink* a_errors) noexcept = 0;

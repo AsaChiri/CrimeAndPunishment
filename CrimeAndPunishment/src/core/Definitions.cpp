@@ -97,7 +97,7 @@ namespace cnp
 
 	bool Definitions::LoadText(std::string_view a_text, const std::string& a_source, Problems& a_problems)
 	{
-		std::string error;
+		Message error;
 		const auto document = json::Parse(a_text, error);
 		if (!document) {
 			const auto before = _errors.size();
@@ -136,30 +136,30 @@ namespace cnp
 			return false;
 		}
 
-		auto whereDefined = [&](const Id& a_id) -> std::optional<std::string> {
+		auto whereDefined = [&](const Id& a_id) -> std::optional<Message> {
 			if (const auto it = _crimes.find(a_id); it != _crimes.end()) {
-				return it->second.source + " as a crime";
+				return Message{ "$CnP_Error_DefinedAsCrime", { it->second.source } };
 			}
 			if (const auto it = _encounters.find(a_id); it != _encounters.end()) {
-				return it->second.source + " as an encounter";
+				return Message{ "$CnP_Error_DefinedAsEncounter", { it->second.source } };
 			}
 			if (const auto it = _punishments.find(a_id); it != _punishments.end()) {
-				return it->second.source + " as a punishment";
+				return Message{ "$CnP_Error_DefinedAsPunishment", { it->second.source } };
 			}
 			if (const auto it = _presenters.find(a_id); it != _presenters.end()) {
-				return it->second.source + " as a presenter";
+				return Message{ "$CnP_Error_DefinedAsPresenter", { it->second.source } };
 			}
 			for (const auto& [encounterId, encounter] : _encounters) {
 				if (encounter.Response(a_id)) {
-					return encounter.source + " for " + encounterId;
+					return Message{ "$CnP_Error_DefinedAsResponse", { encounter.source, encounterId } };
 				}
 			}
 			return std::nullopt;
 		};
 		auto taken = [&](const Id& a_id, const std::string& a_where) {
-			const auto by = whereDefined(a_id);
+			auto by = whereDefined(a_id);
 			if (by) {
-				a_problems.push_back({ a_where, "already defined by " + *by });
+				a_problems.push_back({ a_where, std::move(*by) });
 			}
 			return by.has_value();
 		};
@@ -198,21 +198,21 @@ namespace cnp
 				encounter.handler.alias = String(entry, "alias");
 				encounter.params = ReadParams(entry);
 				if (encounter.handler.handler.empty()) {
-					a_problems.push_back({ where, "needs a handler" });
+					a_problems.push_back({ where, { "$CnP_Error_NeedsHandler" } });
 					continue;
 				}
 				if (Lower(encounter.handler.handler).starts_with("cnp:")) {
-					a_problems.push_back({ where + "/handler", "an encounter's handler is a quest" });
+					a_problems.push_back({ where + "/handler", { "$CnP_Error_EncounterHandlerQuest" } });
 					continue;
 				}
 				if (encounter.handler.alias.empty()) {
-					a_problems.push_back({ where, "needs an enforcer alias" });
+					a_problems.push_back({ where, { "$CnP_Error_NeedsAlias" } });
 					continue;
 				}
 				if (const auto* timeout = json::FindKey(entry, "timeoutHours")) {
 					encounter.timeoutHours = timeout->get<double>();
 				} else {
-					a_problems.push_back({ where, "needs timeoutHours" });
+					a_problems.push_back({ where, { "$CnP_Error_NeedsTimeout" } });
 					continue;
 				}
 				Json document = entry;
@@ -221,7 +221,7 @@ namespace cnp
 						const auto responseId = Lower(responseKey);
 						const auto responseWhere = where + "/responses/" + responseKey;
 						if (responseId == id) {
-							a_problems.push_back({ responseWhere, "already defined by " + a_source + " as an encounter" });
+							a_problems.push_back({ responseWhere, { "$CnP_Error_DefinedAsEncounter", { a_source } } });
 						}
 						if (responseId == id || taken(responseId, responseWhere)) {
 							document["responses"].erase(responseKey);
@@ -252,7 +252,7 @@ namespace cnp
 				punishment.params = ReadParams(entry);
 				const auto requirement = String(entry, "requires");
 				if (!requirement.empty()) {
-					std::string error;
+					Message error;
 					const auto isText = [&](std::string_view, std::string_view a_name) {
 						const auto* param = FindParam(punishment.params, a_name);
 						return param && param->type == ValueType::kString;
@@ -279,7 +279,7 @@ namespace cnp
 				presenter.handler.handler = String(entry, "handler");
 				presenter.handler.alias = String(entry, "alias");
 				if (Lower(presenter.handler.handler).starts_with("cnp:")) {
-					a_problems.push_back({ a_source + "/presenters/" + key + "/handler", "a presenter's handler is a quest" });
+					a_problems.push_back({ a_source + "/presenters/" + key + "/handler", { "$CnP_Error_PresenterHandlerQuest" } });
 					continue;
 				}
 				presenter.timeoutHours = entry["timeoutHours"].get<double>();
@@ -329,8 +329,11 @@ namespace cnp
 		Problems problems = _errors;
 		auto handler = [&](const Handler& a_handler, const std::string& a_source, std::string_view a_kind, const Id& a_id) {
 			if (!a_game.HasHandler(a_handler)) {
-				const auto alias = a_handler.alias.empty() ? std::string() : " with the alias '" + a_handler.alias + "'";
-				problems.push_back({ a_source + "/" + std::string(a_kind) + "/" + a_id, "handler '" + a_handler.handler + "'" + alias + " isn't there" });
+				Message missing{ "$CnP_Error_HandlerMissing", { a_handler.handler } };
+				if (!a_handler.alias.empty()) {
+					missing = { "$CnP_Error_HandlerAliasMissing", { a_handler.handler, a_handler.alias } };
+				}
+				problems.push_back({ a_source + "/" + std::string(a_kind) + "/" + a_id, std::move(missing) });
 			}
 		};
 		for (const auto& [id, definition] : _encounters) {
@@ -343,7 +346,7 @@ namespace cnp
 			handler(definition.handler, definition.source, "punishments", id);
 			for (const auto& name : definition.requirementNames) {
 				if (name.kind == ExprReference::Kind::kForm && !a_game.ResolveForm(name.text)) {
-					problems.push_back({ definition.source + "/punishments/" + id + "/requires", "form '" + name.text + "' isn't loaded" });
+					problems.push_back({ definition.source + "/punishments/" + id + "/requires", { "$CnP_Error_FormNotLoaded", { name.text } } });
 				}
 			}
 		}

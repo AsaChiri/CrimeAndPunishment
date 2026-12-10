@@ -10,7 +10,7 @@ namespace
 {
 	std::string AssaultFinePatch(std::string_view a_expression)
 	{
-		return std::format(R"x({{ "statutes": {{ "s:assault": {{ "punishments": {{ "fine": {{ "params": {{ "gold": "{}" }} }} }} }} }} }})x", a_expression);
+		return InEveryJurisdiction(std::format(R"x({{ "s:assault": {{ "punishments": {{ "fine": {{ "params": {{ "gold": "{}" }} }} }} }} }})x", a_expression));
 	}
 
 	double AssaultFineOf(const World& a_world, FormID a_jurisdiction = kWhiterun)
@@ -45,32 +45,33 @@ TEST_CASE("incidents(name) counts the open incidents the jurisdiction knows of a
 	}
 }
 
-TEST_CASE("incidents() of a statute counts what its match matches, as the jurisdiction's code changes it, whatever its when", "[counting]")
+TEST_CASE("incidents() of a statute counts what its match matches, whatever its when; one the jurisdiction doesn't define counts 0", "[counting]")
 {
-	SpecWorld world(R"x({ "statutes": { "s:assault": { "punishments": { "fine": { "params": { "gold": "=incidents('s:theft')" } } } } },
-	  "codes": { "s:pick": { "statutes": { "s:theft": { "match": { "crimes": ["skyrim:pickpocket"] } }, "s:assault": {} } },
-	             "s:none": { "statutes": { "s:assault": {} } },
-	             "s:off":  { "statutes": { "s:theft": { "when": "=false" }, "s:assault": {} } } },
-	  "jurisdictions": { "s:rift": { "code": "s:pick" }, "s:haafingar": { "code": "s:none" },
-	                     "s:reach": { "faction": "CrimeFactionReach", "code": "s:off", "presenter": "guards:conversation" } } })x");
-	for (const FormID jurisdiction : { kRift, kHaafingar, kReach }) {
-		world.Steal(jurisdiction, 1);
-		world.Steal(jurisdiction, 1);
-		world.ReportCrime("skyrim:pickpocket", jurisdiction);
-		world.ReportCrime("skyrim:assault", jurisdiction);
-	}
+	auto assaultFine = [](FormID a_jurisdiction, std::string_view a_when) {
+		SpecWorld world(std::format(R"x({{ "jurisdictions": {{
+		  "s:rift": {{ "statutes": {{
+		    "s:assault": {{ "punishments": {{ "fine": {{ "params": {{ "gold": "=incidents('s:pickings')" }} }} }} }},
+		    "s:pickings": {{ "match": {{ "crimes": ["skyrim:pickpocket"] }}, "when": "{}" }} }} }},
+		  "s:haafingar": {{ "statutes": {{
+		    "s:assault": {{ "punishments": {{ "fine": {{ "params": {{ "gold": "=incidents('s:pickings')" }} }} }} }} }} }} }} }})x",
+			a_when));
+		world.ReportCrime("skyrim:pickpocket", a_jurisdiction);
+		world.ReportCrime("skyrim:pickpocket", a_jurisdiction);
+		world.ReportCrime("skyrim:assault", a_jurisdiction);
+		return AssaultFineOf(world, a_jurisdiction);
+	};
 
-	SECTION("a code that matches pickpockets with s:theft counts them")
+	SECTION("a jurisdiction that defines s:pickings counts the pickpockets")
 	{
-		CHECK(AssaultFineOf(world, kRift) == 1);
+		CHECK(assaultFine(kRift, "=true") == 2);
 	}
-	SECTION("a statute not in the code counts 0")
+	SECTION("with a when that doesn't hold, it still counts them")
 	{
-		CHECK(AssaultFineOf(world, kHaafingar) == 0);
+		CHECK(assaultFine(kRift, "=false") == 2);
 	}
-	SECTION("turned off, it still counts what it matches")
+	SECTION("a statute the jurisdiction doesn't define counts 0")
 	{
-		CHECK(AssaultFineOf(world, kReach) == 2);
+		CHECK(assaultFine(kHaafingar, "=true") == 0);
 	}
 }
 
@@ -78,9 +79,8 @@ TEST_CASE("incidents() is every open incident the jurisdiction knows at the mome
 {
 	SECTION("each of three break-ins' charges sees 3")
 	{
-		SpecWorld world(R"x({ "statutes": { "s:burglary": { "match": { "crimes": ["burglary:lockpick"] },
-		    "punishments": { "f": { "punishment": "skyrim:fine", "params": { "gold": "=incidents('burglary:lockpick')" } } } } },
-		  "codes": { "s:code": { "statutes": { "s:burglary": {} } } } })x");
+		SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "statutes": { "s:burglary": { "match": { "crimes": ["burglary:lockpick"] },
+		    "punishments": { "f": { "punishment": "skyrim:fine", "params": { "gold": "=incidents('burglary:lockpick')" } } } } } } } })x");
 		world.ReportCrime("burglary:lockpick", kWhiterun);
 		world.ReportCrime("burglary:lockpick", kWhiterun);
 		world.ReportCrime("burglary:lockpick", kWhiterun);
@@ -133,7 +133,7 @@ TEST_CASE("days counts back from the present, and one exactly days old counts", 
 	}
 	SECTION("incidents() in a rule")
 	{
-		SpecWorld world(R"x({ "enforcement": { "s:rules": { "arrest": { "when": "=incidents('skyrim:theft', 1) >= 2" } } } })x");
+		SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "when": "=incidents('skyrim:theft', 1) >= 2" } } } } })x");
 		world.game.now = 10;
 		world.Steal(kWhiterun, 1);
 		world.game.now = 10.5;
@@ -164,8 +164,8 @@ TEST_CASE("incidents(name, days, 'known') counts by the day the jurisdiction lea
 	// realism.json: Whiterun shares murders with Haafingar after 2 days.
 	auto counted = [](std::string_view a_expression) {
 		World world(LawFile::kRealism);
-		world.Law(std::format(R"x({{ "codes": {{ "realism:hold": {{ "statutes": {{ "realism:murder": {{
-		    "punishments": {{ "cell": {{ "params": {{ "days": "{}" }} }} }} }} }} }} }} }})x",
+		world.Law(std::format(R"x({{ "jurisdictions": {{ "skyrim:haafingar": {{ "statutes": {{
+		                        "realism:murder": {{ "punishments": {{ "cell": {{ "params": {{ "days": "{}" }} }} }} }} }} }} }} }})x",
 					  a_expression),
 			true);
 		world.game.now = 1;

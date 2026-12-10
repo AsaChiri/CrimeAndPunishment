@@ -2,7 +2,11 @@ FormKey: 00086C:VanillaScenes.esp
 EditorID: VS_CompanionsPay
 Name:
   TargetLanguage: English
-  Value: Take your coin. (<Global=VS_CompanionsFine> gold)
+  Values:
+  - Language: Chinese
+    String: "这钱拿去吧。（给予<Global=VS_CompanionsFine>金币）"
+  - Language: English
+    String: Take your coin. (<Global=VS_CompanionsFine> gold)
 Branch: 000865:VanillaScenes.esp
 Quest: 000860:VanillaScenes.esp
 SubtypeName: CUST

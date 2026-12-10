@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Crimes that scripts report: Vanilla Reports' versions of the original game's scripts that add a bounty (docs/design/03 §5.3), and a mod's report
-// built in steps with CnP's Papyrus API (05 §2).
+// Crimes that scripts report: Vanilla Reports' versions of the original game's scripts that add a bounty, and a mod's report
+// built in steps with CnP's Papyrus API.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 
@@ -153,7 +153,7 @@ TEST_CASE("a mod's report built in steps with the Papyrus API is recorded once i
 	ImportLaw("Vanilla");
 	Pardon(kWhiterun);
 	// The theft is charged only while it is of one item: a field set after the report was sent would end the charge.
-	SetLaw("/statutes/vanilla:theft/when", R"("=incident.count == 1")");
+	SetLaw("/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/when", R"("=incident.count == 1")");
 	const auto mark = EventMark();
 
 	const auto unsent = BeginTheft();

@@ -122,7 +122,7 @@ namespace cnp
 			return Utf8Path(file);
 		}
 		if (file.empty() || file.find_first_of("/\\:") != std::string_view::npos) {
-			return std::unexpected<std::string>("name the law file without a folder or extension, such as MyLaw");
+			return std::unexpected<std::string>(_core.Say({ { "", { "$CnP_Error_LawFileName" } } }));
 		}
 		return _laws / Utf8Path(std::string(file) + ".json");
 	}
@@ -405,7 +405,7 @@ namespace cnp
 	{
 		Guarded([&] {
 			for (const auto& error : _core.Errors()) {
-				a_errors.Add(Describe({ error }).c_str());
+				a_errors.Add(_core.Say({ error }).c_str());
 			}
 		});
 	}

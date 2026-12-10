@@ -1,4 +1,4 @@
-# CnP Starter Pack - Vanilla Reports: reports the engine's crimes to CnP when the engine does (docs/design/03 §5.3).
+# CnP Starter Pack - Vanilla Reports: reports the engine's crimes to CnP when the engine does.
 add_commonlibsse_plugin(VanillaReports
 	NAME "CnP Starter Pack - Vanilla Reports"
 	AUTHOR "Crime and Punishment contributors"
@@ -16,4 +16,4 @@ target_compile_options(VanillaReports PRIVATE /W4 /permissive- /utf-8 /Zc:__cplu
 cnp_mod(VanillaReports FOLDER "CnP Starter Pack - Vanilla Reports" DLL VanillaReports)
 # Its versions of the original game's scripts call CnP's Papyrus API.
 cnp_mod_scripts(VanillaReports Source/Scripts IMPORTS "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/papyrus")
-install(DIRECTORY SKSE Source DESTINATION . COMPONENT VanillaReports)
+install(DIRECTORY SKSE Interface Source DESTINATION . COMPONENT VanillaReports)

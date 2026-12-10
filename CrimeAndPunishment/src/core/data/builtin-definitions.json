@@ -1,4 +1,4 @@
-// CnP's built-in definitions (04 §3.4): the engine's fine, confiscation and jail, which the built-in handlers carry out, and the escape
+// CnP's built-in definitions: the engine's fine, confiscation and jail, which the built-in handlers carry out, and the escape
 // from its jail. Compiled into CrimeAndPunishment.dll.
 {
   "crimes": {

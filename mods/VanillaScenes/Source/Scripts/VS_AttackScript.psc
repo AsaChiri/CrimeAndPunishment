@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; CnP Starter Pack - Vanilla Scenes: the guards' attack, and yielding (docs/design/03 §5.2). The quest handles the encounter guards:attack: the
+; CnP Starter Pack - Vanilla Scenes: the guards' attack, and yielding. The quest handles the encounter guards:attack: the
 ; enforcer fights the player, with the guards of its crime faction who see them, until the player yields or no attacker is left. Outside an encounter,
 ; the player yields to the nearest guard who fights them.
 Scriptname VS_AttackScript extends Quest

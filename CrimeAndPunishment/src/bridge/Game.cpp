@@ -2,6 +2,7 @@
 #include "bridge/Game.h"
 
 #include "bridge/BuiltinHandlers.h"
+#include "bridge/Text.h"
 #include "core/Definitions.h"
 
 #include <CLIBUtil/distribution.hpp>
@@ -36,7 +37,7 @@ namespace cnp::bridge
 			std::shared_ptr<RE::TESCondition> condition;
 		};
 
-		// How the condition parser (06 §2) reads a parameter, by its type (extern/DynamicStringDistributor/src/ConditionParser.cpp,
+		// How the condition parser reads a parameter, by its type (extern/DynamicStringDistributor/src/ConditionParser.cpp,
 		// ParseVoidParam): as a number, as a name, which it gives the value UnknownName returns if it doesn't know it, or else as a form.
 		bool IsNumber(RE::SCRIPT_PARAM_TYPE a_type)
 		{
@@ -61,16 +62,17 @@ namespace cnp::bridge
 			}
 		}
 
-		std::string NotFoundError(const RE::TESConditionItem& a_item, std::string_view a_line)
+		// a_number is the condition's, from 1.
+		std::optional<Message> NotFoundError(const RE::TESConditionItem& a_item, std::size_t a_number, const std::string& a_line)
 		{
 			const auto& data = a_item.data;
 			const auto subject = a_line.substr(0, a_line.find_first_of(" \t"));
 			if (data.object.get() != RE::CONDITIONITEMOBJECT::kRef && subject != "Self" && subject != "Target" && subject != "CombatTarget") {
-				return std::format("{} isn't found", subject);
+				return Message{ "$CnP_Error_ConditionSubjectNotFound", { std::to_string(a_number), a_line, subject } };
 			}
 			const auto id = static_cast<std::uint32_t>(data.functionData.function.get());
 			if (id >= RE::SCRIPT_FUNCTION::Commands::kScriptCommandsEnd) {
-				return {};
+				return std::nullopt;
 			}
 			const auto& function = RE::SCRIPT_FUNCTION::GetFirstScriptCommand()[id];
 			for (std::size_t i = 0; i < std::min<std::size_t>(function.numParams, 2); ++i) {
@@ -81,10 +83,10 @@ namespace cnp::bridge
 				const bool missing = unknown ? static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(value)) == *unknown
 											 : !IsNumber(type) && !value && !param.optional;
 				if (missing) {
-					return std::format("its {} isn't found", param.paramName ? param.paramName : "parameter");
+					return Message{ "$CnP_Error_ConditionParamNotFound", { std::to_string(a_number), a_line, param.paramName ? param.paramName : "" } };
 				}
 			}
-			return {};
+			return std::nullopt;
 		}
 
 		bool AnyOf(RE::TESForm* a_formOrList, const std::function<bool(RE::TESForm*)>& a_test)
@@ -210,7 +212,7 @@ namespace cnp::bridge
 		return 0x14;
 	}
 
-	// As the condition parser finds a form (04 §2). An editor ID needs powerofthree's Tweaks; an ID with its load-order index names no form.
+	// As the condition parser finds a form. An editor ID needs powerofthree's Tweaks; an ID with its load-order index names no form.
 	FormID Game::ResolveForm(std::string_view a_text) const
 	{
 		const auto record = RecordOf(a_text);
@@ -352,8 +354,7 @@ namespace cnp::bridge
 		return true;
 	}
 
-	// The engine sets the prison faction when it jails the player, and clears it on release, escape and ClearPrison
-	// (docs/research/vanilla-crime-system.md §5).
+	// The engine sets the prison faction when it jails the player, and clears it on release, escape and ClearPrison.
 	bool Game::InJail() const
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
@@ -362,7 +363,7 @@ namespace cnp::bridge
 
 	// The parser skips a line it can't read, leaves what it doesn't find unset, and throws on a number it can't read (CLibUtil's
 	// to_num), so each line is built on its own and checked.
-	std::shared_ptr<const ICondition> Game::CompileConditions(const std::vector<std::string>& a_conditions, std::string& a_error) const
+	std::shared_ptr<const ICondition> Game::CompileConditions(const std::vector<std::string>& a_conditions, Message& a_error) const
 	{
 		auto compiled = std::make_shared<Condition>();
 		const RE::TESConditionItem* last = nullptr;
@@ -377,13 +378,11 @@ namespace cnp::bridge
 			const auto* item = !read || !compiled->condition ? nullptr : last ? last->next
 																			  : compiled->condition->head;
 			if (!item) {
-				a_error = std::format("condition {}, {}, doesn't parse: it is Subject Function Param [Param] Op Value [AND|OR], with NONE for a "
-									  "parameter the function doesn't take",
-					i + 1, line);
+				a_error = { "$CnP_Error_ConditionDoesntParse", { std::to_string(i + 1), line } };
 				return nullptr;
 			}
-			if (const auto notFound = NotFoundError(*item, line); !notFound.empty()) {
-				a_error = std::format("condition {}, {}: {}", i + 1, line, notFound);
+			if (auto notFound = NotFoundError(*item, i + 1, line)) {
+				a_error = std::move(*notFound);
 				return nullptr;
 			}
 			last = item;
@@ -557,5 +556,15 @@ namespace cnp::bridge
 	void Game::Log(std::string_view a_text)
 	{
 		logger::info("{}", a_text);
+	}
+
+	std::string Game::Say(const Message& a_message) const
+	{
+		return Tr(a_message.key, a_message.args);
+	}
+
+	std::string Game::SayInEnglish(const Message& a_message) const
+	{
+		return TrInEnglish(a_message.key, a_message.args);
 	}
 }

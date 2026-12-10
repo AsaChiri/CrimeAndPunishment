@@ -33,7 +33,9 @@ TEST_CASE("law files and definition files may contain comments, and parse to the
 TEST_CASE("an ID is namespace:name wherever one is required", "[format]")
 {
 	const Installed noReporter{ .vanillaReports = false };
-	const auto matching = [](std::string_view a_id) { return ReplaceAtSigns(R"({ "statutes": { "s:theft": { "match": { "crimes": ["@"] } } } })", a_id); };
+	const auto matching = [](std::string_view a_id) {
+		return ReplaceAtSigns(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "match": { "crimes": ["@"] } } } } } })", a_id);
+	};
 	SECTION("skyrim:theft is accepted in the law")
 	{
 		SpecWorld w;
@@ -64,19 +66,21 @@ TEST_CASE("IDs in the law match whatever their case, among themselves and with w
 	World w(LawFile::kRealism);
 	SECTION("match.crimes [\"Skyrim:Theft\"] charges an incident reported as skyrim:theft")
 	{
-		w.Law(R"({ "statutes": { "realism:theft": { "match": { "crimes": ["Skyrim:Theft"] } } } })", true);
+		w.Law(R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "realism:theft": { "match": { "crimes": ["Skyrim:Theft"] } } } } } })", true);
 		w.Necklace();
 		CHECK(w.Charged(kWhiterun, "realism:theft") == 1);
 	}
-	SECTION("\"code\": \"REALISM:HOLD\" resolves realism:hold")
+	SECTION("match.statutes [\"REALISM:THEFT\"] names realism:theft")
 	{
-		CHECK(w.core.SetLaw("/jurisdictions/skyrim:whiterun/code", R"("REALISM:HOLD")").empty());
+		CHECK(w.core.SetLaw("/jurisdictions/skyrim:whiterun/enforcement/arrest/match", R"({ "statutes": ["REALISM:THEFT"] })").empty());
+		w.game.AddGuard(kGuard, kWhiterun);
 		w.Necklace();
-		CHECK(w.Charged(kWhiterun, "realism:theft") == 1);
+		w.core.Update();
+		CHECK(w.core.GetRunningEncounter() == "guards:arrest");
 	}
 	SECTION("\"encounter\": \"Guards:Arrest\" names guards:arrest")
 	{
-		CHECK(w.core.SetLaw("/enforcement/realism:whiterun/arrest/encounter", R"("Guards:Arrest")").empty());
+		CHECK(w.core.SetLaw("/jurisdictions/skyrim:whiterun/enforcement/arrest/encounter", R"("Guards:Arrest")").empty());
 		w.game.AddGuard(kGuard, kWhiterun);
 		w.Necklace();
 		w.core.Update();
@@ -113,23 +117,23 @@ TEST_CASE("paths and merges find keys whatever their case, and a key keeps its f
 	}
 	SECTION("a path takes an array's element by its index, as JSON Pointers do")
 	{
-		CHECK(w.core.GetLaw("/statutes/realism:theft/match/crimes/0") == R"("skyrim:theft")");
-		CHECK(w.core.GetLaw("/statutes/realism:theft/match/crimes/1").empty());
-		CHECK(w.core.GetLaw("/statutes/realism:theft/match/crimes/first").empty());
+		CHECK(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/match/crimes/0") == R"("skyrim:theft")");
+		CHECK(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/match/crimes/1").empty());
+		CHECK(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/match/crimes/first").empty());
 	}
-	SECTION("SetLaw(\"/statutes/Realism:Theft\", …) replaces realism:theft, which ListLaw still shows as realism:theft")
+	SECTION("SetLaw(\"/jurisdictions/skyrim:whiterun/statutes/Realism:Theft\", …) replaces realism:theft, which ListLaw still shows as realism:theft")
 	{
-		auto statute = Parsed(w.core.GetLaw("/statutes/realism:theft"));
+		auto statute = Parsed(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft"));
 		statute["title"] = "$Changed";
-		CHECK(w.core.SetLaw("/statutes/Realism:Theft", statute.dump()).empty());
-		CHECK(w.core.GetLaw("/statutes/realism:theft/title") == R"("$Changed")");
-		CHECK(Sorted(w.core.ListLaw("/statutes")) == statutes);
+		CHECK(w.core.SetLaw("/jurisdictions/skyrim:whiterun/statutes/Realism:Theft", statute.dump()).empty());
+		CHECK(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/title") == R"("$Changed")");
+		CHECK(Sorted(w.core.ListLaw("/jurisdictions/skyrim:whiterun/statutes")) == statutes);
 	}
 	SECTION("a merge-patch key Realism:Theft changes realism:theft, which ListLaw still shows as realism:theft")
 	{
-		CHECK(w.core.PatchLaw("", R"({ "statutes": { "Realism:Theft": { "title": "$Changed" } } })").empty());
-		CHECK(w.core.GetLaw("/statutes/realism:theft/title") == R"("$Changed")");
-		CHECK(Sorted(w.core.ListLaw("/statutes")) == statutes);
+		CHECK(w.core.PatchLaw("", R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "Realism:Theft": { "title": "$Changed" } } } } })").empty());
+		CHECK(w.core.GetLaw("/jurisdictions/skyrim:whiterun/statutes/realism:theft/title") == R"("$Changed")");
+		CHECK(Sorted(w.core.ListLaw("/jurisdictions/skyrim:whiterun/statutes")) == statutes);
 	}
 }
 
@@ -194,14 +198,14 @@ TEST_CASE("every ID and name ignores case, in the API, the law, reports and expr
 	}
 	SECTION("a field: incident.UNITVALUE in an expression")
 	{
-		SpecWorld w(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": "=incident.UNITVALUE" } } } } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": "=incident.UNITVALUE" } } } } } } } })");
 		w.Steal(kWhiterun, 300);
 		CHECK(w.ChargeValue(kWhiterun, "skyrim:theft", "skyrim:fine", "gold") == 300);
 	}
 	SECTION("a param: \"GOLD\" in a statute")
 	{
-		SpecWorld w(R"({ "statutes": { "s:theft": { "punishments": { "fine": null,
-		                   "fee": { "punishment": "skyrim:fine", "params": { "GOLD": 70 } } } } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": null,
+		                   "fee": { "punishment": "skyrim:fine", "params": { "GOLD": 70 } } } } } } } })");
 		w.Steal(kWhiterun, 300);
 		CHECK(w.ChargeValue(kWhiterun, "skyrim:theft", "skyrim:fine", "gold") == 70);
 	}
@@ -273,13 +277,13 @@ TEST_CASE("when, a forget entry's while and a punishment's requires take only an
 {
 	SECTION("\"when\": \"=false\" never holds")
 	{
-		SpecWorld w(R"({ "statutes": { "s:theft": { "when": "=false" } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": "=false" } } } } })");
 		w.Steal(kWhiterun, 30);
 		CHECK(w.Charged(kWhiterun) == 0);
 	}
 	const Cases refused{
-		{ "\"when\": true", R"({ "statutes": { "s:theft": { "when": true } } })" },
-		{ "\"when\": false", R"({ "statutes": { "s:theft": { "when": false } } })" },
+		{ "\"when\": true", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": true } } } } })" },
+		{ "\"when\": false", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": false } } } } })" },
 		{ "\"while\": true", R"({ "jurisdictions": { "s:whiterun": { "forget": { "f": { "afterDays": 1, "while": true } } } } })" },
 		{ "\"while\": \"away()\"", R"x({ "jurisdictions": { "s:whiterun": { "forget": { "f": { "afterDays": 1, "while": "away()" } } } } })x" }
 	};
@@ -300,10 +304,11 @@ TEST_CASE("when, a forget entry's while and a punishment's requires take only an
 TEST_CASE("conditions can be given wherever when can; every condition, and when, must hold", "[format]")
 {
 	const Cases places{
-		{ "a statute", R"({ "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 1"] } } })" },
-		{ "a statute punishment", R"({ "statutes": { "s:theft": { "punishments": { "goods": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })" },
+		{ "a statute", R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })" },
+		{ "a statute punishment",
+			R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "goods": { "conditions": ["Self IsSneaking NONE == 1"] } } } } } } })" },
 		{ "a share", R"({ "jurisdictions": { "s:whiterun": { "share": { "s": { "with": ["s:rift"], "conditions": ["Self IsSneaking NONE == 1"] } } } } })" },
-		{ "a rule", R"({ "enforcement": { "s:rules": { "arrest": { "conditions": ["Self IsSneaking NONE == 1"] } } } })" },
+		{ "a rule", R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })" },
 		{ "a law response", R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })" },
 		{ "a modifier", R"({ "modifiers": { "s:m": { "label": "$M", "conditions": ["Self IsSneaking NONE == 1"] } } })" },
 		{ "a conversion", R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })" }
@@ -317,7 +322,8 @@ TEST_CASE("conditions can be given wherever when can; every condition, and when,
 	}
 	SECTION("[\"Self IsGuard NONE == 1\", \"Self GetDetected PlayerRef == 1\"] fails when either fails")
 	{
-		SpecWorld w(R"({ "enforcement": { "s:rules": { "arrest": { "who": { "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] } } } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": {
+		                   "who": { "conditions": ["Self IsGuard NONE == 1", "Self GetDetected PlayerRef == 1"] } } } } } })");
 		const auto enforcer = [&] {
 			w.Steal(kWhiterun, 30);
 			w.core.Update();
@@ -342,7 +348,8 @@ TEST_CASE("conditions can be given wherever when can; every condition, and when,
 	}
 	SECTION("with when and conditions, both must hold")
 	{
-		SpecWorld w(R"({ "statutes": { "s:theft": { "when": "=incident.unitValue > 100", "conditions": ["Self IsSneaking NONE == 1"] } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": {
+		                   "s:theft": { "when": "=incident.unitValue > 100", "conditions": ["Self IsSneaking NONE == 1"] } } } } })");
 		SECTION("both hold")
 		{
 			w.Steal(kWhiterun, 300);
@@ -362,7 +369,7 @@ TEST_CASE("conditions can be given wherever when can; every condition, and when,
 	}
 	SECTION("a statute whose conditions fail charges nothing")
 	{
-		SpecWorld w(R"({ "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 1"] } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })");
 		w.game.failing.insert({ "Self IsSneaking NONE == 1", 0 });
 		w.Steal(kWhiterun, 30);
 		CHECK(w.Charged(kWhiterun) == 0);
@@ -377,7 +384,7 @@ TEST_CASE("conditions can be given wherever when can; every condition, and when,
 	}
 	SECTION("a rule whose conditions fail doesn't apply")
 	{
-		SpecWorld w(R"({ "enforcement": { "s:rules": { "arrest": { "conditions": ["Self IsSneaking NONE == 1"] } } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "conditions": ["Self IsSneaking NONE == 1"] } } } } })");
 		w.game.failing.insert({ "Self IsSneaking NONE == 1", 0 });
 		w.Steal(kWhiterun, 30);
 		w.core.Update();
@@ -389,8 +396,8 @@ TEST_CASE("a form is written 0x123~Plugin.esp or as an editor ID, and the core g
 {
 	SpecWorld w;
 	const auto riftGuardComes = [&](std::string_view a_form) {
-		REQUIRE(w.core.PatchLaw("", ReplaceAtSigns(R"({ "jurisdictions": { "s:rift": { "faction": "@" } },
-		                                      "enforcement": { "s:rift_rules": { "arrest": { "who": { "faction": "@" } } } } })",
+		REQUIRE(w.core.PatchLaw("", ReplaceAtSigns(R"({ "jurisdictions": { "s:rift": { "faction": "@",
+		                                      "enforcement": { "arrest": { "who": { "faction": "@" } } } } } })",
 										a_form))
 					.empty());
 		w.game.AddGuard(kGuard, kRift);

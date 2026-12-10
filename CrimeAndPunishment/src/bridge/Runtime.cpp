@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bridge/Runtime.h"
 
+#include "bridge/Text.h"
+
 #include <CLIBUtil/simpleINI.hpp>
 #include <MergeMapperPluginAPI.h>
 
@@ -52,7 +54,7 @@ namespace cnp::bridge
 		_core.SetShadow(clib_util::ini::get_value(settings, shadow, "Diagnostics", "bShadowMode"));
 	}
 
-	// Sets g_mergeMapperInterface, which the condition parser and Game::ResolveForm ask (06 §2).
+	// Sets g_mergeMapperInterface, which the condition parser and Game::ResolveForm ask.
 	void Runtime::OnPostPostLoad()
 	{
 		if (MergeMapperPluginAPI::GetMergeMapperInterface001()) {
@@ -64,6 +66,7 @@ namespace cnp::bridge
 	{
 		RE::ScriptEventSourceHolder::GetSingleton()->AddEventSink<RE::TESFormDeleteEvent>(this);
 		Problems problems;
+		LoadTexts(kFolder);
 		_core.GetDefinitions().LoadDirectory(kFolder / "Definitions", problems);
 		_game.FindStoryEventKeywords();
 		logger::info("definitions read: {} crimes, {} encounters, {} punishments, {} presenters", _core.GetDefinitions().Crimes().size(),
@@ -194,12 +197,12 @@ namespace cnp::bridge
 		if (!_core.Stopped()) {
 			return;
 		}
-		const auto errors = Describe(_core.Errors());
-		logger::error("CnP stopped for this session:\n{}", errors);
+		const auto errors = _core.Say(_core.Errors());
+		logger::error("CnP stopped for this session:\n{}", _core.Logged(_core.Errors()));
 		constexpr std::size_t kShown = 900;
-		std::string text = "Crime and Punishment stopped for this session. Fix the cause and load again.\n\n" + errors.substr(0, kShown);
+		std::string text = Tr("$CnP_StoppedForSession") + "\n\n" + errors.substr(0, kShown);
 		if (errors.size() > kShown) {
-			text += "\n...\nThe rest is in CrimeAndPunishment.log.";
+			text += "\n...\n" + Tr("$CnP_RestInLog");
 		}
 		RE::DebugMessageBox(text.c_str());
 	}

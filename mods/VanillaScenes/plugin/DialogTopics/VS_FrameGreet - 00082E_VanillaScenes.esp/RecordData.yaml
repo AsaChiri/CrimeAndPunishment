@@ -2,7 +2,11 @@ FormKey: 00082E:VanillaScenes.esp
 EditorID: VS_FrameGreet
 Name:
   TargetLanguage: English
-  Value: What's the problem?
+  Values:
+  - Language: Chinese
+    String: "出了什么问题？"
+  - Language: English
+    String: What's the problem?
 Branch: 00082D:VanillaScenes.esp
 Quest: 000812:VanillaScenes.esp
 Subtype: ForceGreet

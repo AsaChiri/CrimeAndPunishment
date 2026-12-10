@@ -128,7 +128,7 @@ namespace cnp::ui
 					const auto crime = a_values.Text(0);
 					const auto id =
 						a_client.Api().Report({ .crime = crime.c_str(), .victim = a_values.Form(1), .jurisdiction = a_values.Form(2), .fields = nullptr, .fieldCount = 0 });
-					return id ? std::format("incident {}", id) : std::string("0: the crime isn't registered");
+					return id ? std::format("incident {}", id) : std::string("$CnP_Error_CrimeNotRegistered");
 				} },
 			Function{ "Pardon",
 				[](const Client& a_client, const Values& a_values) {
@@ -197,7 +197,7 @@ namespace cnp::ui
 			{
 				auto choices = a_view.DefinitionChoices("/crimes");
 				std::ranges::move(a_view.TagChoices(), std::back_inserter(choices));
-				std::ranges::move(a_view.LawChoices("/statutes"), std::back_inserter(choices));
+				std::ranges::move(a_view.StatuteChoices(), std::back_inserter(choices));
 				return choices;
 			}
 		case ArgKind::kIncident:
@@ -218,21 +218,21 @@ namespace cnp::ui
 		}
 	}
 
-	std::string RunCommand(const Client& a_client, const Forms& a_forms, const Snapshot& a_snapshot, const Command& a_command, const std::vector<std::string>& a_values)
+	Words RunCommand(const Client& a_client, const Forms& a_forms, const Snapshot& a_snapshot, const Command& a_command, const std::vector<std::string>& a_values)
 	{
 		const auto* function = FunctionOf(a_command);
 		if (!function) {
-			return std::format("the menu can't call {}", a_command.function);
+			return { "$CnP_Error_CantCall", { a_command.function } };
 		}
 		for (std::size_t i = 0; i < a_command.args.size(); ++i) {
 			const auto& arg = a_command.args[i];
 			const bool given = i < a_values.size() && !a_values[i].empty();
 			const bool fromSelection = arg.selected && a_forms.selected && !a_forms.selected().empty();
 			if (arg.required && !given && !fromSelection) {
-				return std::format("{} is required", arg.name);
+				return { "$CnP_Error_Required", { arg.name } };
 			}
 		}
 		const Values values{ .forms = a_forms, .snapshot = a_snapshot, .command = a_command, .texts = a_values };
-		return function->call(a_client, values);
+		return { function->call(a_client, values) };
 	}
 }

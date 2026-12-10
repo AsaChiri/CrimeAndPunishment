@@ -41,7 +41,7 @@ else()
 endif()
 
 # cnp_mod_plugin(<mod> <folder> <file>): builds the plugin <file>, such as CrimeAndPunishment.esm, from its Spriggit text in <folder> into the
-# current binary folder with its SEQ file, if it has one, and installs them as the mod's.
+# current binary folder with its SEQ file and, if it is localized, its strings files (Strings.cmake), and installs them as the mod's.
 function(cnp_mod_plugin mod folder file)
 	if(NOT CNP_DOTNET)
 		return()
@@ -53,9 +53,11 @@ function(cnp_mod_plugin mod folder file)
 	set(seq "${CMAKE_CURRENT_BINARY_DIR}/SEQ/${name}.seq")
 	add_custom_command(
 		OUTPUT "${plugin}"
+		COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/Strings"
 		COMMAND "${CNP_DOTNET}" tool run spriggit deserialize -i "${folder}" -o "${plugin}"
+		COMMAND "${CMAKE_COMMAND}" "-DPLUGIN=${plugin}" -P "${PROJECT_SOURCE_DIR}/cmake/Strings.cmake"
 		COMMAND "${CNP_DOTNET}" "${CNP_SEQ_FILE}" "${plugin}" "${seq}"
-		DEPENDS ${records} "${CNP_DOTNET_TOOLS}" "${CNP_SEQ_FILE}"
+		DEPENDS ${records} "${CNP_DOTNET_TOOLS}" "${CNP_SEQ_FILE}" "${PROJECT_SOURCE_DIR}/cmake/Strings.cmake"
 		WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
 		COMMENT "Building ${file} from its text"
 		VERBATIM)
@@ -63,6 +65,7 @@ function(cnp_mod_plugin mod folder file)
 	add_dependencies(${mod}_plugin cnp_dotnet_tools cnp_seq_file)
 	install(FILES "${plugin}" DESTINATION . COMPONENT ${mod})
 	install(FILES "${seq}" DESTINATION SEQ COMPONENT ${mod} OPTIONAL)
+	install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Strings" DESTINATION . COMPONENT ${mod} OPTIONAL)
 	set_property(GLOBAL APPEND PROPERTY CNP_MOD_TARGETS ${mod}_plugin)
 endfunction()
 

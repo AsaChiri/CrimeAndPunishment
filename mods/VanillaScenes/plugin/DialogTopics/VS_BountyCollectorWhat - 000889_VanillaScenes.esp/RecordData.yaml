@@ -2,7 +2,11 @@ FormKey: 000889:VanillaScenes.esp
 EditorID: VS_BountyCollectorWhat
 Name:
   TargetLanguage: English
-  Value: What do you want?
+  Values:
+  - Language: Chinese
+    String: "你想要什么？"
+  - Language: English
+    String: What do you want?
 Branch: 000887:VanillaScenes.esp
 Quest: 000880:VanillaScenes.esp
 SubtypeName: CUST

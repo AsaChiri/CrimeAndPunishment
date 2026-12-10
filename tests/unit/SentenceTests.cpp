@@ -8,7 +8,7 @@ using namespace cnp::test;
 
 TEST_CASE("GetSentence gives a sentence ID, or 0 if there is nothing to sentence", "[sentences]")
 {
-	SpecWorld w(R"x({ "statutes": { "s:theft": { "when": "=global('0x801~Favor.esp') == 0" } } })x");
+	SpecWorld w(R"x({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": "=global('0x801~Favor.esp') == 0" } } } } })x");
 	w.Steal(kWhiterun, 150);
 	REQUIRE(w.Custody(kWhiterun));
 	CHECK(w.core.GetSentence() != 0);
@@ -39,8 +39,8 @@ TEST_CASE("punishments merge, crimes don't: each report is its own incident and 
 	}
 	SECTION("different IDs never merge, though both use cnp:fine")
 	{
-		SpecWorld w(R"({ "statutes": { "s:assault": { "punishments": { "fine": { "params": { "gold": 100 } }, "jail": null,
-		                 "penalty": { "punishment": "realism:penalty", "params": { "gold": 50 } } } } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:assault": { "punishments": { "fine": { "params": { "gold": 100 } }, "jail": null,
+		                 "penalty": { "punishment": "realism:penalty", "params": { "gold": 50 } } } } } } } })");
 		w.ReportCrime("skyrim:assault", kWhiterun);
 		const auto sentence = w.Sentence(kWhiterun);
 		CHECK(Has(w.core.GetPunishments(sentence), "skyrim:fine"));
@@ -163,7 +163,7 @@ TEST_CASE("requires reads the sentence's values after modifiers and conversions"
 {
 	// test:pledge requires offender.gold >= sentence.value('skyrim:fine', 'gold').
 	PunishmentWorld world;
-	world.Law(R"({ "statutes": { "realism:theft": { "punishments": { "pledge": { "punishment": "test:pledge" } } } } })", true);
+	world.Law(R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "realism:theft": { "punishments": { "pledge": { "punishment": "test:pledge" } } } } } } })", true);
 	world.game.globals[kTGWhiterun] = 1;
 	world.game.actorValues[{ kPlayer, "gold" }] = 80;
 	world.Necklace();
@@ -301,9 +301,7 @@ TEST_CASE("AcceptSentence refuses a sentence that is out of date", "[sentences]"
 	SECTION("the law changed: the siege's SetLaw(Fine, Tripled); asked again, the fine is 450")
 	{
 		const auto sentence = world.Sentence(kWhiterun);
-		REQUIRE(world.core.SetLaw("/codes/realism:whiterun/statutes/realism:theft/punishments/fine/params/gold",
-							  R"x("=floor(incident.count * incident.unitValue * 1.5)")x")
-					.empty());
+		REQUIRE(world.core.SetLaw(kSiegeFine, kTripled).empty());
 		CHECK_FALSE(world.core.AcceptSentence(sentence));
 		CHECK(ValueOf(world, world.core.GetSentence(), "skyrim:fine", "gold") == 450);
 	}
@@ -331,7 +329,8 @@ TEST_CASE("AcceptSentence refuses a sentence that is out of date", "[sentences]"
 	}
 	SECTION("a global variable changed a charge's value")
 	{
-		world.Law(R"x({ "statutes": { "realism:theft": { "punishments": { "fine": { "params": { "gold": "=150 + global('0x801~Favor.esp')" } } } } } })x", true);
+		world.Law(R"x({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "realism:theft": { "punishments": { "fine": { "params": { "gold": "=150 + global('0x801~Favor.esp')" } } } } } } } })x",
+			true);
 		const auto sentence = world.Sentence(kWhiterun);
 		world.game.globals[kFavorDone] = 1;
 		CHECK_FALSE(world.core.AcceptSentence(sentence));

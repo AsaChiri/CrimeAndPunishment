@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The console command cnp, which ConsoleUtil Extended runs from CnP's SKSE/CustomConsole/CrimeAndPunishment.yaml (docs/design/02 §11): each of its
+// The console command cnp, which ConsoleUtil Extended runs from CnP's SKSE/CustomConsole/CrimeAndPunishment.yaml: each of its
 // commands, as a player types it, and what the console prints.
 #include "CnP.h"
 #include "CrimeHelpers.h"
@@ -204,9 +204,8 @@ TEST_CASE("cnp submit has the player submit to the selected NPC, and prints whet
 	GodMode();
 	ImportLaw("Vanilla");
 	SetLaw("/punishments/cnpgt:manual", R"({ "order": 0 })");
-	SetLaw("/statutes/cnpgt:manual",
+	SetLaw("/jurisdictions/skyrim:whiterun/statutes/cnpgt:manual",
 		R"({ "title": "carried out by the test", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": { "manual": { "punishment": "cnpgt:manual" } } })");
-	SetLaw("/codes/vanilla:hold/statutes/cnpgt:manual", "{}");
 	Pardon(kWhiterun);
 	const auto holds = OnMain([] { return FindNpcs(); });
 	const auto selected = SelectNpc(holds[0]);  // of Whiterun's crime faction

@@ -1,5 +1,5 @@
 ; A version of the original game's script, which CnP Starter Pack - Vanilla Scenes ships: when the player refuses the guard's questions over the
-; body, it also reports skyrim:obstruction; at the arrest, the player submits to the guard, and the law sentences them (docs/design/03 §5.2).
+; body, it also reports skyrim:obstruction; at the arrest, the player submits to the guard, and the law sentences them.
 ;BEGIN FRAGMENT CODE - Do not edit anything between this and the end comment
 ;NEXT FRAGMENT INDEX 8
 Scriptname QF_WIDeadBody01_0003833C Extends Quest Hidden

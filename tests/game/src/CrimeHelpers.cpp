@@ -47,7 +47,7 @@ namespace cnp_game_tests
 	}
 
 	// NPCs of each hold's crime faction that report every crime, common ones first: none of their factions ignores a crime, as the faction of the
-	// patients in Whiterun's temple ignores theft (docs/research/vanilla-crime-system.md §3).
+	// patients in Whiterun's temple ignores theft.
 	std::vector<HoldNpcs> FindNpcs()
 	{
 		std::vector<HoldNpcs> holds;
@@ -74,7 +74,7 @@ namespace cnp_game_tests
 		return faction ? Player()->GetCrimeGoldValue(faction) : 0;
 	}
 
-	// The offsets: docs/research/vanilla-crime-system.md §1.
+	// The newest of the engine's Crime records of a type: its stamp is at 0x48.
 	std::string RecordOf(CrimeType a_type)
 	{
 		auto* lists = RE::ProcessLists::GetSingleton();
@@ -188,7 +188,7 @@ namespace cnp_game_tests
 
 	namespace
 	{
-		// Where the engine reads a faction's pickpocket bounty (docs/research/vanilla-crime-system.md §9: 37680).
+		// Where the engine reads a faction's pickpocket bounty (37680).
 		std::variant<std::int32_t*, std::uint16_t*> PickpocketBountyIn(RE::FormID a_crimeFaction)
 		{
 			auto* faction = RE::TESForm::LookupByID<RE::TESFaction>(a_crimeFaction);
@@ -218,7 +218,7 @@ namespace cnp_game_tests
 			PickpocketBountyIn(a_crimeFaction));
 	}
 
-	// The pickpocket and werewolf alarms have no Papyrus function (docs/research/vanilla-crime-system.md §9).
+	// The pickpocket and werewolf alarms have no Papyrus function.
 	void PickpocketAlarm(RE::Actor* a_thief, RE::TESObjectREFR* a_target, RE::TESForm* a_object, std::int32_t a_count)
 	{
 		using func_t = void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t);
@@ -281,8 +281,8 @@ namespace cnp_game_tests
 
 	namespace
 	{
-		// The engine marks an actor as a guard when it is in the guard faction, a default object, and has a crime faction
-		// (docs/research/vanilla-crime-system.md §10). Hold guards take their factions from templates. The guard, and the NPC it is of.
+		// The engine marks an actor as a guard when it is in the guard faction, a default object, and has a crime faction.
+		// Hold guards take their factions from templates. The guard, and the NPC it is of.
 		std::pair<RE::ObjectRefHandle, RE::TESNPC*> PlaceAGuard(const HoldNpcs& a_hold, float a_distance, float a_sideToTheRight)
 		{
 			const auto faction = a_hold.hold.crimeFaction;
@@ -402,7 +402,7 @@ namespace cnp_game_tests
 		const auto record = OnMain([a_type] { return RecordOf(a_type); });
 		const auto incidents = EventsSince(mark, CnP::API::EventType::kIncidentRecorded, a_crime);
 		UNSCOPED_INFO(std::format("witness {}; engine: {}", sight, record));
-		// CnP's answer: the player is wanted in the hold (docs/design/03 §3.3).
+		// CnP's answer: the player is wanted in the hold.
 		CHECK(result.goldAfter > 0);
 		CHECK(incidents.size() == 1);
 		if (incidents.size() == 1) {

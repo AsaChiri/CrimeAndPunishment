@@ -2,7 +2,11 @@ FormKey: 00080E:CnPExampleMagistrate.esp
 EditorID: CnPExampleMagistrateServe
 Name:
   TargetLanguage: English
-  Value: I can't pay. I'll serve <Global=CnPExampleMagistrateDays> days in jail.
+  Values:
+  - Language: Chinese
+    String: "我付不起。我愿意坐牢<Global=CnPExampleMagistrateDays>天。"
+  - Language: English
+    String: I can't pay. I'll serve <Global=CnPExampleMagistrateDays> days in jail.
 Branch: 00080A:CnPExampleMagistrate.esp
 Quest: 000800:CnPExampleMagistrate.esp
 SubtypeName: CUST

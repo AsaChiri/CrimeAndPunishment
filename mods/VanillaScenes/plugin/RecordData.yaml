@@ -4,6 +4,8 @@ SpriggitSource:
 ModKey: VanillaScenes.esp
 GameRelease: SkyrimSE
 ModHeader:
+  Flags:
+  - Localized
   Stats:
     Version: 1.7
   MasterReferences:

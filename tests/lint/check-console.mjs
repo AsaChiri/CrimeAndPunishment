@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The console command's file (docs/design/02 §11) names global functions of CnP's Papyrus API, and gives each its parameters in order, as
+// The console command's file names global functions of CnP's Papyrus API, and gives each its parameters in order, as
 // ConsoleUtil Extended passes them.
 import { readFileSync } from "node:fs";
 import path from "node:path";

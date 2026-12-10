@@ -2,7 +2,11 @@ FormKey: 00088A:VanillaScenes.esp
 EditorID: VS_BountyCollectorPay
 Name:
   TargetLanguage: English
-  Value: Pay <Global=VS_BountyCollectorPrice> gold.
+  Values:
+  - Language: Chinese
+    String: "付给<Global=VS_BountyCollectorPrice>金币。"
+  - Language: English
+    String: Pay <Global=VS_BountyCollectorPrice> gold.
 Branch: 000887:VanillaScenes.esp
 Quest: 000880:VanillaScenes.esp
 SubtypeName: CUST

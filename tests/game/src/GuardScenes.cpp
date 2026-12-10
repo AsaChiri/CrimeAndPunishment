@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Vanilla Scenes (docs/design/03 §5.2): the arrest, whose enforcer walks up to the player and greets, whose lines show the responses, and whose
+// Vanilla Scenes: the arrest, whose enforcer walks up to the player and greets, whose lines show the responses, and whose
 // conversation goes on in custody with the sentence; the attack, and yielding; talking to a guard while wanted; the arrest in WIDeadBody01. The player
 // is charged with an assault in Whiterun: confiscation, and a fine of 40 gold, or a day in jail.
 #include "CnP.h"
@@ -283,7 +283,7 @@ TEST_CASE("outside an encounter, the player yields to a guard who fights them, p
 {
 	const auto holds = WithTheVanillaLaw();
 	Pardon(kWhiterun);
-	SetLaw("/enforcement/vanilla:whiterun", "{}");  // no encounter begins with Whiterun's guards
+	SetLaw("/jurisdictions/skyrim:whiterun/enforcement", "{}");  // no encounter begins with Whiterun's guards
 	const Armed armed;
 	const Guard guard(holds[0], 300.0f, 0.0f);
 	const auto mark = EventMark();
@@ -322,7 +322,7 @@ TEST_CASE("talking to a guard while wanted, the guard asks CnP for an encounter;
 	const auto holds = WithTheVanillaLaw();
 	Pardon(kWhiterun);
 	// Whiterun's guards don't come for the player: only the Vanilla law's rule for a guard the player talks to is left.
-	SetLaw("/enforcement/vanilla:whiterun", R"({ "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+	SetLaw("/jurisdictions/skyrim:whiterun/enforcement", R"({ "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
 		"who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] },
 		"encounter": "guards:arrest" } })");
 	const Guard guard(holds[0], 150.0f, 0.0f);

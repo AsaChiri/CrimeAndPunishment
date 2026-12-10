@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// example-cpp (docs/design/05 §6): its DLL reports raising a hold's dead, its law file prices that with the DLL's expression function, and
+// example-cpp: its DLL reports raising a hold's dead, its law file prices that with the DLL's expression function, and
 // accepting the hold's sentence lays the dead to rest. The player raises an NPC whom the test has killed, with no one to blame.
 #include "CnP.h"
 #include "CrimeHelpers.h"
@@ -28,6 +28,42 @@ namespace
 			const auto* effect = a_commanded.activeEffect ? a_commanded.activeEffect->GetBaseObject() : nullptr;
 			return a_commanded.commandedActor.get().get() == dead && effect && effect->GetArchetype() == RE::EffectSetting::Archetype::kReanimate;
 		});
+	}
+
+	// What the game shows of a raising: the corpse's life state and effects, the actors the player commands, the menus open, and the game time.
+	std::string Diagnose(RE::ObjectRefHandle a_dead)
+	{
+		std::string text = "the corpse: gone";
+		if (auto* dead = ActorOf(a_dead)) {
+			text = std::format("the corpse: life state {}, 3D {}, ragdoll {}, {:.0f} units away, effects:", std::to_underlying(dead->AsActorState()->GetLifeState()),
+				dead->Get3D() != nullptr, dead->IsInRagdollState(), dead->GetPosition().GetDistance(Player()->GetPosition()));
+			if (auto* effects = dead->AsMagicTarget()->GetActiveEffectList()) {
+				for (auto* effect : *effects) {
+					const auto* base = effect ? effect->GetBaseObject() : nullptr;
+					if (base) {
+						text += std::format(" {:08X} (archetype {}, {:.1f} of {:.1f} s{}{})", base->GetFormID(), std::to_underlying(base->GetArchetype()),
+							effect->elapsedSeconds, effect->duration, effect->flags.all(RE::ActiveEffect::Flag::kInactive) ? ", inactive" : "",
+							effect->flags.all(RE::ActiveEffect::Flag::kDispelled) ? ", dispelled" : "");
+					}
+				}
+			}
+		}
+		text += "; the player commands:";
+		if (auto* process = Player()->GetActorRuntimeData().currentProcess; process && process->middleHigh) {
+			for (const auto& commanded : process->middleHigh->commandedActors) {
+				const auto actor = commanded.commandedActor.get();
+				const auto* base = commanded.activeEffect ? commanded.activeEffect->GetBaseObject() : nullptr;
+				text += std::format(" {:08X} by {:08X}", actor ? actor->GetFormID() : 0, base ? base->GetFormID() : 0);
+			}
+		}
+		text += "; menus open:";
+		auto* ui = RE::UI::GetSingleton();
+		for (const auto& [name, entry] : ui->menuMap) {
+			if (entry.menu && ui->IsMenuOpen(name)) {
+				text += std::format(" {}", name.c_str());
+			}
+		}
+		return text + std::format("; paused {}, game hours {:.4f}", ui->GameIsPaused(), RE::Calendar::GetSingleton()->GetHoursPassed());
 	}
 
 	std::string Describe(RE::ObjectRefHandle a_dead)
@@ -74,17 +110,22 @@ namespace
 			return _placed.emplace_back(PlaceNpc(whiterun, 0.0f, a_except));
 		}
 
-		// The NPC, placed in front of the player and killed by no one.
+		// The NPC, placed in front of the player and killed by no one. Dead once dying is over: a raising spell has no effect on the dying,
+		// who IsDead already counts, and dying lasts as long as the fall.
 		RE::ObjectRefHandle Dead(RE::ObjectRefHandle a_npc)
 		{
 			OnMain([a_npc] {
 				CallPapyrus(ActorOf(a_npc), "Actor", "Kill", static_cast<RE::Actor*>(nullptr));
 				return true;
 			});
-			const bool dead = WaitOnMain([a_npc] { return ActorOf(a_npc) && ActorOf(a_npc)->IsDead(); }, 10s);
-			INFO(OnMain([a_npc] { return Describe(a_npc); }));
+			const bool dead = WaitOnMain(
+				[a_npc] {
+					const auto* npc = ActorOf(a_npc);
+					return npc && npc->AsActorState()->GetLifeState() == RE::ACTOR_LIFE_STATE::kDead;
+				},
+				30s);
+			INFO(OnMain([a_npc] { return Describe(a_npc) + "; " + Diagnose(a_npc); }));
 			REQUIRE(dead);
-			std::this_thread::sleep_for(2s);  // fallen
 			return a_npc;
 		}
 
@@ -96,6 +137,7 @@ namespace
 		// The player casts the spell at the dead, who rise.
 		void Raise(RE::ObjectRefHandle a_dead, RE::FormID a_spell) const
 		{
+			const auto atCast = OnMain([a_dead] { return Diagnose(a_dead); });
 			OnMain([a_dead, a_spell] {
 				Player()
 					->GetMagicCaster(RE::MagicSystem::CastingSource::kInstant)
@@ -103,7 +145,8 @@ namespace
 				return true;
 			});
 			const bool raised = WaitOnMain([a_dead] { return Raised(a_dead); }, 10s);
-			INFO(OnMain([a_dead] { return Describe(a_dead); }));
+			INFO("at the cast, " << atCast);
+			INFO(OnMain([a_dead] { return Describe(a_dead) + "; " + Diagnose(a_dead); }));
 			REQUIRE(raised);
 		}
 

@@ -1,45 +1,64 @@
-// Vigilants, an example (docs/design/05 §6): the Vigilants of Stendarr arrest the player as the guards do, for a crime that a mod tags
-// heresy. Merge it into the Vanilla law in CnP's menu. The Vanilla codes charge such a crime with a statute of this file: a fine of 500 gold,
-// and confiscation, as for the original game's crimes. The rule goes into the set of each of the nine holds, so the Vigilants arrest for the
-// hold that charges the player, and the hold's presenter goes on. A Vigilant comes when they see the player, once a day, and at once after a
-// new report; the guards' rules come first. The faction is VigilantOfStendarrFaction.
+// Vigilants, an example: the Vigilants of Stendarr arrest the player as the guards do, for a crime that a mod tags
+// heresy. Merge it into the Vanilla law in CnP's menu. Each of the nine holds charges such a crime with a statute of this file, a fine of 500
+// gold and confiscation, as for the original game's crimes, and has the rule, so the Vigilants arrest for the hold that charges the player,
+// and the hold's presenter goes on. A Vigilant comes when they see the player, once a day, and at once after a new report; the guards' rules
+// come first. The faction is VigilantOfStendarrFaction.
 {
   "$schema": "../../../../../../CrimeAndPunishment/schemas/law.schema.json",
-  "codes": {
-    "vanilla:hold":  { "statutes": { "vigilants:heresy": {} } },
-    "vanilla:reach": { "statutes": { "vigilants:heresy": {} } }
-  },
-  "statutes": {
-    "vigilants:heresy": { "title": "Heresy", "match": { "tags": ["heresy"] },
-      "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } }
-  },
-  "enforcement": {
-    "vanilla:whiterun": { "vigilants": {
-      "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } },
-    "vanilla:rift": { "vigilants": {
-      "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } },
-    "vanilla:haafingar": { "vigilants": {
-      "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } },
-    "vanilla:eastmarch": { "vigilants": {
-      "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } },
-    "vanilla:falkreath": { "vigilants": {
-      "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } },
-    "vanilla:pale": { "vigilants": {
-      "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } },
-    "vanilla:hjaalmarch": { "vigilants": {
-      "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } },
-    "vanilla:reach": { "vigilants": {
-      "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } },
-    "vanilla:winterhold": { "vigilants": {
-      "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
-      "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } }
+  "jurisdictions": {
+    "skyrim:whiterun": {
+      "statutes": { "vigilants:heresy": { "title": "$Vigilants_Heresy", "match": { "tags": ["heresy"] },
+        "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } } },
+      "enforcement": { "vigilants": {
+        "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+        "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } } },
+    "skyrim:rift": {
+      "statutes": { "vigilants:heresy": { "title": "$Vigilants_Heresy", "match": { "tags": ["heresy"] },
+        "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } } },
+      "enforcement": { "vigilants": {
+        "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+        "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } } },
+    "skyrim:haafingar": {
+      "statutes": { "vigilants:heresy": { "title": "$Vigilants_Heresy", "match": { "tags": ["heresy"] },
+        "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } } },
+      "enforcement": { "vigilants": {
+        "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+        "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } } },
+    "skyrim:eastmarch": {
+      "statutes": { "vigilants:heresy": { "title": "$Vigilants_Heresy", "match": { "tags": ["heresy"] },
+        "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } } },
+      "enforcement": { "vigilants": {
+        "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+        "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } } },
+    "skyrim:falkreath": {
+      "statutes": { "vigilants:heresy": { "title": "$Vigilants_Heresy", "match": { "tags": ["heresy"] },
+        "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } } },
+      "enforcement": { "vigilants": {
+        "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+        "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } } },
+    "skyrim:pale": {
+      "statutes": { "vigilants:heresy": { "title": "$Vigilants_Heresy", "match": { "tags": ["heresy"] },
+        "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } } },
+      "enforcement": { "vigilants": {
+        "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+        "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } } },
+    "skyrim:hjaalmarch": {
+      "statutes": { "vigilants:heresy": { "title": "$Vigilants_Heresy", "match": { "tags": ["heresy"] },
+        "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } } },
+      "enforcement": { "vigilants": {
+        "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+        "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } } },
+    "skyrim:reach": {
+      "statutes": { "vigilants:heresy": { "title": "$Vigilants_Heresy", "match": { "tags": ["heresy"] },
+        "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } } },
+      "enforcement": { "vigilants": {
+        "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+        "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } } },
+    "skyrim:winterhold": {
+      "statutes": { "vigilants:heresy": { "title": "$Vigilants_Heresy", "match": { "tags": ["heresy"] },
+        "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 500 } }, "goods": { "punishment": "skyrim:confiscation" } } } },
+      "enforcement": { "vigilants": {
+        "order": 70, "match": { "tags": ["heresy"] }, "when": "=days_since('guards:arrest') >= 1 or charge.days < 1 / 24",
+        "who": { "faction": "0xB3292~Skyrim.esm", "conditions": ["Self GetDetected PlayerRef == 1"] }, "encounter": "guards:arrest" } } }
   }
 }

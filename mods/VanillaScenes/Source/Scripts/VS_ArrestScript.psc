@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; CnP Starter Pack - Vanilla Scenes: the guards' arrest conversation (docs/design/03 §5.2). The quest handles the encounter guards:arrest, whose
+; CnP Starter Pack - Vanilla Scenes: the guards' arrest conversation. The quest handles the encounter guards:arrest, whose
 ; enforcer walks up to the player and greets them, and the presenter guards:conversation, with which the conversation goes on once the player submits
 ; to the guard. Its topics read the globals below in their conditions and text; their fragments call the functions below.
 Scriptname VS_ArrestScript extends Quest

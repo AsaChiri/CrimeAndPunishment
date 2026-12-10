@@ -3,11 +3,13 @@
 
 #include "core/Core.h"
 #include "core/JsonUtil.h"
+#include "ui/Text.h"
 
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <functional>
 #include <map>
 #include <optional>
@@ -15,6 +17,23 @@
 
 namespace cnp::test
 {
+	// A message in English, from CnP's English translation file, as a game in English says it.
+	inline std::string English(const Message& a_message)
+	{
+		static const auto texts = [] {
+			ui::Text text;
+			std::ifstream file(std::string(CNP_SOURCE_DIR) + "/CrimeAndPunishment/Interface/Translations/CrimeAndPunishment_ENGLISH.txt", std::ios::binary);
+			text.Add(std::string(std::istreambuf_iterator<char>(file), {}));
+			return text;
+		}();
+		return ui::Fill(texts(a_message.key), a_message.args);
+	}
+
+	inline std::string Describe(const Problems& a_problems)
+	{
+		return cnp::Describe(a_problems, English);
+	}
+
 	inline constexpr FormID kPlayer = 0x14;
 	inline constexpr FormID kWhiterun = 0x267EA;
 	inline constexpr FormID kRift = 0x2816B;
@@ -196,11 +215,12 @@ namespace cnp::test
 
 		bool InJail() const override { return inJail; }
 
-		std::shared_ptr<const ICondition> CompileConditions(const std::vector<std::string>& a_conditions, std::string& a_error) const override
+		std::shared_ptr<const ICondition> CompileConditions(const std::vector<std::string>& a_conditions, Message& a_error) const override
 		{
-			for (const auto& text : a_conditions) {
+			for (std::size_t i = 0; i < a_conditions.size(); ++i) {
+				const auto& text = a_conditions[i];
 				if (text.find("Broken") != std::string::npos) {
-					a_error = "can't parse '" + text + "'";
+					a_error = { "$CnP_Error_ConditionDoesntParse", { std::to_string(i + 1), text } };
 					return nullptr;
 				}
 			}
@@ -391,6 +411,8 @@ namespace cnp::test
 		void Send(const Event& a_event) override { events.push_back(a_event); }
 
 		void Log(std::string_view a_text) override { logs.emplace_back(a_text); }
+		std::string Say(const Message& a_message) const override { return English(a_message); }
+		std::string SayInEnglish(const Message& a_message) const override { return English(a_message); }
 
 		bool Logged(std::string_view a_part) const
 		{
@@ -480,7 +502,7 @@ namespace cnp::test
 	inline constexpr std::string_view kVanillaScenesFolder = "mods/VanillaScenes/SKSE/Plugins/CrimeAndPunishment";
 	inline constexpr std::string_view kVanillaLawFolder = "mods/VanillaLaw/SKSE/Plugins/CrimeAndPunishment";
 
-	// The definitions of the example mods (docs/design/05 §6), in mods/Example*.
+	// The definitions of the example mods, in mods/Example*.
 	inline void LoadExampleMods(Definitions& a_definitions, Problems& a_problems)
 	{
 		for (const auto& mod : std::filesystem::directory_iterator(Data("mods"))) {
@@ -495,14 +517,14 @@ namespace cnp::test
 	{
 		kNone,
 		kVanilla,
-		kRealism  // the examples of 04 §4
+		kRealism  // realism.json
 	};
 
 	struct Installed
 	{
 		bool vanillaReports = true;
 		bool vanillaScenes = true;
-		bool examples = true;  // the example mods' definitions, the other examples of 04 §3, and the tests' own definitions
+		bool examples = true;  // the example mods' definitions, and the tests' own
 		std::vector<std::string> folders;
 	};
 
@@ -543,12 +565,12 @@ namespace cnp::test
 
 		void Law(std::string_view a_text, bool a_merge = false)
 		{
-			std::string error;
-			const auto law = json::Parse(a_text, error);
+			Message parseError;
+			const auto law = json::Parse(a_text, parseError);
 			if (!law) {
-				throw std::runtime_error(error);
+				throw std::runtime_error(English(parseError) + " " + parseError.detail);
 			}
-			error = core.ImportLaw(*law, a_merge);
+			const auto error = core.ImportLaw(*law, a_merge);
 			if (!error.empty()) {
 				throw std::runtime_error(error);
 			}
@@ -687,11 +709,11 @@ namespace cnp::test
 		return std::ranges::find(responses, Lower(a_response)) != responses.end();
 	}
 
-	// Changes to the realism law.
-	inline constexpr std::string_view kSiegeFine = "/codes/realism:whiterun/statutes/realism:theft/punishments/fine/params/gold";
+	// Changes to the realism law, in Whiterun.
+	inline constexpr std::string_view kSiegeFine = "/jurisdictions/skyrim:whiterun/statutes/realism:theft/punishments/fine/params/gold";
 	inline constexpr std::string_view kTripled = R"x("=floor(incident.count * incident.unitValue * 1.5)")x";
-	inline constexpr std::string_view kAssaultJail5 = R"({ "statutes": { "realism:assault": { "punishments": {
-	    "fine": null, "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } } } } })";
+	inline constexpr std::string_view kAssaultJail5 = R"({ "jurisdictions": { "skyrim:whiterun": { "statutes": { "realism:assault": { "punishments": {
+	    "fine": null, "cell": { "punishment": "skyrim:jail", "params": { "days": 5 } } } } } } } })";
 
 	// The realism law, with the tests' own punishments installed.
 	struct PunishmentWorld : World

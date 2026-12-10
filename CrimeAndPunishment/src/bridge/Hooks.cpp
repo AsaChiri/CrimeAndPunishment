@@ -38,7 +38,7 @@ namespace cnp::bridge
 			Marking& operator=(const Marking&) = delete;
 		};
 
-		// Out of shadow mode (02 §11), CnP takes the functions over.
+		// Out of shadow mode, CnP takes the functions over.
 		bool TakenOver() { return !core->Shadow(); }
 
 		// The jail punishment the player serves, which the hooks read on any thread.
@@ -68,7 +68,7 @@ namespace cnp::bridge
 		};
 		thread_local NativeCallOnThread nativeCall;
 
-		// ---- CnP's log of the calls it ignores (02 §11) ----
+		// ---- CnP's log of the calls it ignores ----
 
 		std::string FactionText(const RE::TESFaction* a_faction)
 		{
@@ -177,7 +177,7 @@ namespace cnp::bridge
 
 		using CrimeCode = Marking<Marker::kCrimeCode>;
 
-		// H1: the alarm functions (docs/research/vanilla-crime-system.md §9). The assault alarm 37425 also covers 37424, which jumps into it.
+		// H1: the alarm functions. The assault alarm 37425 also covers 37424, which jumps into it.
 		using StealAlarm = MarkingHook<37422, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t, std::int32_t, RE::TESForm*, bool), CrimeCode>;
 		using PickpocketAlarm = MarkingHook<37423, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t), CrimeCode>;
 		using AssaultAlarm = MarkingHook<37425, void(RE::Actor*, RE::Actor*, bool, std::int32_t), CrimeCode>;
@@ -201,7 +201,7 @@ namespace cnp::bridge
 			return _stricmp(name, "SetCrimeGold") == 0 || _stricmp(name, "SetCrimeGoldViolent") == 0;
 		}
 
-		// H3: the player's crime gold writes. Clearing it pardons the jurisdiction (03 §3.4).
+		// H3: the player's crime gold writes. Clearing it pardons the jurisdiction.
 		struct SetCrimeGold : Original<40638, void(RE::PlayerCharacter*, RE::TESFaction*, bool, std::uint32_t)>
 		{
 			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_violent, std::uint32_t a_amount)
@@ -248,7 +248,7 @@ namespace cnp::bridge
 			}
 		};
 
-		// H4: crime gold is CnP's answer (03 §3.3), and 0 for an alarmed actor reaching the player, so that the alarm ends.
+		// H4: crime gold is CnP's answer, and 0 for an alarmed actor reaching the player, so that the alarm ends.
 		CrimeGoldAnswer Answer(const RE::TESFaction* a_faction)
 		{
 			return !a_faction || Marked(Marker::kConfronting) ? CrimeGoldAnswer{} : core->GetCrimeGold(a_faction->GetFormID());
@@ -293,7 +293,7 @@ namespace cnp::bridge
 			}
 		};
 
-		// ---- Where the engine would arrest the player, CnP begins the law's encounter (03 §3.2) ----
+		// ---- Where the engine would arrest the player, CnP begins the law's encounter ----
 
 		// The engine asks again while the answer stays the same: one request a second is enough.
 		bool MayRequest()
@@ -341,7 +341,7 @@ namespace cnp::bridge
 
 		// H7: an alarmed actor follows the target of its alarm while further than this, and then greets the player, when they are its target, are
 		// wanted and aren't hostile, to arrest them.
-		constexpr float kReachDistance = 500.0f;  // docs/research/vanilla-crime-system.md §3
+		constexpr float kReachDistance = 500.0f;
 
 		struct ConfrontAlarmTarget : Original<40076, void(RE::AIProcess*, RE::Actor*)>
 		{
@@ -363,7 +363,7 @@ namespace cnp::bridge
 			}
 		};
 
-		// ---- The engine's fine and jail (03 §3.4, §3.5; docs/research/vanilla-crime-system.md §5) ----
+		// ---- The engine's fine and jail ----
 
 		const char* YesNo(bool a_value) { return a_value ? "true" : "false"; }
 
@@ -493,7 +493,7 @@ namespace cnp::bridge
 			}
 		};
 
-		// H12: DebugNotification. The bounty lines of the report, the withdrawal and the escape aren't shown (03 §3.4).
+		// H12: DebugNotification. The bounty lines of the report, the withdrawal and the escape aren't shown.
 		struct ShowNotification : Original<52933, void(const char*, const char*, bool)>
 		{
 			static void Thunk(const char* a_text, const char* a_sound, bool a_cancelIfQueued)

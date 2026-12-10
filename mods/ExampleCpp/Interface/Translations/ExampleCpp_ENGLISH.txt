@@ -1,0 +1,2 @@
+$Necromancy_Raising	Raising the dead
+$Necromancy_Desecration	Desecration

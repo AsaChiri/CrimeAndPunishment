@@ -1,0 +1,9 @@
+$VanillaReports_Theft	Theft
+$VanillaReports_HorseTheft	Horse theft
+$VanillaReports_Pickpocket	Pickpocketing
+$VanillaReports_Trespass	Trespassing
+$VanillaReports_Assault	Assault
+$VanillaReports_Murder	Murder
+$VanillaReports_Werewolf	Seen as a werewolf
+$VanillaReports_DisturbingThePeace	Disturbing the peace
+$VanillaReports_Obstruction	Obstructing a guard

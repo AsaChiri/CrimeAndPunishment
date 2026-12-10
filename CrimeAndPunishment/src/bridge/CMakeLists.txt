@@ -1,6 +1,6 @@
-# The game side: the core's game over CommonLibSSE-NG, hooks, Papyrus, the co-save, and CnP's menu in the game (docs/design/02 §3).
+# The game side: the core's game over CommonLibSSE-NG, hooks, Papyrus, the co-save, and CnP's menu in the game.
 
-# Built unchanged from their repositories (06 §2): Dynamic String Distributor's Creation Kit condition parser, with the helper it
+# Built unchanged from their repositories: Dynamic String Distributor's Creation Kit condition parser, with the helper it
 # defines elsewhere, and MergeMapper's API, which the parser uses.
 set(CNP_DSD "${PROJECT_SOURCE_DIR}/extern/DynamicStringDistributor")
 set(CNP_MERGEMAPPER "${PROJECT_SOURCE_DIR}/extern/MergeMapper")
@@ -29,6 +29,8 @@ add_library(cnp_bridge STATIC
 	Papyrus.h
 	Runtime.cpp
 	Runtime.h
+	Text.cpp
+	Text.h
 )
 
 target_precompile_headers(cnp_bridge PRIVATE PCH.h)

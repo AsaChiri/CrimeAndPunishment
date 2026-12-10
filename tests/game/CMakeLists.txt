@@ -1,4 +1,4 @@
-# CnP Game Tests: a development plugin that runs CnP's tests in the game (docs/design/03 §7); it isn't shipped. A test is a Catch2 test case in
+# CnP Game Tests: a development plugin that runs CnP's tests in the game; it isn't shipped. A test is a Catch2 test case in
 # any source file of src.
 add_subdirectory("${PROJECT_SOURCE_DIR}/extern/SkyrimTestFramework" SkyrimTestFramework)
 

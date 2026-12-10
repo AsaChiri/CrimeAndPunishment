@@ -20,7 +20,11 @@ Responses:
   Unknown3: 0x000000
   Text:
     TargetLanguage: English
-    Value: Then you'll serve your time. Take the prisoner away.
+    Values:
+    - Language: Chinese
+      String: "那你就去坐牢吧。把犯人带下去。"
+    - Language: English
+      String: Then you'll serve your time. Take the prisoner away.
   ScriptNotes: ''
   Edits: ''
 Conditions:

@@ -100,8 +100,8 @@ TEST_CASE("the required keys of encounters, responses, punishments and presenter
 
 TEST_CASE("a param that nothing sets has its type's empty value", "[definitions]")
 {
-	SpecWorld w(R"({ "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } } },
-	                 "codes": { "s:code": { "statutes": { "s:mixed": {} } } } })");
+	SpecWorld w(R"({ "jurisdictions": { "s:whiterun": { "statutes": {
+	                   "s:mixed": { "match": { "crimes": ["test:vandalism"] }, "punishments": { "m": { "punishment": "test:mixed" } } } } } } })");
 	w.ReportCrime("test:vandalism", kWhiterun);
 	REQUIRE(w.core.AcceptSentence(w.Sentence(kWhiterun)));
 	REQUIRE(w.core.CurrentPunishment() == "test:mixed");
@@ -167,8 +167,7 @@ TEST_CASE("CnP's built-in definitions are skyrim:jail_escape and the engine's fi
 	SECTION("without Vanilla Reports' definitions, skyrim:theft can't be reported, and skyrim:jail_escape can")
 	{
 		World w(LawFile::kNone, Installed{ .vanillaReports = false });
-		w.Law(R"({ "codes": { "t:none": { "statutes": {} } },
-		           "jurisdictions": { "t:whiterun": { "faction": "CrimeFactionWhiterun", "code": "t:none", "presenter": "guards:conversation" } } })");
+		w.Law(R"({ "jurisdictions": { "t:whiterun": { "faction": "CrimeFactionWhiterun", "presenter": "guards:conversation" } } })");
 		CHECK(w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300)) == 0);
 		CHECK(w.ReportCrime("skyrim:jail_escape", kWhiterun) != 0);
 	}
@@ -231,7 +230,7 @@ TEST_CASE("an encounter's or presenter's alias that its quest doesn't have stops
 	w.core.Load(Json::object(), problems);
 	REQUIRE(w.core.Stopped());
 	const auto& errors = w.core.Errors();
-	CHECK(std::ranges::any_of(errors, [](const auto& a_error) { return a_error.where.ends_with("/encounters/ambush:roadside") && a_error.what.contains("with the alias 'Ambusher' isn't there"); }));
+	CHECK(std::ranges::any_of(errors, [](const auto& a_error) { return a_error.where.ends_with("/encounters/ambush:roadside") && English(a_error.what).contains("with the alias 'Ambusher' isn't there"); }));
 }
 
 TEST_CASE("a definition given a second time, by any mod, stops CnP", "[definitions]")

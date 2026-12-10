@@ -5,9 +5,11 @@
 #include <cctype>
 #include <charconv>
 #include <format>
+#include <functional>
 #include <ranges>
 #include <regex>
 #include <set>
+#include <unordered_map>
 
 extern const std::string_view kUiLawSchema;
 
@@ -57,6 +59,49 @@ namespace cnp::ui
 			return schema;
 		}
 
+		// A part of a JSON pointer, escaped.
+		std::string PointerToken(std::string_view a_key)
+		{
+			std::string token;
+			for (const char c : a_key) {
+				if (c == '~') {
+					token += "~0";
+				} else if (c == '/') {
+					token += "~1";
+				} else {
+					token += c;
+				}
+			}
+			return token;
+		}
+
+		// The key of a schema's description in CnP's translation files: $CnP_law# and the JSON pointer of the schema that has it; ""
+		// for a schema without one.
+		std::string DescriptionOf(const Json& a_schema)
+		{
+			static const auto keys = [] {
+				std::unordered_map<const Json*, std::string> found;
+				const std::function<void(const Json&, const std::string&)> walk = [&](const Json& a_node, const std::string& a_pointer) {
+					if (a_node.is_object()) {
+						if (a_node.contains("description")) {
+							found.emplace(&a_node, "$CnP_law#" + a_pointer);
+						}
+						for (const auto& [key, value] : a_node.items()) {
+							walk(value, a_pointer + "/" + PointerToken(key));
+						}
+					} else if (a_node.is_array()) {
+						for (std::size_t i = 0; i < a_node.size(); ++i) {
+							walk(a_node[i], a_pointer + "/" + std::to_string(i));
+						}
+					}
+				};
+				walk(Schema(), "");
+				return found;
+			}();
+			const auto found = keys.find(&a_schema);
+			return found == keys.end() ? std::string() : found->second;
+		}
+
 		// A list of items of a kind; the law's lists of other text are conditions.
 		Kind ListOf(Kind a_item)
 		{
@@ -95,7 +140,7 @@ namespace cnp::ui
 		// properties begin with: the definition's name, or for an inline object, the owner of the place it is in.
 		Resolved Resolve(const Json& a_schema, std::string_view a_ref, const std::string& a_owner)
 		{
-			Resolved result{ .schema = &a_schema, .owner = a_owner, .description = a_schema.value("description", "") };
+			Resolved result{ .schema = &a_schema, .owner = a_owner, .description = DescriptionOf(a_schema) };
 			if (const auto ref = a_schema.find("$ref"); ref != a_schema.end() && ref->is_string()) {
 				const auto name = ref->get<std::string>().substr(std::string_view("#/definitions/").size());
 				auto inner = Resolve(Schema().at("definitions").at(name), name, name);
@@ -174,7 +219,6 @@ namespace cnp::ui
 			// The names of maps.
 			ChoiceRule{ "law.encounters", "def:/encounters" },
 			ChoiceRule{ "law.punishments", "def:/punishments" },
-			ChoiceRule{ "code.statutes", "law:/statutes" },
 			ChoiceRule{ "encounter.responses", "def:/encounters/{1}/responses" },
 			ChoiceRule{ "punishment.merge", "def:/punishments/{1}/params" },
 			ChoiceRule{ "statutePunishment.params", "def:/punishments/{punishment}/params" },
@@ -189,16 +233,12 @@ namespace cnp::ui
 			ChoiceRule{ "incidentMatch.tags", "tags", false },
 			ChoiceRule{ "chargeMatch.crimes", "def:/crimes" },
 			ChoiceRule{ "chargeMatch.tags", "tags", false },
-			ChoiceRule{ "chargeMatch.statutes", "law:/statutes" },
+			ChoiceRule{ "chargeMatch.statutes", "statutes" },
 			ChoiceRule{ "ruleMatch.crimes", "def:/crimes" },
 			ChoiceRule{ "ruleMatch.tags", "tags", false },
-			ChoiceRule{ "ruleMatch.statutes", "law:/statutes" },
+			ChoiceRule{ "ruleMatch.statutes", "law:/jurisdictions/{1}/statutes" },
 			ChoiceRule{ "ruleMatch.punishments", "def:/punishments" },
 			ChoiceRule{ "ruleMatch.due", "def:/punishments" },
-			ChoiceRule{ "statutePatch.match.crimes", "def:/crimes" },
-			ChoiceRule{ "statutePatch.match.tags", "tags", false },
-			ChoiceRule{ "jurisdiction.code", "law:/codes" },
-			ChoiceRule{ "jurisdiction.enforcement", "law:/enforcement" },
 			ChoiceRule{ "jurisdiction.presenter", "def:/presenters" },
 			ChoiceRule{ "share.with", "law:/jurisdictions" },
 			ChoiceRule{ "rule.encounter", "def:/encounters" },
@@ -403,10 +443,26 @@ namespace cnp::ui
 		if (const auto* entries = Find(_law, a_pointer); entries && entries->is_object()) {
 			const auto section = SplitPath(a_pointer);
 			for (const auto& [id, entry] : entries->items()) {
-				const auto title = section.size() == 1 ? TitleOf(section.front(), id) : std::string();
+				const auto title = section.size() == 1 ? TitleOf(section.front(), id) : Tr(StringOr(FindKey(entry, "title")));
 				choices.push_back({ .id = id, .label = title.empty() ? id : title });
 			}
 		}
+		return choices;
+	}
+
+	std::vector<Choice> LawView::StatuteChoices() const
+	{
+		std::vector<Choice> choices;
+		if (const auto* jurisdictions = FindKey(_law, "jurisdictions"); jurisdictions && jurisdictions->is_object()) {
+			for (const auto& [key, jurisdiction] : jurisdictions->items()) {
+				for (auto& choice : LawChoices(Append(Append("/jurisdictions", key), "statutes"))) {
+					if (std::ranges::none_of(choices, [&](const Choice& a_known) { return IEquals(a_known.id, choice.id); })) {
+						choices.push_back(std::move(choice));
+					}
+				}
+			}
+		}
+		std::ranges::sort(choices, {}, &Choice::id);
 		return choices;
 	}
 
@@ -453,6 +509,9 @@ namespace cnp::ui
 		if (rule->source == "tags") {
 			return TagChoices();
 		}
+		if (rule->source == "statutes") {
+			return StatuteChoices();
+		}
 		// Fill in {N} and {name}.
 		std::string source;
 		for (std::size_t i = 0; i < rule->source.size(); ++i) {
@@ -486,7 +545,7 @@ namespace cnp::ui
 			.kind = a_shape.kind,
 			.required = a_required,
 			.value = a_value,
-			.description = a_shape.description };
+			.description = Tr(a_shape.description) };
 		if (!a_shape.options.empty()) {
 			for (const auto& option : a_shape.options) {
 				field.choices.push_back({ .id = option, .label = option });
@@ -565,6 +624,8 @@ namespace cnp::ui
 						field.label = chosen->is_string() ? chosen->get<std::string>() : chosen->dump();
 					} else if (tokens.size() == 1) {
 						field.label = TitleOf(tokens.front(), key);
+					} else if (const auto* title = FindKey(item, "title"); title && title->is_string()) {
+						field.label = Tr(title->get<std::string>());
 					}
 					if (const auto draft = _snapshot->drafts.find(field.path); draft != _snapshot->drafts.end()) {
 						field.draft = draft->second;
@@ -663,9 +724,6 @@ namespace cnp::ui
 	std::string LawView::TitleOf(std::string_view a_section, std::string_view a_key) const
 	{
 		const auto* entry = Find(_law, Append(Append("", a_section), a_key));
-		if (a_section == "statutes") {
-			return Tr(StringOr(FindKey(entry ? *entry : Json(), "title")));
-		}
 		if (a_section == "modifiers") {
 			return Tr(StringOr(FindKey(entry ? *entry : Json(), "label")));
 		}
@@ -726,70 +784,57 @@ namespace cnp::ui
 	std::vector<Choice> LawView::NamedBy(std::string_view a_kind, std::string_view a_id) const
 	{
 		std::vector<Choice> named;
-		const auto entriesOf = [&](std::string_view a_section) -> const Json& {
+		const auto entriesOf = [](const Json& a_holder, std::string_view a_part) -> const Json& {
 			static const Json kNone = Json::object();
-			const auto* found = FindKey(_law, a_section);
+			const auto* found = FindKey(a_holder, a_part);
 			return found && found->is_object() ? *found : kNone;
 		};
 		const auto names = [&](const Json& a_entry, std::string_view a_key) { return IEquals(StringOr(FindKey(a_entry, a_key)), a_id); };
-		// An entry of a section, labeled by its title and key unless a_label is given.
-		const auto add = [&](std::string_view a_section, const std::string& a_key, std::string a_label = {}) {
-			if (a_label.empty()) {
-				const auto title = TitleOf(a_section, a_key);
-				a_label = title.empty() ? a_key : title + "  (" + a_key + ")";
+		// One item per jurisdiction: the entries of its part a_part that a_picks, by their titles or keys.
+		const auto byJurisdiction = [&](std::string_view a_part, const auto& a_picks) {
+			for (const auto& [key, jurisdiction] : entriesOf(_law, "jurisdictions").items()) {
+				std::string picked;
+				for (const auto& [entryKey, entry] : entriesOf(jurisdiction, a_part).items()) {
+					if (a_picks(entry)) {
+						const auto title = Tr(StringOr(FindKey(entry, "title")));
+						picked += (picked.empty() ? "" : ", ") + (title.empty() ? entryKey : title);
+					}
+				}
+				if (!picked.empty()) {
+					named.push_back({ .id = Append(Append("/jurisdictions", key), a_part), .label = Fill(Tr("$CnP_Labeled"), { key, picked }) });
+				}
 			}
-			named.push_back({ .id = Append(Append("", a_section), a_key), .label = std::move(a_label) });
 		};
 		if (a_kind == "crimes") {
 			const auto* definition = Find(_definitions, Append("/crimes", a_id));
-			for (const auto& [key, statute] : entriesOf("statutes").items()) {
-				if (StatuteMatches(statute, a_id, definition ? *definition : Json())) {
-					add("statutes", key);
-				}
-			}
+			byJurisdiction("statutes", [&](const Json& a_statute) { return StatuteMatches(a_statute, a_id, definition ? *definition : Json()); });
 		} else if (a_kind == "punishments") {
 			// The statutes that give it, the conversions into it, and the modifiers that add it.
-			for (const auto& [key, statute] : entriesOf("statutes").items()) {
-				const auto* punishments = FindKey(statute, "punishments");
-				if (punishments && punishments->is_object() && std::ranges::any_of(*punishments, [&](const Json& a_item) { return names(a_item, "punishment"); })) {
-					add("statutes", key);
-				}
-			}
-			for (const auto& [key, punishment] : entriesOf("punishments").items()) {
-				if (const auto* conversions = FindKey(punishment, "conversions"); conversions && conversions->is_object()) {
-					for (const auto& [conversion, item] : conversions->items()) {
-						if (names(item, "to")) {
-							named.push_back({ .id = Append(Append(Append("/punishments", key), "conversions"), conversion), .label = key + ", converted by " + conversion });
-						}
+			byJurisdiction("statutes", [&](const Json& a_statute) {
+				const auto* punishments = FindKey(a_statute, "punishments");
+				return punishments && punishments->is_object() && std::ranges::any_of(*punishments, [&](const Json& a_item) { return names(a_item, "punishment"); });
+			});
+			for (const auto& [key, punishment] : entriesOf(_law, "punishments").items()) {
+				for (const auto& [conversion, item] : entriesOf(punishment, "conversions").items()) {
+					if (names(item, "to")) {
+						named.push_back({ .id = Append(Append(Append("/punishments", key), "conversions"), conversion), .label = Fill(Tr("$CnP_ConvertedBy"), { key, conversion }) });
 					}
 				}
 			}
-			for (const auto& [key, modifier] : entriesOf("modifiers").items()) {
-				if (const auto* effects = FindKey(modifier, "effects"); effects && effects->is_object()) {
-					for (const auto& [effect, item] : effects->items()) {
-						if (const auto* added = FindKey(item, "add"); added && names(*added, "punishment")) {
-							named.push_back({ .id = Append(Append(Append("/modifiers", key), "effects"), effect), .label = key + ", added by " + effect });
-						}
+			for (const auto& [key, modifier] : entriesOf(_law, "modifiers").items()) {
+				for (const auto& [effect, item] : entriesOf(modifier, "effects").items()) {
+					if (const auto* added = FindKey(item, "add"); added && names(*added, "punishment")) {
+						named.push_back({ .id = Append(Append(Append("/modifiers", key), "effects"), effect), .label = Fill(Tr("$CnP_AddedBy"), { key, effect }) });
 					}
 				}
 			}
 		} else if (a_kind == "encounters") {
-			// By set: the rules that start it.
-			for (const auto& [key, set] : entriesOf("enforcement").items()) {
-				std::string rules;
-				for (const auto& [rule, item] : set.items()) {
-					if (names(item, "encounter")) {
-						rules += (rules.empty() ? "" : ", ") + rule;
-					}
-				}
-				if (!rules.empty()) {
-					add("enforcement", key, key + ": " + rules);
-				}
-			}
+			// The rules that start it.
+			byJurisdiction("enforcement", [&](const Json& a_rule) { return names(a_rule, "encounter"); });
 		} else if (a_kind == "presenters") {
-			for (const auto& [key, jurisdiction] : entriesOf("jurisdictions").items()) {
+			for (const auto& [key, jurisdiction] : entriesOf(_law, "jurisdictions").items()) {
 				if (names(jurisdiction, "presenter")) {
-					add("jurisdictions", key, key);
+					named.push_back({ .id = Append("/jurisdictions", key), .label = key });
 				}
 			}
 		}
@@ -837,22 +882,22 @@ namespace cnp::ui
 		return free;
 	}
 
-	std::string NameError(const Node& a_map, std::string_view a_name)
+	Words NameError(const Node& a_map, std::string_view a_name)
 	{
 		static const std::regex kId("^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$");
 		static const std::regex kPlain("^[A-Za-z_][A-Za-z0-9_]*$");
 		const std::string name(a_name);
 		if (name.empty()) {
-			return "it needs a name";
+			return { "$CnP_Error_NeedsName" };
 		}
 		if (a_map.names == Kind::kId && !std::regex_match(name, kId)) {
-			return "a name here is namespace:name, such as my:" + std::regex_replace(name, std::regex("[^A-Za-z0-9_.-]"), "_");
+			return { "$CnP_Error_NameId", { "my:" + std::regex_replace(name, std::regex("[^A-Za-z0-9_.-]"), "_") } };
 		}
 		if (a_map.names != Kind::kId && !std::regex_match(name, kPlain) && !std::regex_match(name, kId)) {
-			return "a name here is letters, digits and _, starting with a letter";
+			return { "$CnP_Error_NamePlain" };
 		}
 		if (FindKey(a_map.value, name)) {
-			return name + " is taken";
+			return { "$CnP_Error_NameTaken", { name } };
 		}
 		return {};
 	}
@@ -884,7 +929,7 @@ namespace cnp::ui
 		return value.dump(2);
 	}
 
-	std::optional<Json> ValueOf(const Field& a_field, std::string_view a_text, std::string& a_error)
+	std::optional<Json> ValueOf(const Field& a_field, std::string_view a_text, Words& a_error)
 	{
 		const auto text = Trim(a_text);
 		if (text.empty() && !a_field.required) {
@@ -895,7 +940,7 @@ namespace cnp::ui
 			if (const auto number = ParseNumber(text)) {
 				return Json(*number);
 			}
-			a_error = "'" + text + "' isn't a number";
+			a_error = { "$CnP_Error_NotANumber", { text } };
 			return std::nullopt;
 		case Kind::kTerm:
 			if (text == "true" || text == "false") {
@@ -924,7 +969,7 @@ namespace cnp::ui
 			{
 				auto parsed = Json::parse(text, nullptr, false, true);
 				if (parsed.is_discarded()) {
-					a_error = "that isn't JSON";
+					a_error = { "$CnP_Error_TextNotJson" };
 					return std::nullopt;
 				}
 				return parsed;

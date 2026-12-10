@@ -1,4 +1,4 @@
-; A version of the original game's script, which CnP Starter Pack - Vanilla Reports ships: it also reports skyrim:disturbing_the_peace, which Vanilla Scenes shows in place of the bounty message (docs/design/03 §5.3).
+; A version of the original game's script, which CnP Starter Pack - Vanilla Reports ships: it also reports skyrim:disturbing_the_peace, which Vanilla Scenes shows in place of the bounty message.
 ;BEGIN FRAGMENT CODE - Do not edit anything between this and the end comment
 ;NEXT FRAGMENT INDEX 3
 Scriptname TIF__0002C6AA Extends TopicInfo Hidden

@@ -1,0 +1,2 @@
+$Necromancy_Raising	复活亡者
+$Necromancy_Desecration	亵渎

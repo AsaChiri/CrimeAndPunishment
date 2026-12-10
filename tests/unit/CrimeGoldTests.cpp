@@ -72,25 +72,26 @@ TEST_CASE("the punishments don't change crime gold: the Necklace gives 1 whateve
 {
 	SECTION("only 2 days of skyrim:jail")
 	{
-		CHECK(WhiterunGoldAfterNecklace(R"({ "statutes": { "s:theft": { "punishments": {
-		                         "fine": null, "goods": null, "cell": { "punishment": "skyrim:jail", "params": { "days": 2 } } } } } })") == 1);
+		CHECK(WhiterunGoldAfterNecklace(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": {
+		                         "fine": null, "goods": null, "cell": { "punishment": "skyrim:jail", "params": { "days": 2 } } } } } } } })") == 1);
 	}
 	SECTION("only a second fine with cnp:fine, realism:penalty")
 	{
-		CHECK(WhiterunGoldAfterNecklace(R"({ "statutes": { "s:theft": { "punishments": {
-		                         "fine": null, "goods": null, "penalty": { "punishment": "realism:penalty", "params": { "gold": 150 } } } } } })") == 1);
+		CHECK(WhiterunGoldAfterNecklace(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": {
+		                         "fine": null, "goods": null, "penalty": { "punishment": "realism:penalty", "params": { "gold": 150 } } } } } } } })") == 1);
 	}
 	SECTION("no punishment: every entry's when is false")
 	{
-		CHECK(WhiterunGoldAfterNecklace(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "when": "=false" }, "goods": { "when": "=false" } } } } })") == 1);
+		CHECK(WhiterunGoldAfterNecklace(
+				  R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "when": "=false" }, "goods": { "when": "=false" } } } } } } })") == 1);
 	}
 	SECTION("a fine of 150")
 	{
-		CHECK(WhiterunGoldAfterNecklace(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": 150 } } } } } })") == 1);
+		CHECK(WhiterunGoldAfterNecklace(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": 150 } } } } } } } })") == 1);
 	}
 	SECTION("a fine of 5000")
 	{
-		CHECK(WhiterunGoldAfterNecklace(R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": 5000 } } } } } })") == 1);
+		CHECK(WhiterunGoldAfterNecklace(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": 5000 } } } } } } } })") == 1);
 	}
 }
 
@@ -121,7 +122,7 @@ TEST_CASE("a crime faction the law gives no jurisdiction has crime gold 0: what 
 	}
 }
 
-// The engine reports a crime on its AI threads, and alarmed actors ask about crime gold before the main thread records it (03 §3.2).
+// The engine reports a crime on its AI threads, and alarmed actors ask about crime gold before the main thread records it.
 TEST_CASE("a report counts in crime gold at once, from any thread, until it is recorded; then its charges decide", "[crime-gold]")
 {
 	const auto reportFromAnotherThread = [](World& a_world, Report a_report) {
@@ -140,7 +141,7 @@ TEST_CASE("a report counts in crime gold at once, from any thread, until it is r
 	SECTION("a theft no statute charges: wanted until it is recorded")
 	{
 		SpecWorld world;
-		REQUIRE(world.Try(R"({ "statutes": { "s:theft": { "when": "=false" } } })").empty());
+		REQUIRE(world.Try(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": "=false" } } } } })").empty());
 		reportFromAnotherThread(world, { .crime = "skyrim:theft", .jurisdiction = kWhiterun, .fields = Theft(1, 300) });
 		CHECK(GoldOf(world, kWhiterun).Total() == 1);
 		world.core.Flush();

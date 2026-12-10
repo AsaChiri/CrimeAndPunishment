@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The engine's crime functions that scripts call (03 §3.4, §3.5).
+// The engine's crime functions that scripts call.
 #include "core/Core.h"
 
 namespace cnp

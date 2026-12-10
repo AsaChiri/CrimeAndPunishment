@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Vanilla Scenes, the bounty collector (docs/design/03 §5.2): in the wilderness, while the Vanilla law's rule for a hold asks for him, he comes from
+// Vanilla Scenes, the bounty collector: in the wilderness, while the Vanilla law's rule for a hold asks for him, he comes from
 // the nearest wilderness-encounter center and asks the player to pay. The player stands in the woods near Falkreath, where no hostile NPC is
 // placed, at a marker 2268 units from the center 0x8F640, and is charged with a murder in Winterhold, whose guards are far away: his price is
 // 1000 for the murder and 200 for the incident.

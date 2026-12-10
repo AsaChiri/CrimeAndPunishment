@@ -1,4 +1,4 @@
-; A version of the original game's script, which CnP Starter Pack - Vanilla Reports ships: it also reports skyrim:murder to Haafingar (docs/design/03 §5.3).
+; A version of the original game's script, which CnP Starter Pack - Vanilla Reports ships: it also reports skyrim:murder to Haafingar.
 ;BEGIN FRAGMENT CODE - Do not edit anything between this and the end comment
 ;NEXT FRAGMENT INDEX 2
 Scriptname SF_DB09MaroAmbushScene_00064269 Extends Scene Hidden

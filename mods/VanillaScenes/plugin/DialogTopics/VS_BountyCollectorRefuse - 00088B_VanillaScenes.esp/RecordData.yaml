@@ -2,7 +2,11 @@ FormKey: 00088B:VanillaScenes.esp
 EditorID: VS_BountyCollectorRefuse
 Name:
   TargetLanguage: English
-  Value: I don't have the gold.
+  Values:
+  - Language: Chinese
+    String: "我没钱。"
+  - Language: English
+    String: I don't have the gold.
 Branch: 000887:VanillaScenes.esp
 Quest: 000880:VanillaScenes.esp
 SubtypeName: CUST

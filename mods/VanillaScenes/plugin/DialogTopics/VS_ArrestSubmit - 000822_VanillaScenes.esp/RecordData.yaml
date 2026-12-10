@@ -2,7 +2,11 @@ FormKey: 000822:VanillaScenes.esp
 EditorID: VS_ArrestSubmit
 Name:
   TargetLanguage: English
-  Value: I'll come quietly.
+  Values:
+  - Language: Chinese
+    String: "我会乖乖跟你走。"
+  - Language: English
+    String: I'll come quietly.
 Branch: 000820:VanillaScenes.esp
 Quest: 000800:VanillaScenes.esp
 SubtypeName: CUST

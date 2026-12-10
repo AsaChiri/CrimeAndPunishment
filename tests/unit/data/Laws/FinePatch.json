@@ -1,2 +1,2 @@
-// Changes the gold of s:theft's fine; the entry's punishment comes from the law it is merged into.
-{ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": 7 } } } } } }
+// Changes the gold of Whiterun's s:theft fine; the entry's punishment comes from the law it is merged into.
+{ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": 7 } } } } } } } }

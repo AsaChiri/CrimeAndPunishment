@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The precompiled header of the files built unchanged from extern/ (docs/design/06 §2): it gives Dynamic String Distributor's
+// The precompiled header of the files built unchanged from extern/: it gives Dynamic String Distributor's
 // ConditionParser.cpp and RE.cpp what its own precompiled header (include/PCH.h) gives them, and MergeMapper's API what it needs.
 #pragma once
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CnP's menu in the game: what it changes takes effect in the game, and what its pages read from it (docs/design/02 §10).
+// CnP's menu in the game: what it changes takes effect in the game, and what its pages read from it.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 
@@ -101,7 +101,7 @@ TEST_CASE("a change of the law in the menu takes effect in the game at once: wha
 	m.menu.Refresh();
 	m.RunThen([] { return true; });
 	const auto field = [&] {
-		const auto node = m.menu.View().Describe("/statutes/vanilla:theft");
+		const auto node = m.menu.View().Describe("/jurisdictions/skyrim:whiterun/statutes/vanilla:theft");
 		const auto when = std::ranges::find(node.fields, "when", &cnp::ui::Field::key);
 		REQUIRE(when != node.fields.end());
 		return *when;
@@ -130,7 +130,7 @@ TEST_CASE("a change of the law in the menu takes effect in the game at once: wha
 	SECTION("a change that fails its checks changes nothing")
 	{
 		const auto before = OnMain([] { return cnp::ui::Client(Api()).GetLaw(""); });
-		const auto fine = m.menu.View().Describe("/statutes/vanilla:theft/punishments/fine");
+		const auto fine = m.menu.View().Describe("/jurisdictions/skyrim:whiterun/statutes/vanilla:theft/punishments/fine");
 		const auto punishment = std::ranges::find(fine.fields, "punishment", &cnp::ui::Field::key);
 		REQUIRE(punishment != fine.fields.end());
 		m.menu.Edit(*punishment, "no:such");

@@ -2,7 +2,11 @@ FormKey: 00086A:VanillaScenes.esp
 EditorID: VS_CompanionsRefuse
 Name:
   TargetLanguage: English
-  Value: I'm not paying anything.
+  Values:
+  - Language: Chinese
+    String: "我不会付给你半毛钱。"
+  - Language: English
+    String: I'm not paying anything.
 Branch: 000865:VanillaScenes.esp
 Quest: 000860:VanillaScenes.esp
 SubtypeName: CUST

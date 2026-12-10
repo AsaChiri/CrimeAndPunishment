@@ -1,0 +1,3 @@
+$Magistrate_Court	A court with a magistrate
+$Magistrate_Flight	Fleeing the court
+$Magistrate_Mercy	The court's mercy

@@ -14,13 +14,13 @@ namespace
 	constexpr FormID kBurnedHouse = 0x0001A2B3;
 	constexpr FormID kLockpick = 0xA;
 
-	constexpr std::string_view kStatuteWhen = R"({ "statutes": { "s:theft": { "when": "@" } } })";
-	constexpr std::string_view kStatuteParam = R"({ "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": "@" } } } } } })";
+	constexpr std::string_view kStatuteWhen = R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "when": "@" } } } } })";
+	constexpr std::string_view kStatuteParam = R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "punishments": { "fine": { "params": { "gold": "@" } } } } } } } })";
 	constexpr std::string_view kForget = R"({ "jurisdictions": { "s:whiterun": { "forget": { "f": { "afterDays": 1, "while": "@" } } } } })";
 	constexpr std::string_view kShare = R"({ "jurisdictions": { "s:whiterun": { "share": { "f": { "with": ["s:rift"], "when": "@" } } } } })";
-	constexpr std::string_view kRuleWhen = R"({ "enforcement": { "s:rules": { "arrest": { "when": "@" } } } })";
-	constexpr std::string_view kRuleParam = R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "0x805~CnPExampleHunters.esp" },
-		"encounter": "ambush:roadside", "params": { "gang": "@" } } } } })";
+	constexpr std::string_view kRuleWhen = R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "when": "@" } } } } })";
+	constexpr std::string_view kRuleParam = R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "ambush": { "order": 20, "who": { "faction": "0x805~CnPExampleHunters.esp" },
+		"encounter": "ambush:roadside", "params": { "gang": "@" } } } } } })";
 	constexpr std::string_view kResponseWhen = R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "when": "@" } } } } })";
 	constexpr std::string_view kResponseParam = R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "params": { "price": "@" } } } } } })";
 	constexpr std::string_view kPresenterParam = R"({ "jurisdictions": { "s:whiterun": { "presenterParams": { "moveAfterPaying": "@" } } } })";
@@ -440,9 +440,11 @@ TEST_CASE("actors, the jurisdiction and the sentence answer the questions of the
 	SECTION("jurisdiction.is('skyrim:whiterun') is 1 only there")
 	{
 		World world(LawFile::kRealism);
-		world.Law(R"x({ "statutes": { "s:probe": { "match": { "crimes": ["test:vandalism"] },
-		    "punishments": { "m": { "punishment": "test:mixed", "params": { "x": "=jurisdiction.is('skyrim:whiterun')" } } } } },
-		  "codes": { "realism:whiterun": { "statutes": { "s:probe": {} } }, "realism:hold": { "statutes": { "s:probe": {} } } } })x",
+		constexpr std::string_view kProbe = R"x({ "statutes": { "s:probe": { "match": { "crimes": ["test:vandalism"] },
+		    "punishments": { "m": { "punishment": "test:mixed", "params": { "x": "=jurisdiction.is('skyrim:whiterun')" } } } } } })x";
+		world.Law(std::format(R"({{ "jurisdictions": {{ "skyrim:whiterun": {0}, "skyrim:raven_rock": {0}, "skyrim:haafingar": {0}, "skyrim:reach": {0},
+		                         "skyrim:rift": {0}, "skyrim:eastmarch": {0}, "skyrim:falkreath": {0} }} }})",
+					  kProbe),
 			true);
 		for (const FormID jurisdiction : { kWhiterun, kRavenRock, kHaafingar, kEastmarch }) {
 			world.ReportCrime("test:vandalism", jurisdiction);
@@ -484,9 +486,8 @@ TEST_CASE("fields and params give their number, 1 or 0, form ID or text", "[expr
 	}
 	SECTION("a form field gives its form ID, 0 for none")
 	{
-		SpecWorld world(R"x({ "statutes": { "s:arson": { "match": { "crimes": ["arson:fire"] },
-		    "punishments": { "m": { "punishment": "test:mixed", "params": { "x": "=incident.building" } } } } },
-		  "codes": { "s:code": { "statutes": { "s:arson": {} } } } })x");
+		SpecWorld world(InEveryJurisdiction(R"x({ "s:arson": { "match": { "crimes": ["arson:fire"] },
+		    "punishments": { "m": { "punishment": "test:mixed", "params": { "x": "=incident.building" } } } } })x"));
 		Params fields;
 		fields.Set("building", static_cast<double>(kBurnedHouse));
 		world.ReportCrime("arson:fire", kWhiterun, fields);
@@ -508,10 +509,9 @@ TEST_CASE("fields and params give their number, 1 or 0, form ID or text", "[expr
 	SECTION("params of each type")
 	{
 		SpecWorld world(R"x({
-		  "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] },
+		  "jurisdictions": { "s:whiterun": { "statutes": { "s:mixed": { "match": { "crimes": ["test:vandalism"] },
 		    "punishments": { "m": { "punishment": "test:mixed",
-		                            "params": { "n": 7, "x": 2.5, "flag": true, "item": "ThievesGuildFaction", "text": "abc" } } } } },
-		  "codes": { "s:code": { "statutes": { "s:mixed": {} } } },
+		                            "params": { "n": 7, "x": 2.5, "flag": true, "item": "ThievesGuildFaction", "text": "abc" } } } } } } },
 		  "punishments": { "test:mixed": { "conversions": {
 		    "of_int":    { "label": "$Int",    "to": "skyrim:fine", "when": "=params.n == 7" },
 		    "of_float":  { "label": "$Float",  "to": "skyrim:fine", "when": "=params.x == 2.5" },
@@ -561,11 +561,11 @@ TEST_CASE("days_since is the game days since an encounter last ended or a respon
 TEST_CASE("charges(name) counts the jurisdiction's charges of a crime, tag or statute, or all of them", "[expressions]")
 {
 	World world(LawFile::kRealism);
-	world.Law(R"x({ "enforcement": { "realism:whiterun": {
+	world.Law(R"x({ "jurisdictions": { "skyrim:whiterun": { "enforcement": {
 	    "by_crime":   { "order": 50, "when": "=charges('skyrim:murder') == 1",  "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" },
 	    "by_tag":     { "order": 50, "when": "=charges('violent') == 1",        "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" },
 	    "by_statute": { "order": 50, "when": "=charges('realism:murder') == 1", "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" },
-	    "all":        { "order": 50, "when": "=charges('') == 2",               "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" } } } })x",
+	    "all":        { "order": 50, "when": "=charges('') == 2",               "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" } } } } })x",
 		true);
 	world.ReportCrime("skyrim:murder", kWhiterun);
 	SECTION("a murder charged under realism:murder: 1 by its crime, its tag and its statute")
@@ -610,7 +610,7 @@ TEST_CASE("conditions are checked on the player with the enforcer, if any, as ta
 	}
 	SECTION("a statute's conditions, without an enforcer: on the player, with no target")
 	{
-		SpecWorld world(R"({ "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 0"] } } })");
+		SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:theft": { "conditions": ["Self IsSneaking NONE == 0"] } } } } })");
 		world.Steal(kWhiterun, 10);
 		REQUIRE(world.Charged(kWhiterun) == 1);
 		CHECK(LastConditionCheck(world.game, "Self IsSneaking NONE == 0") == std::pair<FormID, FormID>{ kPlayer, 0 });
@@ -628,9 +628,8 @@ TEST_CASE("conditions are checked on the player with the enforcer, if any, as ta
 TEST_CASE("the law calls a registered function: arson.damage of 500 gives 400", "[expressions]")
 {
 	RegisterArsonDamage();
-	SpecWorld world(R"x({ "statutes": { "s:arson": { "match": { "crimes": ["arson:fire"] },
-	    "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=arson.damage(incident.building) * 0.8" } } } } },
-	  "codes": { "s:code": { "statutes": { "s:arson": {} } } } })x");
+	SpecWorld world(R"x({ "jurisdictions": { "s:whiterun": { "statutes": { "s:arson": { "match": { "crimes": ["arson:fire"] },
+	    "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": "=arson.damage(incident.building) * 0.8" } } } } } } } })x");
 	Params fields;
 	fields.Set("building", static_cast<double>(kBurnedHouse));
 	world.ReportCrime("arson:fire", kWhiterun, fields);

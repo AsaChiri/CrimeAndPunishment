@@ -2,7 +2,11 @@ FormKey: 000824:VanillaScenes.esp
 EditorID: VS_ArrestBribe
 Name:
   TargetLanguage: English
-  Value: How about you look the other way? (<Global=VS_BribePrice> gold)
+  Values:
+  - Language: Chinese
+    String: "你能不能网开一面呢？（贿赂<Global=VS_BribePrice>金币）"
+  - Language: English
+    String: How about you look the other way? (<Global=VS_BribePrice> gold)
 Branch: 000820:VanillaScenes.esp
 Quest: 000800:VanillaScenes.esp
 SubtypeName: CUST

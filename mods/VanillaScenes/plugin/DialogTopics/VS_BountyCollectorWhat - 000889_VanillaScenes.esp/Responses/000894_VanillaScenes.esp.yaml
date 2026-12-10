@@ -14,7 +14,11 @@ Responses:
   Unknown3: 0x000000
   Text:
     TargetLanguage: English
-    Value: You have quite the bounty on your head in Eastmarch. You pay me, and I see that your name is cleared.
+    Values:
+    - Language: Chinese
+      String: "你在东陲一带是被人重金悬赏的家伙。快给我钱，我可以让你的身份变清白。"
+    - Language: English
+      String: You have quite the bounty on your head in Eastmarch. You pay me, and I see that your name is cleared.
   ScriptNotes: ''
   Edits: ''
 Conditions:

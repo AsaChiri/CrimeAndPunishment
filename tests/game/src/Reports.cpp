@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The crimes the engine reports, which Vanilla Reports reports to CnP as the original game adds a bounty then (docs/design/03 §3.1, §5.3).
+// The crimes the engine reports, which Vanilla Reports reports to CnP as the original game adds a bounty then.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 
@@ -146,8 +146,7 @@ TEST_CASE("an act no one witnesses isn't reported", "[reports]")
 }
 
 // The owner's warning keeps the record of a theft on the owner, unreported. The engine reports it as the owner's alarm ends (37474,
-// Actor::EndInterruptPackage), unless the player put the item back, and marks it reported after a warning (docs/research/vanilla-crime-system.md §1,
-// §3, §9).
+// Actor::EndInterruptPackage), unless the player put the item back, and marks it reported after a warning.
 TEST_CASE("a stolen item kept after the owner's warning is reported as the warning ends", "[reports]")
 {
 	const auto holds = WithTheVanillaLaw();
@@ -223,7 +222,7 @@ TEST_CASE("a stolen horse is reported as horse theft, with the horse and its own
 }
 
 // The engine works out its own bounty from the game's settings and keeps it in its record. Each witness who sees the crime later reports it again
-// (37679 from 39631) while that bounty is 0 (docs/research/vanilla-crime-system.md §1, §9). Vanilla Reports knows a crime by its record, which the save
+// (37679 from 39631) while that bounty is 0. Vanilla Reports knows a crime by its record, which the save
 // keeps.
 TEST_CASE("a crime is reported once, whatever bounty the game's settings give it, however many of its witnesses report it, also after a load", "[reports]")
 {
@@ -284,7 +283,7 @@ TEST_CASE("a crime is reported once, whatever bounty the game's settings give it
 	Pardon(faction);
 }
 
-// The engine takes a crime back when every witness dies soon after it (docs/research/vanilla-crime-system.md §3).
+// The engine takes a crime back when every witness dies soon after it.
 TEST_CASE("killing the only witness right after a theft takes the crime back, as in the original game, and its incident is pardoned", "[reports]")
 {
 	const auto holds = WithTheVanillaLaw();
@@ -317,7 +316,7 @@ TEST_CASE("killing the only witness right after a theft takes the crime back, as
 }
 
 // CnP leaves the engine's record of the crime as the original game fills it in, so that the engine's own uses of it, such as its Story Manager event,
-// see what they would in the original game (docs/design/03 §5.3).
+// see what they would in the original game.
 TEST_CASE("a crime whose witnesses live stays charged past the time in which the engine takes a crime back; the engine's record keeps its own bounty, which "
 		  "its Story Manager crime gold event carries",
 	"[reports]")

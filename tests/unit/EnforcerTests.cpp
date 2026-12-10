@@ -104,8 +104,8 @@ TEST_CASE("who picks NPCs that match its faction, its keyword and its conditions
 {
 	SpecWorld world;
 	world.game.forms["0x801~enforcers.esp"] = kEnforcersKeyword;
-	world.Law(R"({ "enforcement": { "s:rules": { "arrest": { "who": { "faction": "0x267EA~Skyrim.esm", "keyword": "0x801~Enforcers.esp",
-	    "conditions": ["Self IsGuard NONE == 1"] } } } } })",
+	world.Law(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "arrest": { "who": { "faction": "0x267EA~Skyrim.esm", "keyword": "0x801~Enforcers.esp",
+	    "conditions": ["Self IsGuard NONE == 1"] } } } } } })",
 		true);
 	world.game.AddGuard(kOtherGuard, kWhiterun, 900).factions.insert(kEnforcersKeyword);
 	SECTION("an NPC outside the faction isn't picked")
@@ -138,7 +138,7 @@ TEST_CASE("who picks NPCs that match its faction, its keyword and its conditions
 
 TEST_CASE("CnP begins the encounter once its alias is free, if the rule still applies", "[enforcers]")
 {
-	SpecWorld world(R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" } } } })");
+	SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "ambush": { "order": 20, "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" } } } } })");
 	world.game.blockedAliases.insert(AliasKeyOf(world, "guards:arrest"));
 	world.game.AddGuard(kGuard, kWhiterun);
 	AddHunter(world, kHunter);
@@ -169,8 +169,8 @@ TEST_CASE("IsEnforcerWanted is true for an NPC that a rule that applies names by
 {
 	SpecWorld world;
 	world.game.forms["0x801~enforcers.esp"] = kEnforcersKeyword;
-	world.Law(R"({ "enforcement": { "s:rules": { "marked": { "order": 20, "who": { "keyword": "0x801~Enforcers.esp", "conditions": ["Self IsGuard NONE == 1"] },
-	    "encounter": "guards:arrest" } } } })",
+	world.Law(R"({ "jurisdictions": { "s:whiterun": { "enforcement": { "marked": { "order": 20, "who": { "keyword": "0x801~Enforcers.esp", "conditions": ["Self IsGuard NONE == 1"] },
+	    "encounter": "guards:arrest" } } } } })",
 		true);
 	// Far away and not guards, so that no encounter begins with them.
 	world.game.npcs.push_back(Npc{ .id = kWhiterunTownsman, .crimeFaction = kWhiterun, .factions = { kWhiterun }, .distance = 1e6 });

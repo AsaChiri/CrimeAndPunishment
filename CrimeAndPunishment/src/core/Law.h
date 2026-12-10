@@ -62,12 +62,6 @@ namespace cnp
 		std::vector<StatutePunishment> punishments;
 	};
 
-	struct Code
-	{
-		Id id;
-		std::vector<std::shared_ptr<const Statute>> statutes;
-	};
-
 	struct ForgetEntry
 	{
 		std::string name;
@@ -85,22 +79,8 @@ namespace cnp
 		Condition condition;
 	};
 
-	struct Jurisdiction
-	{
-		Id id;
-		FormID faction = 0;  // its crime faction: the jurisdiction and the faction name each other
-		std::shared_ptr<const Code> code;
-		Id enforcement;
-		Id presenter;
-		Terms presenterParams;
-		std::vector<ForgetEntry> forget;
-		std::vector<ShareEntry> share;
-		std::vector<FormID> territory;
-	};
-
 	struct Rule
 	{
-		Id set;
 		Id id;
 		double order = 0.0;
 		Match match;
@@ -108,6 +88,19 @@ namespace cnp
 		Who who;
 		Id encounter;
 		Terms params;  // of its encounter
+	};
+
+	struct Jurisdiction
+	{
+		Id id;
+		FormID faction = 0;  // its crime faction: the jurisdiction and the faction name each other
+		std::vector<Statute> statutes;
+		std::vector<Rule> enforcement;  // in order
+		Id presenter;
+		Terms presenterParams;
+		std::vector<ForgetEntry> forget;
+		std::vector<ShareEntry> share;
+		std::vector<FormID> territory;
 	};
 
 	struct ResponseRule
@@ -178,7 +171,7 @@ namespace cnp
 		const Conversion* FindConversion(std::string_view a_id) const;
 	};
 
-	// What the law sets for a crime (04 §4.1).
+	// What the law sets for a crime.
 	struct CrimeRules
 	{
 		bool off = false;  // the crime isn't registered: its reports are refused
@@ -189,8 +182,6 @@ namespace cnp
 		std::uint64_t version = 0;
 		std::map<Id, CrimeRules> crimes;
 		std::vector<Jurisdiction> jurisdictions;
-		std::map<Id, std::shared_ptr<const Code>> codes;
-		std::map<Id, std::vector<Rule>> enforcement;  // by set, in order
 		std::map<Id, std::vector<ResponseRule>> encounters;
 		std::vector<Modifier> modifiers;
 		std::map<Id, PunishmentRules> punishments;
@@ -200,7 +191,7 @@ namespace cnp
 		const PunishmentRules* Punishment(std::string_view a_id) const;
 		double OrderOf(std::string_view a_punishment) const;
 		const Modifier* FindModifier(std::string_view a_id) const;
-		const Rule* FindRule(std::string_view a_set, std::string_view a_id) const;
+		const Rule* FindRule(FormID a_jurisdiction, std::string_view a_id) const;
 		const ResponseRule* FindResponse(std::string_view a_encounter, std::string_view a_response) const;
 	};
 

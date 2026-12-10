@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// CnP Example - Cpp (docs/design/05 §6): CnP's C++ API, CnP/API.h, in an SKSE plugin.
+// CnP Example - Cpp: CnP's C++ API, CnP/API.h, in an SKSE plugin.
 // - It reports the crime necromancy:raising when the player raises a dead NPC of a hold, to the NPC's crime faction.
 // - It gives the law the expression function necromancy.skill(form): the skill level a magic effect needs, or the highest of a spell's effects.
 // - It listens for the sentences the player accepts: accepting a hold's sentence lays to rest the dead the player raised of that hold.

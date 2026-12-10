@@ -59,7 +59,7 @@ namespace cnp
 		virtual bool InJail() const = 0;
 
 		// nullptr and a_error if they don't parse.
-		virtual std::shared_ptr<const ICondition> CompileConditions(const std::vector<std::string>& a_conditions, std::string& a_error) const = 0;
+		virtual std::shared_ptr<const ICondition> CompileConditions(const std::vector<std::string>& a_conditions, Message& a_error) const = 0;
 		virtual bool Check(const ICondition& a_condition, FormID a_subject, FormID a_target) const = 0;
 
 		// A built-in handler, or a quest of a loaded plugin with its alias, if one is named.
@@ -86,7 +86,11 @@ namespace cnp
 
 		virtual void Send(const Event& a_event) = 0;
 
-		// CnP's log (02 §11).
+		// CnP's log.
 		virtual void Log(std::string_view a_text) = 0;
+
+		// A message's text in the game's language, where it has the text, else in English; and in English.
+		virtual std::string Say(const Message& a_message) const = 0;
+		virtual std::string SayInEnglish(const Message& a_message) const = 0;
 	};
 }

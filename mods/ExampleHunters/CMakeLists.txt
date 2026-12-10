@@ -1,4 +1,4 @@
-# CnP Example - Hunters: bounty hunters that the player's law can send, brought while an enforcement rule asks for them (docs/design/05 §6), a
+# CnP Example - Hunters: bounty hunters that the player's law can send, brought while an enforcement rule asks for them, a
 # plugin and its scripts.
 cnp_mod(ExampleHunters FOLDER "CnP Example - Hunters")
 cnp_mod_plugin(ExampleHunters plugin CnPExampleHunters.esp)

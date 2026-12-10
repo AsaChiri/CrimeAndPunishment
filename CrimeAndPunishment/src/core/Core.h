@@ -44,10 +44,13 @@ namespace cnp
 		Json Save() const;
 		bool Load(const Json& a_saved, Problems& a_problems);  // a save without CnP's state is a new game
 		bool Stopped() const { return _stopped; }
-		// Shadow mode (02 §11): incidents are recorded and charged, but no encounter or custody begins.
+		// Shadow mode: incidents are recorded and charged, but no encounter or custody begins.
 		void SetShadow(bool a_shadow) { _shadow = a_shadow; }
 		bool Shadow() const { return _shadow; }
 		const Problems& Errors() const { return _errors; }
+		// Problems as the player reads them, in the game's language; and as the log has them, in English with what libraries said.
+		std::string Say(const Problems& a_problems) const;
+		std::string Logged(const Problems& a_problems) const;
 		// Call on each game-time tick.
 		void Update();
 
@@ -70,7 +73,7 @@ namespace cnp
 		// Any thread: 0 if the crime isn't registered or the law has no jurisdiction for the report's crime faction. The ID is reserved now; the
 		// incident is recorded at the next Update or Flush, if its crime is still registered and the law still has the jurisdiction then.
 		std::uint32_t QueueReport(Report a_report);
-		// Any thread: whether the crime is registered, so that its reports are taken: a mod defines it, and the law doesn't turn it off (04 §4.1).
+		// Any thread: whether the crime is registered, so that its reports are taken: a mod defines it, and the law doesn't turn it off.
 		bool Registered(std::string_view a_crime) const;
 		// Any thread: the crime faction a report is made to: the one it names, else its victim's.
 		FormID MadeTo(const Report& a_report) const;
@@ -158,7 +161,7 @@ namespace cnp
 		// as soon as the engine reports a crime.
 		CrimeGoldAnswer GetCrimeGold(FormID a_faction) const;
 
-		// The engine's crime functions that scripts call, and its jail (03 §3.4, §3.5).
+		// The engine's crime functions that scripts call, and its jail.
 		// The player escaped from the engine's jail of this faction, whoever started it: skyrim:jail_escape is recorded there, and a jail
 		// punishment of cnp:jail fails and stays due.
 		void Escaped(FormID a_prisonFaction);
@@ -199,8 +202,9 @@ namespace cnp
 		void LogNewDefinitionReports();
 		void CheckSaved(Problems& a_errors) const;
 		std::string CommitLaw(Json a_candidate, std::string_view a_path);
-		std::string LogRefused(std::string_view a_path, std::string a_report);  // returns a_report
-		bool Record(const Report& a_report, std::uint32_t a_id);                // false if the law has no jurisdiction for its crime faction
+		std::string Refused(std::string_view a_path, const Problems& a_problems);  // logs them, and returns them as the player reads them
+		std::string StoppedText() const;
+		bool Record(const Report& a_report, std::uint32_t a_id);  // false if the law has no jurisdiction for its crime faction
 		void ProcessQueue();
 		// Any thread: counts a report in its jurisdiction's crime gold until it is recorded, where the law has the jurisdiction; whether it did.
 		bool CountReport(FormID a_jurisdiction);

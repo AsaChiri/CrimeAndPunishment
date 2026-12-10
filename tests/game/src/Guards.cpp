@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Guards come for the player through CnP: where the engine would arrest the player, CnP begins the encounter that the law's enforcement rules give
-// that guard, and CnP also begins encounters itself with a loaded guard that a rule matches (docs/design/03 §3.2).
+// that guard, and CnP also begins encounters itself with a loaded guard that a rule matches.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 #include "Scenes.h"
@@ -221,7 +221,7 @@ TEST_CASE("guards come for the player after a witnessed crime, and the one that 
 	CheckNoArrestByTheEngine(arrest);
 }
 
-// The engine arrests on sight while the faction is an enemy with any bounty (docs/research/vanilla-crime-system.md §2). The update that records a
+// The engine arrests on sight while the faction is an enemy with any bounty. The update that records a
 // report begins an encounter with a guard that is already there, so the test places the guard and the engine looks at it in one step.
 TEST_CASE("a guard that would arrest the player on sight begins the encounter the law's enforcement rules give it, in place of the engine's arrest",
 	"[guards]")
@@ -278,7 +278,7 @@ TEST_CASE("without an enforcement rule for them, guards come after a witnessed c
 	const auto& hold = holds[8];
 	const auto faction = hold.hold.crimeFaction;
 	UNSCOPED_INFO(std::format("{} ({:X})", hold.hold.name, faction));
-	SetLaw("/enforcement/vanilla:winterhold", "{}");
+	SetLaw("/jurisdictions/skyrim:winterhold/enforcement", "{}");
 	Pardon(faction);
 	const auto addCrimeGold = OnMain([] { return std::string(GameSetting("sAddCrimeGold")->GetString()); });
 	const auto hiddenBefore = CountInLog("hid the engine's bounty line");
@@ -322,7 +322,7 @@ TEST_CASE("without an enforcement rule for them, guards come after a witnessed c
 	CheckHooksSee({ "H1 StartAlarm", "H5 arrest on sight", "H7 ConfrontAlarmTarget", "H12 DebugNotification" });
 }
 
-// The Vanilla law's rule for the camps' crime factions, which don't arrest (docs/design/03 §5.1): their soldiers who see the player attack. CnP
+// The Vanilla law's rule for the camps' crime factions, which don't arrest: their soldiers who see the player attack. CnP
 // begins the attack with the soldier that reaches the player in the engine's alarm. The camps' soldiers are all made from templates, as is the
 // victim.
 TEST_CASE("soldiers in a Legion or Stormcloak camp fight the player who commits a crime they see, as in the original game: the Vanilla law's "
@@ -401,7 +401,7 @@ TEST_CASE("soldiers in a Legion or Stormcloak camp fight the player who commits 
 	CHECK(fought);
 }
 
-// An alarmed guard who pursues the player shouts the pursue topic (docs/research/vanilla-crime-system.md §4), which the original game has in the arrest
+// An alarmed guard who pursues the player shouts the pursue topic, which the original game has in the arrest
 // quest that Vanilla Scenes stops: the lines are Vanilla Scenes', which share the original's. In this cell, alarmed guards more than
 // 500 units away pursue without coming to the player: Whiterun's do; Winterhold's first, a College Guard, loses sight of the player and walks off.
 TEST_CASE("guards who come for the player after a witnessed crime shout the original game's chase lines, which Vanilla Scenes brings", "[guards]")
@@ -410,7 +410,7 @@ TEST_CASE("guards who come for the player after a witnessed crime shout the orig
 	const auto holds = WithTheVanillaLaw();
 	const auto& hold = holds[0];
 	const auto faction = hold.hold.crimeFaction;
-	SetLaw("/enforcement/vanilla:whiterun", "{}");  // no encounter begins: the guards come as in the original game
+	SetLaw("/jurisdictions/skyrim:whiterun/enforcement", "{}");  // no encounter begins: the guards come as in the original game
 	Pardon(faction);
 	const auto said = SaidMark();
 	const auto topic = ScenesForm(kChaseTopic);

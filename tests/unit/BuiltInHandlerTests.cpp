@@ -17,7 +17,7 @@ namespace
 
 TEST_CASE("cnp:jail is given keepBelongings", "[built-in-handlers]")
 {
-	SpecWorld world(R"({ "statutes": { "s:assault": { "punishments": { "fine": null, "jail": { "params": { "keepBelongings": true } } } } } })");
+	SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "statutes": { "s:assault": { "punishments": { "fine": null, "jail": { "params": { "keepBelongings": true } } } } } } } })");
 	world.ReportCrime("skyrim:assault", kWhiterun);
 	REQUIRE(world.core.AcceptSentence(world.Sentence(kWhiterun)));
 	REQUIRE(world.core.CurrentPunishment() == "skyrim:jail");
@@ -52,14 +52,14 @@ TEST_CASE("a built-in handler's failure acts as PunishmentDone(punishment, false
 
 TEST_CASE("an escape from the engine's jail records skyrim:jail_escape in the prison faction's jurisdiction, and fails a jail punishment of cnp:jail", "[built-in-handlers]")
 {
-	SpecWorld world(R"({ "statutes": { "s:escape": { "match": { "crimes": ["skyrim:jail_escape"] },
-	                                                 "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } } } } },
-	                     "codes": { "s:code": { "statutes": { "s:escape": {} } } },
-	                     "enforcement": { "s:rules": {
-	                       "arrest": null,
-	                       "jailed": { "order": 10, "match": { "due": ["skyrim:jail"] }, "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" },
-	                       "escape": { "order": 20, "match": { "crimes": ["skyrim:jail_escape"] }, "who": { "faction": "0x267EA~Skyrim.esm" },
-	                                   "encounter": "guards:arrest" } } } })");
+	SpecWorld world(InEveryJurisdiction(R"({ "s:escape": { "match": { "crimes": ["skyrim:jail_escape"] },
+	                                                       "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 100 } } } } })"));
+	world.Law(R"({ "jurisdictions": { "s:whiterun": { "enforcement": {
+	                 "arrest": null,
+	                 "jailed": { "order": 10, "match": { "due": ["skyrim:jail"] }, "who": { "faction": "0x267EA~Skyrim.esm" }, "encounter": "guards:arrest" },
+	                 "escape": { "order": 20, "match": { "crimes": ["skyrim:jail_escape"] }, "who": { "faction": "0x267EA~Skyrim.esm" },
+	                             "encounter": "guards:arrest" } } } } })",
+		true);
 	world.ReportCrime("skyrim:assault", kWhiterun);
 	REQUIRE(world.core.AcceptSentence(world.Sentence(kWhiterun)));
 

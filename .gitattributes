@@ -6,3 +6,5 @@
 *.esm binary
 *.esl binary
 *.pex binary
+# The game reads translation files in UTF-16 LE with a BOM; the repository keeps them as UTF-8 text.
+**/Interface/Translations/*.txt text working-tree-encoding=UTF-16LE-BOM eol=crlf

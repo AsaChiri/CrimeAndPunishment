@@ -1,5 +1,7 @@
 {
-  "statutes": {
-    "fmt:theft": { "match": { "crimes": ["skyrim:theft"] },
-                   "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } } } } }
+  "jurisdictions": {
+    "fmt:whiterun": { "faction": "CrimeFactionWhiterun", "presenter": "guards:conversation",
+      "statutes": {
+        "fmt:theft": { "match": { "crimes": ["skyrim:theft"] },
+                       "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 10 } } } } } } }
 }

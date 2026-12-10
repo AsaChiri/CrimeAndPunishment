@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Forms created in play, as the bridge saves them and reads them back (docs/design/02 §8).
+// Forms created in play, as the bridge saves them and reads them back.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 
@@ -44,8 +44,7 @@ TEST_CASE("a form created in play is saved by its ID; once the game has deleted 
 
 	// A statute that charges an assault while the law reads the NPC as its victim.
 	const auto statute = std::format(R"({{ "title": "the NPC", "match": {{ "crimes": ["skyrim:assault"] }}, "when": "=cnpgt.victim() == {}" }})", id);
-	SetLaw("/statutes/cnpgt:the_npc", statute.c_str());
-	SetLaw("/codes/vanilla:hold/statutes/cnpgt:the_npc", "{}");
+	SetLaw("/jurisdictions/skyrim:whiterun/statutes/cnpgt:the_npc", statute.c_str());
 	const auto incident = Report("skyrim:assault", faction, id);
 	const auto namesTheNpc = [faction, incident] { return std::ranges::contains(OnMain([faction] { return Charges(faction, "cnpgt:the_npc"); }), incident); };
 	CHECK(namesTheNpc());

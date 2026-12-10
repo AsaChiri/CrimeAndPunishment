@@ -2,7 +2,11 @@ FormKey: 000825:VanillaScenes.esp
 EditorID: VS_ArrestPersuade
 Name:
   TargetLanguage: English
-  Value: Any chance I could talk you into overlooking this? (Persuade)
+  Values:
+  - Language: Chinese
+    String: "有没有办法说服你，就当没看见这件事？（说服）"
+  - Language: English
+    String: Any chance I could talk you into overlooking this? (Persuade)
 Branch: 000820:VanillaScenes.esp
 Quest: 000800:VanillaScenes.esp
 SubtypeName: CUST

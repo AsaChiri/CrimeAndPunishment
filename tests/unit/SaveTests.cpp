@@ -76,7 +76,6 @@ namespace
 			CHECK(running->definition == encounter->definition);
 			CHECK(running->jurisdiction == encounter->jurisdiction);
 			CHECK(running->began == encounter->began);
-			CHECK(running->set == encounter->set);
 			CHECK(running->rule == encounter->rule);
 		}
 
@@ -261,7 +260,7 @@ TEST_CASE("each saved record has its own version number, and a record saved at a
 			std::ifstream stream(file.path());
 			std::stringstream text;
 			text << stream.rdbuf();
-			std::string error;
+			Message error;
 			const auto saved = json::Parse(text.str(), error);
 			REQUIRE(saved);
 			World w(LawFile::kNone);
