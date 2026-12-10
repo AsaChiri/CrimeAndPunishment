@@ -1,0 +1,306 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The example mods (docs/design/05 §6): their law files, merged into the Vanilla law.
+#include "FakeGame.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+using namespace cnp;
+using namespace cnp::test;
+
+namespace
+{
+	std::string ExampleLaw(std::string_view a_mod, std::string_view a_file)
+	{
+		return Data(std::format("mods/{}/SKSE/Plugins/CrimeAndPunishment/Laws/{}.json", a_mod, a_file));
+	}
+
+	// The Vanilla law with example-vigilants merged in, and a Vigilant who sees the player.
+	struct VigilantsWorld : World
+	{
+		VigilantsWorld()
+		{
+			const auto error = core.ImportLawFile(ExampleLaw("ExampleVigilants", "Vigilants"), true);
+			if (!error.empty()) {
+				throw std::runtime_error(error);
+			}
+			game.npcs.push_back(Npc{ .id = 0xC1, .factions = { kVigilants }, .distance = 3000 });
+		}
+	};
+}
+
+TEST_CASE("example-vigilants: a Vigilant who sees the player charged with heresy begins the guards' arrest, and the hold's presenter takes the "
+		  "player into custody",
+	"[examples]")
+{
+	VigilantsWorld w;
+	w.ReportCrime("talos:worship", kWhiterun);
+	REQUIRE(w.core.GetRunningEncounter() == "guards:arrest");
+	CHECK(w.Enforcer() == 0xC1);
+	CHECK(w.core.SubmitTo(0xC1));
+	CHECK(w.core.GetCustody() == "guards:conversation");
+	CHECK(w.core.GetJurisdiction(w.core.GetCustody()) == kWhiterun);
+}
+
+TEST_CASE("example-vigilants: heresy is fined 500 gold, with confiscation, in the holds and the Reach", "[examples]")
+{
+	for (const auto hold : { kWhiterun, kReach }) {
+		CAPTURE(hold);
+		VigilantsWorld w;
+		w.ReportCrime("talos:worship", hold);
+		const auto sentence = w.Sentence(hold);
+		CHECK(w.core.GetSentenceValue(sentence, "skyrim:fine", "gold") == 500);
+		CHECK(Has(w.core.GetPunishments(sentence), "skyrim:confiscation"));
+	}
+}
+
+TEST_CASE("example-vigilants: a Vigilant doesn't come for other crimes, nor without seeing the player, and the hold's guards come first", "[examples]")
+{
+	VigilantsWorld w;
+	SECTION("a theft: no")
+	{
+		w.Necklace();
+		CHECK(w.core.GetRunningEncounter().empty());
+	}
+	SECTION("not seeing the player: no")
+	{
+		w.game.npcs.back().seesPlayer = false;
+		w.ReportCrime("talos:worship", kWhiterun);
+		CHECK(w.core.GetRunningEncounter().empty());
+	}
+	SECTION("a guard within 4000 units: the guard")
+	{
+		w.game.AddGuard(0xA1, kWhiterun, 3500);
+		w.ReportCrime("talos:worship", kWhiterun);
+		REQUIRE(w.core.GetRunningEncounter() == "guards:arrest");
+		CHECK(w.Enforcer() == 0xA1);
+	}
+}
+
+namespace
+{
+	// The Vanilla law with example-ambush merged in, and a hunter of example-hunters far from the player; no guard is near.
+	struct AmbushWorld : World
+	{
+		AmbushWorld()
+		{
+			const auto error = core.ImportLawFile(ExampleLaw("ExampleAmbush", "Ambush"), true);
+			if (!error.empty()) {
+				throw std::runtime_error(error);
+			}
+			game.npcs.push_back(Npc{ .id = kHunter, .factions = { kHunters }, .distance = 3000 });
+		}
+	};
+}
+
+TEST_CASE("example-ambush: a hunter of example-hunters ambushes the player charged with a murder for a week; fighting and running can be "
+		  "chosen",
+	"[examples]")
+{
+	AmbushWorld w;
+	const double day = w.game.now;
+	w.ReportCrime("skyrim:murder", kWinterhold);
+	w.game.now = day + 6.9;
+	w.core.Update();
+	CHECK(w.core.GetRunningEncounter().empty());
+	w.game.now = day + 7;
+	w.core.Update();
+	REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");
+	CHECK(w.Enforcer() == kHunter);
+	CHECK(w.core.GetResponses("ambush:roadside") == std::vector<Id>{ "ambush:fight", "ambush:run" });
+}
+
+TEST_CASE("example-ambush: once an ambush ends, the hunters come again a day later", "[examples]")
+{
+	AmbushWorld w;
+	w.ReportCrime("skyrim:murder", kWinterhold);
+	w.Advance(7);
+	REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");
+	w.core.CancelEncounter("ambush:roadside");
+	const double ended = w.game.now;
+	w.game.now = ended + 0.9;
+	w.core.Update();
+	CHECK(w.core.GetRunningEncounter().empty());
+	w.game.now = ended + 1;
+	w.core.Update();
+	CHECK(w.core.GetRunningEncounter() == "ambush:roadside");
+}
+
+TEST_CASE("example-ambush: the gang is as large as the murders charged, from one up to five", "[examples]")
+{
+	for (const auto [murders, gang] : { std::pair{ 1, 1 }, std::pair{ 3, 3 }, std::pair{ 7, 5 } }) {
+		CAPTURE(murders);
+		AmbushWorld w;
+		for (int i = 0; i < murders; ++i) {
+			w.ReportCrime("skyrim:murder", kWinterhold);
+		}
+		w.Advance(7);
+		REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");
+		CHECK(w.core.GetParamFloat("ambush:roadside", "gang") == gang);
+	}
+}
+
+namespace
+{
+	// What example-war's script does when the siege of Whiterun begins and ends (mods/ExampleWar/Source/Scripts/CnPExampleWarScript.psc).
+	constexpr std::string_view kWhiterunCode = "/jurisdictions/skyrim:whiterun/code";
+	constexpr std::string_view kTripled =
+		R"x({ "punishments": { "fine": { "params": { "gold": "=max(1, floor(incident.count * incident.unitValue * 1.5))" } } } })x";
+
+	std::string SiegeBegins(World& a_world)
+	{
+		const auto code = a_world.core.GetLaw(kWhiterunCode);
+		const auto name = code.substr(1, code.size() - 2);
+		REQUIRE_FALSE(a_world.core.GetLaw(std::format("/codes/{}/statutes/vanilla:theft", name)).empty());
+		REQUIRE(a_world.core.SetLaw("/codes/war:martial", a_world.core.GetLaw(std::format("/codes/{}", name))).empty());
+		REQUIRE(a_world.core.PatchLaw("/codes/war:martial/statutes/vanilla:theft", kTripled).empty());
+		REQUIRE(a_world.core.SetLaw(kWhiterunCode, R"("war:martial")").empty());
+		return code;
+	}
+
+	void SiegeEnds(World& a_world, const std::string& a_before)
+	{
+		if (a_world.core.GetLaw(kWhiterunCode) == R"("war:martial")") {
+			REQUIRE(a_world.core.SetLaw(kWhiterunCode, a_before).empty());
+		}
+		a_world.core.SetLaw("/codes/war:martial", "null");
+	}
+}
+
+TEST_CASE("example-war: during the siege, Whiterun's code is a copy of its code with theft's fine tripled, and the other holds keep theirs",
+	"[examples]")
+{
+	World w;
+	const auto before = SiegeBegins(w);
+	CHECK(before == R"("vanilla:hold")");
+	w.Necklace();
+	w.ReportCrime("skyrim:theft", kRift, Theft(1, 300));
+	CHECK(w.Fine(kWhiterun) == 450);
+	CHECK(w.Fine(kRift) == 150);
+	CHECK(w.core.GetLaw("/codes/war:martial/statutes/vanilla:murder") == "{}");
+}
+
+TEST_CASE("example-war: when the siege ends, Whiterun's code is put back and the copy removed; a code a jurisdiction names can't be removed",
+	"[examples]")
+{
+	World w;
+	const auto before = SiegeBegins(w);
+	CHECK_FALSE(w.core.SetLaw("/codes/war:martial", "null").empty());
+
+	SECTION("the player hasn't changed Whiterun's code")
+	{
+		SiegeEnds(w, before);
+		CHECK(w.core.GetLaw(kWhiterunCode) == before);
+		CHECK(w.core.GetLaw("/codes/war:martial").empty());
+		w.Necklace();
+		CHECK(w.Fine(kWhiterun) == 150);
+	}
+
+	SECTION("the player has given Whiterun another code since: it stays")
+	{
+		REQUIRE(w.core.SetLaw(kWhiterunCode, R"("vanilla:reach")").empty());
+		SiegeEnds(w, before);
+		CHECK(w.core.GetLaw(kWhiterunCode) == R"("vanilla:reach")");
+		CHECK(w.core.GetLaw("/codes/war:martial").empty());
+	}
+
+	SECTION("the player has named the martial code for another jurisdiction: it stays")
+	{
+		REQUIRE(w.core.SetLaw("/jurisdictions/skyrim:rift/code", R"("war:martial")").empty());
+		SiegeEnds(w, before);
+		CHECK(w.core.GetLaw(kWhiterunCode) == before);
+		CHECK_FALSE(w.core.GetLaw("/codes/war:martial").empty());
+	}
+}
+
+namespace
+{
+	// The Vanilla law with example-magistrate merged in.
+	struct MagistrateWorld : World
+	{
+		MagistrateWorld()
+		{
+			const auto error = core.ImportLawFile(ExampleLaw("ExampleMagistrate", "Magistrate"), true);
+			if (!error.empty()) {
+				throw std::runtime_error(error);
+			}
+		}
+	};
+}
+
+TEST_CASE("example-magistrate: the player who submits in Whiterun is in the court's custody, which sits before the Jarl's throne; the other holds keep "
+		  "the guards' conversation",
+	"[examples]")
+{
+	MagistrateWorld w;
+	w.Necklace();
+	REQUIRE(w.Custody(kWhiterun));
+	CHECK(w.core.GetCustody() == "magistrate:court");
+	CHECK(w.core.GetParamForm("magistrate:court", "courtroom") == kCourtroom);
+	w.ReportCrime("skyrim:theft", kRift, Theft(1, 300));
+	REQUIRE(w.Custody(kRift));
+	CHECK(w.core.GetCustody() == "guards:conversation");
+}
+
+TEST_CASE("example-magistrate: fleeing the court is fined 100 in the holds", "[examples]")
+{
+	MagistrateWorld w;
+	w.ReportCrime("magistrate:flight", kWhiterun);
+	w.ReportCrime("magistrate:flight", kReach);
+	CHECK(w.Fine(kWhiterun) == 100);
+	CHECK(w.Fine(kReach) == 100);
+}
+
+TEST_CASE("example-magistrate: the court's mercy, for a Speech of 50, halves the fine", "[examples]")
+{
+	MagistrateWorld w;
+	w.Necklace();
+	REQUIRE(w.Custody(kWhiterun));
+	const auto sentence = w.core.GetSentence();
+	w.game.actorValues[{ kPlayer, "speechcraft" }] = 49;
+	CHECK(w.core.ApplyModifier(sentence, "magistrate:mercy") == 0);
+	w.game.actorValues[{ kPlayer, "speechcraft" }] = 50;
+	const auto merciful = w.core.ApplyModifier(sentence, "magistrate:mercy");
+	REQUIRE(merciful != 0);
+	CHECK(w.core.GetSentenceValue(sentence, "skyrim:fine", "gold") == 150);
+	CHECK(w.core.GetSentenceValue(merciful, "skyrim:fine", "gold") == 75);
+}
+
+namespace
+{
+	constexpr FormID kRaiseZombie = 0x65BD6;  // ReanimateFFAimed0, Skyrim.esm: Raise Zombie's effect, a Novice spell
+	constexpr FormID kDreadZombie = 0x16C3D;  // ReanimateFFTargetActor75: Dread Zombie's, an Expert spell
+
+	// The Vanilla law with example-cpp's merged in, and necromancy.skill as its DLL gives it for these two effects.
+	struct NecromancyWorld : World
+	{
+		NecromancyWorld()
+		{
+			static const bool registered = RegisterExprFunction("necromancy.skill", [](const std::vector<double>& a_args, const ExprContext&) {
+				return !a_args.empty() && a_args[0] == static_cast<double>(kDreadZombie) ? 75.0 : 0.0;
+			});
+			if (!registered) {
+				throw std::runtime_error("necromancy.skill is taken");
+			}
+			const auto error = core.ImportLawFile(ExampleLaw("ExampleCpp", "Necromancy"), true);
+			if (!error.empty()) {
+				throw std::runtime_error(error);
+			}
+		}
+
+		void Raise(FormID a_jurisdiction, FormID a_effect)
+		{
+			Params fields;
+			fields.Set("effect", static_cast<double>(a_effect));
+			ReportCrime("necromancy:raising", a_jurisdiction, fields);
+		}
+	};
+}
+
+TEST_CASE("example-cpp: raising the dead is fined 100, and 4 more for each skill level the spell needs, in the holds and the Reach", "[examples]")
+{
+	NecromancyWorld w;
+	w.Raise(kWhiterun, kRaiseZombie);
+	w.Raise(kReach, kDreadZombie);
+	CHECK(w.Fine(kWhiterun) == 100);
+	CHECK(w.Fine(kReach) == 400);
+}

@@ -1,0 +1,19 @@
+// CnP Example - Ambush: an encounter of its own, with its enforcer alias and its responses (docs/design/05 §6). The labels are in
+// Interface/Translations/CnPExampleAmbush_english.txt.
+{
+  "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
+  "encounters": {
+    // The ambusher comes with as many of the gang as gang gives, and asks the player to give up. Surrendering is submitting, which is always offered.
+    "ambush:roadside": {
+      "title": "$Ambush_Roadside",
+      "handler": "0x800~CnPExampleAmbush.esp",
+      "alias": "Ambusher",
+      "timeoutHours": 72,
+      "params": { "gang": "int" },
+      "responses": {
+        "ambush:fight": { "label": "$Ambush_Fight", "description": "$Ambush_Fight_Desc" },
+        "ambush:run":   { "label": "$Ambush_Run", "description": "$Ambush_Run_Desc" }
+      }
+    }
+  }
+}

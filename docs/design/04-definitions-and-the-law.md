@@ -64,7 +64,7 @@ The guards' arrest and attack, the Companions' confrontation and the bounty coll
 { "encounters": {
     "ambush:roadside": {
       "title": "$Ambush_Roadside",
-      "handler": "0x800~Ambush.esp",
+      "handler": "0x800~CnPExampleAmbush.esp",
       "alias": "Ambusher",
       "timeoutHours": 72,
       "params": { "gang": "int" },
@@ -82,8 +82,8 @@ What a response tests and leads to is in its mod's code ([01 §5](01-concepts.md
     "labor:service": { "title": "$Labor", "params": { "days": "int" }, "handler": "0x800~Labor.esp",
                        "requires": "=offender.av('Health') >= 50" } },
   "presenters": {
-    "magistrate:court": { "title": "$Courtroom", "handler": "0x800~Magistrate.esp", "alias": "Bailiff", "timeoutHours": 24,
-                          "params": { "courtroom": "form" } } } }
+    "magistrate:court": { "title": "$Magistrate_Court", "handler": "0x800~CnPExampleMagistrate.esp", "alias": "Bailiff",
+                          "timeoutHours": 24, "params": { "courtroom": "form" } } } }
 ```
 
 - Presenters ask a punishment's `requires` with `MeetsRequirement`. CnP starts the punishment even when it is false, and the handler fails a punishment it
@@ -103,7 +103,8 @@ turns off Vanilla Reports' ([§4.1](#41-crimes-and-statutes)).
 
 ## 4. The law
 
-The law is data, and holds its own numbers. What needs code is a C++ function the law calls: `"gold": "=arson.damage(incident.building) * 0.8"`.
+The law is data, and holds its own numbers. What needs code is a C++ function the law calls: `"gold": "=100 + 4 * necromancy.skill(incident.effect)"`, with the
+function of [`example-cpp`](../../mods/ExampleCpp).
 Expressions call only C++ functions, so a Papyrus mod keeps what the law should read in a global variable of its own plugin, read with `global(form)` or the
 condition `GetGlobalValue`.
 
@@ -155,7 +156,7 @@ then sentenced with nothing imposed.
     "realism:whiterun": { "statutes": { "realism:theft": {}, "realism:assault": {}, "realism:murder": {} } } },
   "jurisdictions": {
     "skyrim:whiterun": { "faction": "CrimeFactionWhiterun", "code": "realism:whiterun", "enforcement": "realism:whiterun",
-                         "presenter": "magistrate:court", "presenterParams": { "courtroom": "0x812~Magistrate.esp" },
+                         "presenter": "magistrate:court", "presenterParams": { "courtroom": "0xDD050~Skyrim.esm" },
       "forget": { "petty": { "match": { "tags": ["property"] }, "afterDays": 7, "while": "=away()" },
                   "brawl": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 30 } },
       "share":  { "allies": { "match": { "tags": ["violent"] }, "with": ["skyrim:haafingar", "skyrim:reach"], "afterDays": 2,
@@ -194,7 +195,7 @@ The enforcement rules below, with `vigilants` from [01 §4](01-concepts.md#4-enf
       "order": 20,
       "match": { "crimes": ["skyrim:murder"] },
       "when": "=charge.days >= 7",
-      "who": { "faction": "0x805~Hunters.esp" },
+      "who": { "faction": "0x805~CnPExampleHunters.esp" },
       "encounter": "ambush:roadside",
       "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } },
     "arrest": {
@@ -312,9 +313,9 @@ A mod that changes the law is responsible for what it changes:
 - It adds its content once, so that what the player removes stays removed.
 - When it puts something back, it first checks that the player hasn't changed it in the meantime.
 
-A war mod can triple Whiterun's theft fine when a siege begins and put back the player's value when it ends ([05 §3](05-extension-api.md#3-papyrus-examples)). It
-can also add, once, a part of the law that reads a global variable of its plugin, and from then on only set the variable:
-`"when": "=global('0x802~CivilWar.esp') == 1"`.
+A war mod can triple Whiterun's theft fine when a siege begins, with a code of its own for Whiterun, and put back the player's code when it ends
+([05 §3](05-extension-api.md#3-papyrus-examples)). It can also add, once, a part of the law that reads a global variable of its plugin, and from
+then on only set the variable: `"when": "=global('0x802~CivilWar.esp') == 1"`.
 
 ### 5.5 What a change affects
 

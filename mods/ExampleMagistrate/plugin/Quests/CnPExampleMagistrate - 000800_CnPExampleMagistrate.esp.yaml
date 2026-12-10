@@ -1,0 +1,77 @@
+FormKey: 000800:CnPExampleMagistrate.esp
+EditorID: CnPExampleMagistrate
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPExampleMagistrateScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Bailiff
+      Object: 000800:CnPExampleMagistrate.esp
+      Alias: 1
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleMagistrateCanAccept
+      Object: 000802:CnPExampleMagistrate.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleMagistrateCanPlead
+      Object: 000804:CnPExampleMagistrate.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleMagistrateCanServe
+      Object: 000803:CnPExampleMagistrate.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleMagistrateDays
+      Object: 000806:CnPExampleMagistrate.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleMagistrateFine
+      Object: 000805:CnPExampleMagistrate.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleMagistrateInSession
+      Object: 000801:CnPExampleMagistrate.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleMagistrateMercyFine
+      Object: 000807:CnPExampleMagistrate.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Courtroom
+      Object: 000800:CnPExampleMagistrate.esp
+      Alias: 2
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Magistrate
+      Object: 000800:CnPExampleMagistrate.esp
+      Alias: 3
+  FileName: ''
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 60
+QuestFormVersion: 0
+TextDisplayGlobals:
+- 000805:CnPExampleMagistrate.esp
+- 000806:CnPExampleMagistrate.esp
+- 000807:CnPExampleMagistrate.esp
+NextAliasID: 4
+Aliases:
+- Name: Player
+  Flags: []
+  ForcedReference: 000014:Skyrim.esm
+  VoiceTypes: Null
+- ID: 1
+  Name: Bailiff
+  Flags:
+  - Optional
+  PackageData:
+  - 000808:CnPExampleMagistrate.esp
+  VoiceTypes: Null
+- ID: 2
+  Name: Courtroom
+  Flags:
+  - Optional
+  VoiceTypes: Null
+- ID: 3
+  Name: Magistrate
+  Flags:
+  - InitiallyDisabled
+  CreateReferenceToObject:
+    Object: 102D62:Skyrim.esm
+  PackageData:
+  - 000809:CnPExampleMagistrate.esp
+  - 000808:CnPExampleMagistrate.esp
+  VoiceTypes: Null

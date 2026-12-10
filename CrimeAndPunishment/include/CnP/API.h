@@ -80,7 +80,7 @@ namespace CnP::API
 		~IExprContext() = default;
 	};
 
-	// Called by the law's expressions: quick, and changes nothing.
+	// Called on the main thread by the law's expressions: quick, and changes nothing.
 	class IFunction
 	{
 	public:
@@ -90,6 +90,7 @@ namespace CnP::API
 		~IFunction() = default;
 	};
 
+	// Called on the main thread, during the call or update that caused the event.
 	class IListener
 	{
 	public:

@@ -1,0 +1,36 @@
+FormKey: 000813:CnPExampleMagistrate.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPExampleMagistrate_TIF_Plead
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: CnPExampleMagistrate_TIF_Plead
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: CnPExampleMagistrate_TIF_Plead
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+Responses:
+- EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: The court will be merciful, this once. Pay the lesser fine.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 3
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000804:CnPExampleMagistrate.esp
+  ComparisonValue: 1

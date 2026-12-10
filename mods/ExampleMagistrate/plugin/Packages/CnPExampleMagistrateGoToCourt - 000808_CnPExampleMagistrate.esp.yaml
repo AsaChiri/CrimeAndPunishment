@@ -1,0 +1,44 @@
+FormKey: 000808:CnPExampleMagistrate.esp
+EditorID: CnPExampleMagistrateGoToCourt
+Flags:
+- PreferredSpeed
+Type: Package
+Unknown: 128
+InterruptFlags:
+- ObserveCombatBehavior
+- ReactionToPlayerActions
+- AggroRadiusBehavior
+ScheduleMonth: -1
+ScheduleDayOfWeek: Any
+ScheduleHour: -1
+ScheduleMinute: -1
+Unknown3: 0x000000
+OwnerQuest: 000800:CnPExampleMagistrate.esp
+PackageTemplate: 016FAA:Skyrim.esm
+DataInputVersion: 3
+Data:
+- Key: 0
+  Value:
+    MutagenObjectType: PackageDataLocation
+    Location:
+      Target:
+        MutagenObjectType: LocationFallback
+        Type: AliasForReference
+        Data: 2
+      Radius: 150
+- Key: 2
+  Value:
+    MutagenObjectType: PackageDataBool
+- Key: 4
+  Value:
+    MutagenObjectType: PackageDataBool
+XnamMarker: 0x03
+OnBegin:
+  Topics:
+  - MutagenObjectType: TopicReference
+OnEnd:
+  Topics:
+  - MutagenObjectType: TopicReference
+OnChange:
+  Topics:
+  - MutagenObjectType: TopicReference

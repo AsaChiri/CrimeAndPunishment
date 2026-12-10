@@ -1,0 +1,11 @@
+SpriggitSource:
+  PackageName: Spriggit.Yaml.Skyrim
+  Version: 0.41
+ModKey: CnPExampleMagistrate.esp
+GameRelease: SkyrimSE
+ModHeader:
+  Stats:
+    Version: 1.7
+  MasterReferences:
+  - Master: Skyrim.esm
+    FileSize: 0

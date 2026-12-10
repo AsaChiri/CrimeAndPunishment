@@ -1,0 +1,6 @@
+FormKey: 00080C:CnPExampleMagistrate.esp
+EditorID: CnPExampleMagistrateGreet
+Branch: 00080A:CnPExampleMagistrate.esp
+Quest: 000800:CnPExampleMagistrate.esp
+Subtype: ForceGreet
+SubtypeName: PFGT

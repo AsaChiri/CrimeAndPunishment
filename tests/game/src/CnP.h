@@ -33,8 +33,10 @@ namespace cnp_game_tests
 	// On the main thread: the open incidents a jurisdiction charges, or those of a crime, tag or statute.
 	std::vector<std::uint32_t> Charges(RE::FormID a_jurisdiction, const char* a_name = "");
 
-	// On the test thread: imports a law file and checks that it is in force.
-	void ImportLaw(const std::string& a_file);
+	// On the test thread: imports a law file, or merges it into the law, and checks that it is in force.
+	void ImportLaw(const std::string& a_file, bool a_merge = false);
+	// On the test thread: a part of the law as JSON, "" if there is nothing.
+	std::string GetLaw(const char* a_path);
 	// On the test thread: sets a part of the law, which must pass its checks.
 	void SetLaw(const char* a_path, const char* a_json);
 	// On the test thread: reports a crime through the C++ API, and waits until it is recorded; its incident.

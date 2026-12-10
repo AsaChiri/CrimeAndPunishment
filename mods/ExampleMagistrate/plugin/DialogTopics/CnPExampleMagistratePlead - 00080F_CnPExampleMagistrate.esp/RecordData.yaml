@@ -1,0 +1,8 @@
+FormKey: 00080F:CnPExampleMagistrate.esp
+EditorID: CnPExampleMagistratePlead
+Name:
+  TargetLanguage: English
+  Value: I beg the court's mercy. (<Global=CnPExampleMagistrateMercyFine> gold)
+Branch: 00080A:CnPExampleMagistrate.esp
+Quest: 000800:CnPExampleMagistrate.esp
+SubtypeName: CUST

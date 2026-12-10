@@ -277,11 +277,11 @@ TEST_CASE("forms are saved as plugin name plus local ID, so the same form is fou
 	SpecWorld w;
 	const auto assault = w.core.ReportNow({ .crime = "skyrim:assault", .victim = kHunters, .jurisdiction = kWhiterun });
 	const auto saved = w.core.Save();
-	CHECK(saved.dump().find("0x805~Hunters.esp") != std::string::npos);
+	CHECK(saved.dump().find("0x805~CnPExampleHunters.esp") != std::string::npos);
 
 	World moved(LawFile::kNone);
 	constexpr FormID kHuntersOnePlaceLater = 0x06000805;
-	moved.game.forms["0x805~Hunters.esp"] = kHuntersOnePlaceLater;
+	moved.game.forms["0x805~CnPExampleHunters.esp"] = kHuntersOnePlaceLater;
 	Problems problems;
 	REQUIRE(moved.core.Load(saved, problems));
 	REQUIRE(moved.core.FindIncident(assault));
@@ -294,7 +294,7 @@ TEST_CASE("a saved form that no longer exists, such as a victim from a removed p
 	const auto assault = w.core.ReportNow({ .crime = "skyrim:assault", .victim = kHunters, .jurisdiction = kWhiterun });
 
 	World removed(LawFile::kNone);
-	removed.game.forms.erase("0x805~Hunters.esp");
+	removed.game.forms.erase("0x805~CnPExampleHunters.esp");
 	Problems problems;
 	REQUIRE(removed.core.Load(w.core.Save(), problems));
 	REQUIRE(removed.core.FindIncident(assault));

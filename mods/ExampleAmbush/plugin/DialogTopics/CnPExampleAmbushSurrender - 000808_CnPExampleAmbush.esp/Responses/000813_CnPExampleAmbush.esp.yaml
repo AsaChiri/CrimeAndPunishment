@@ -1,0 +1,31 @@
+FormKey: 000813:CnPExampleAmbush.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPExampleAmbush_TIF_Surrender
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: CnPExampleAmbush_TIF_Surrender
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: CnPExampleAmbush_TIF_Surrender
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+Responses:
+- EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Smart. Keep your hands where I can see them.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 1
+  ComparisonValue: 1

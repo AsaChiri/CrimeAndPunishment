@@ -1,0 +1,7 @@
+FormKey: 00080A:CnPExampleMagistrate.esp
+EditorID: CnPExampleMagistrateBranch
+Quest: 000800:CnPExampleMagistrate.esp
+Category: Player
+Flags:
+- Blocking
+StartingTopic: 00080C:CnPExampleMagistrate.esp

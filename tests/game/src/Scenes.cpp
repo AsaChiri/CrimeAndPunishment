@@ -25,18 +25,25 @@ namespace cnp_game_tests
 		return Text(OnMain([] { return ReadConversation(); }));
 	}
 
-	// The navmesh is a rectangle from (2112, 1856) to (2688, 2176) at the height 6976. The player stands at its east end, facing west along it.
+	// The navmesh is a rectangle from (2112, 1856) to (2688, 2176) at the height 6976, under a table from (2521, 1931) to (2727, 2034). The player
+	// stands at its east end, north of the table, facing west along it, landed.
 	void StandOnTheNavmesh()
 	{
-		static constexpr RE::NiPoint3 kSpot{ 2640.0f, 2016.0f, 6976.0f };
+		static constexpr RE::NiPoint3 kSpot{ 2640.0f, 2104.0f, 6976.0f };
 		OnMain([] {
 			auto* player = Player();
 			CallPapyrus(player, "ObjectReference", "SetAngle", 0.0f, 0.0f, 270.0f);
 			CallPapyrus(player, "ObjectReference", "SetPosition", kSpot.x, kSpot.y, kSpot.z);
 			return true;
 		});
-		if (!WaitOnMain([] { return Player()->GetPosition().GetDistance(kSpot) < 50.0f; }, 10s)) {
-			throw Failure("the player didn't get onto the test cell's navmesh");
+		if (!WaitOnMain([] { return Player()->GetPosition().GetDistance(kSpot) < 50.0f && !Player()->IsInMidair(); }, 10s)) {
+			throw Failure(std::format("the player didn't get onto the test cell's navmesh: {}", OnMain([] {
+				auto* player = Player();
+				const auto at = player->GetPosition();
+				const auto* cell = player->GetParentCell();
+				return std::format("at ({:.0f}, {:.0f}, {:.0f}) in {}, {:.0f} units away{}", at.x, at.y, at.z, cell ? cell->GetFormEditorID() : "no cell",
+					at.GetDistance(kSpot), player->IsInMidair() ? ", in the air" : "");
+			})));
 		}
 	}
 

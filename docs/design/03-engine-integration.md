@@ -343,7 +343,7 @@ game.
 
 The plugin CnP Game Tests ([`tests/game`](../../tests/game)), which isn't shipped, holds these tests as Catch2 test cases, a file per feature. Each is
 tagged with its feature, `[reports]`, `[guards]`, `[scenes]` (Vanilla Scenes), `[crime-gold]`, `[punishments]`, `[events]`,
-`[definitions]`, `[saves]`, `[console]`, `[menu]` or `[shadow]`, and named for what the player or a mod does and what follows. A test that
+`[definitions]`, `[saves]`, `[console]`, `[menu]`, `[shadow]`, `[examples]` or `[papyrus]`, and named for what the player or a mod does and what follows. A test that
 changes the game's story is disabled and tagged `[story]`, and runs alone in a run of the game. Its framework, the
 [Skyrim Test Framework](../../extern/SkyrimTestFramework), runs them in the game when the SKSE log folder holds a request for them, and writes the
 results there. † marks a test still to be written.
@@ -443,3 +443,33 @@ Vanilla Reports reports the crimes the engine reports (§5.3); scripts report th
 
 - In shadow mode, the engine's crime functions run as in the original game; CnP records incidents and works out charges, answers none of the engine's
   questions and begins nothing. The test is hidden; `game-tests.ps1 -Shadow` turns shadow mode on for a run and runs it.
+
+### 7.10 The example mods
+
+The example mods ([05 §6](05-extension-api.md#6-example-mods)) are in the tests' load order; a test merges an example's law file into the Vanilla
+law, sets the rules that use its NPCs or content, or calls its scripts where the game would.
+
+- With `example-vigilants` merged into the Vanilla law, a Vigilant who sees the player charged with heresy walks up and begins the guards' arrest;
+  coming quietly puts the player in the hold's custody.
+- With a rule of the law naming them, `example-hunters`' bounty hunters come to the player in the wilderness, and one of them begins the rule's
+  encounter; once they aren't wanted, they go home.
+- With `example-ambush` merged into the Vanilla law, a hunter of `example-hunters` ambushes the player with a gang and offers fighting, running and
+  surrendering; surrendering puts the player in the hold's custody.
+- Fighting the ambush, bringing the ambusher down cancels it, and the charges stay.
+- Fighting the ambush and badly hurt, the player surrenders to the ambusher.
+- Running from the ambush, the player who gets 4000 units from the ambusher gets away, which cancels it.
+- When `example-war`'s siege of Whiterun begins, Whiterun gets a code of its own, a copy of its code with theft's fine tripled; when it ends,
+  Whiterun's code is put back and the copy removed.
+- When the siege ends, a code the player has given Whiterun since stays.
+- While no siege runs, `example-war` ends the martial law it had begun when it next looks, as after a location change.
+- With `example-magistrate` merged into the Vanilla law, the guard the player comes quietly to walks them to court, where the magistrate reads the
+  sentence; accepting it, the player pays the fine.
+- Before the court with a Speech of 50, the player pleads for its mercy and pays half the fine.
+- Getting away from the bailiff on the way to court ends custody, and Whiterun charges the flight.
+- With `example-cpp` merged into the Vanilla law, raising a dead citizen of Whiterun with Dread Zombie is reported to Whiterun, which fines it 100
+  and 4 for each of the spell's 75 skill levels; accepting Whiterun's sentence lays the dead to rest.
+- With `example-cpp`, raising a dead bandit, of no hold, reports nothing.
+
+### 7.11 The Papyrus API
+
+- A script's `SetLaw(path, "null")` removes that part of the law, whatever case the game keeps the string `null` in.

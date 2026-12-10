@@ -1,0 +1,8 @@
+FormKey: 000808:CnPExampleAmbush.esp
+EditorID: CnPExampleAmbushSurrender
+Name:
+  TargetLanguage: English
+  Value: I give up.
+Branch: 000804:CnPExampleAmbush.esp
+Quest: 000800:CnPExampleAmbush.esp
+SubtypeName: CUST

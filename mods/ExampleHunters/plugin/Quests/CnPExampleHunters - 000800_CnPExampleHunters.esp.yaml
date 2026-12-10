@@ -1,0 +1,82 @@
+FormKey: 000800:CnPExampleHunters.esp
+EditorID: CnPExampleHunters
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPExampleHuntersScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Center
+      Object: 000801:CnPExampleHunters.esp
+      Alias: 0
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleHuntersCenter
+      Object: 000801:CnPExampleHunters.esp
+    - MutagenObjectType: ScriptObjectListProperty
+      Name: Hunters
+      Objects:
+      - Name: ''
+        Object: 000800:CnPExampleHunters.esp
+        Alias: 1
+      - Name: ''
+        Object: 000800:CnPExampleHunters.esp
+        Alias: 2
+      - Name: ''
+        Object: 000800:CnPExampleHunters.esp
+        Alias: 3
+    - MutagenObjectType: ScriptObjectListProperty
+      Name: Settlements
+      Objects:
+      - Name: ''
+        Object: 013168:Skyrim.esm
+      - Name: ''
+        Object: 013166:Skyrim.esm
+      - Name: ''
+        Object: 013167:Skyrim.esm
+      - Name: ''
+        Object: 039793:Skyrim.esm
+  FileName: ''
+  Aliases:
+  - Property:
+      Name: ''
+      Object: 000800:CnPExampleHunters.esp
+      Alias: 0
+    Scripts:
+    - Name: CnPExampleHuntersPlayerScript
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 50
+QuestFormVersion: 0
+NextAliasID: 4
+Aliases:
+- Name: Player
+  Flags: []
+  ForcedReference: 000014:Skyrim.esm
+  VoiceTypes: Null
+- ID: 1
+  Name: HunterBoss
+  Flags:
+  - InitiallyDisabled
+  CreateReferenceToObject:
+    Object: 0BC09F:Skyrim.esm
+  Factions:
+  - 000805:CnPExampleHunters.esp
+  VoiceTypes: Null
+- ID: 2
+  Name: HunterMissile
+  Flags:
+  - InitiallyDisabled
+  CreateReferenceToObject:
+    Object: 0BC0A0:Skyrim.esm
+  Factions:
+  - 000805:CnPExampleHunters.esp
+  VoiceTypes: Null
+- ID: 3
+  Name: HunterWizard
+  Flags:
+  - InitiallyDisabled
+  CreateReferenceToObject:
+    Object: 0BC0A1:Skyrim.esm
+  Factions:
+  - 000805:CnPExampleHunters.esp
+  VoiceTypes: Null

@@ -35,7 +35,7 @@ Research: [vanilla crime system](docs/research/vanilla-crime-system.md) · [mod 
 | Folder | |
 | --- | --- |
 | `CrimeAndPunishment` | CnP: its DLL's sources in `src`, a folder per layer of [02 §3](docs/design/02-architecture.md#3-layers), `ui` for what its menu shows and sends and `pages` for its drawing; the C++ and Papyrus APIs in `include` and `papyrus`; its ESM as Spriggit text in `plugin`; the JSON Schemas in `schemas`; the console command's file in `SKSE` |
-| `mods` | the CnP Starter Pack, a folder per mod: `src` and `plugin` as in CnP's folder, `SKSE` for the data files installed as they are, and `Source/Scripts` for its versions of the original game's scripts |
+| `mods` | the CnP Starter Pack and the example mods, a folder per mod: `src` and `plugin` as in CnP's folder, `SKSE` for the data files installed as they are, and `Source/Scripts` for its versions of the original game's scripts |
 | `tests` | `unit`: the tests of the core and of `ui`, and their data; `menu`: CnP's menu pages drawn off the game, in a stand-in for SKSE Menu Framework's DLL, and used with Dear ImGui Test Engine; `game`: CnP Game Tests, the plugin that runs tests in the game; `lint`: the checks |
 | `cmake` | CMake helpers, which also compile the mods' scripts, build their plugins and deploy them, and the vcpkg triplet |
 | `.config` | the .NET tools the build uses: the Spriggit CLI |
@@ -117,4 +117,4 @@ other options. MO2 and the game must be closed.
 ## License
 
 GPL-3.0-or-later ([LICENSE](LICENSE)). The API's sources, [`CnP/API.h`](CrimeAndPunishment/include/CnP/API.h) and
-[`CnP.psc`](CrimeAndPunishment/papyrus/CnP.psc), are MIT.
+[`CnP.psc`](CrimeAndPunishment/papyrus/CnP.psc), are MIT, and so are the example mods, whose files other mods can take as they are.

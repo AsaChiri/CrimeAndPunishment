@@ -29,7 +29,7 @@
 
   "jurisdictions": {
     "skyrim:whiterun": { "faction": "CrimeFactionWhiterun", "code": "realism:whiterun", "enforcement": "realism:whiterun",
-                         "presenter": "magistrate:court", "presenterParams": { "courtroom": "0x812~Magistrate.esp" },
+                         "presenter": "magistrate:court", "presenterParams": { "courtroom": "0xDD050~Skyrim.esm" },
       "forget": { "petty": { "match": { "tags": ["property"] }, "afterDays": 7, "while": "=away()" },
                   "brawl": { "match": { "crimes": ["skyrim:assault"] }, "afterDays": 30 } },
       "share":  { "allies": { "match": { "tags": ["violent"] }, "with": ["skyrim:haafingar", "skyrim:reach"], "afterDays": 2,
@@ -58,7 +58,7 @@
         "order": 20,
         "match": { "crimes": ["skyrim:murder"] },
         "when": "=charge.days >= 7",
-        "who": { "faction": "0x805~Hunters.esp" },
+        "who": { "faction": "0x805~CnPExampleHunters.esp" },
         "encounter": "ambush:roadside",
         "params": { "gang": "=clamp(1, charges('skyrim:murder'), 5)" } },
       "arrest": {

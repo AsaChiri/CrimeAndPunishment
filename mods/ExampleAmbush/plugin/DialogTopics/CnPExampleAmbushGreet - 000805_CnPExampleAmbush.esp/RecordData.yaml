@@ -1,0 +1,6 @@
+FormKey: 000805:CnPExampleAmbush.esp
+EditorID: CnPExampleAmbushGreet
+Branch: 000804:CnPExampleAmbush.esp
+Quest: 000800:CnPExampleAmbush.esp
+Subtype: ForceGreet
+SubtypeName: PFGT

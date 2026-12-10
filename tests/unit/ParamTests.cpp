@@ -34,8 +34,8 @@ TEST_CASE("the law sets params of responses, of enforcement rules for their enco
 	}
 	SECTION("a jurisdiction's presenterParams")
 	{
-		CHECK(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "courtroom": "0x812~Magistrate.esp" } } } })").empty());
-		CHECK_FALSE(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "room": "0x812~Magistrate.esp" } } } })").empty());
+		CHECK(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "courtroom": "0xDD050~Skyrim.esm" } } } })").empty());
+		CHECK_FALSE(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "room": "0xDD050~Skyrim.esm" } } } })").empty());
 		CHECK_FALSE(MergeError(w, R"({ "jurisdictions": { "skyrim:whiterun": { "presenterParams": { "courtroom": 5 } } } })").empty());
 	}
 }

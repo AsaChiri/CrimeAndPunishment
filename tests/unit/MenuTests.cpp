@@ -240,7 +240,7 @@ TEST_CASE("an edit sends the value its text stands for, and takes effect at once
 		CHECK(TheftFine(w) == 40);
 		std::string error;
 		CHECK(ui::ValueOf(gold, "true", error) == Json(true));
-		CHECK(ui::ValueOf(gold, "0x812~Magistrate.esp", error) == Json("0x812~Magistrate.esp"));
+		CHECK(ui::ValueOf(gold, "0xDD050~Skyrim.esm", error) == Json("0xDD050~Skyrim.esm"));
 	}
 
 	SECTION("a number")

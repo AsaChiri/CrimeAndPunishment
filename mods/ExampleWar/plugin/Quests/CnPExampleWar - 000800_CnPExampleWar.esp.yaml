@@ -1,0 +1,31 @@
+FormKey: 000800:CnPExampleWar.esp
+EditorID: CnPExampleWar
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPExampleWarScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CWSiege
+      Object: 0954E1:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: WhiterunLocation
+      Object: 018A56:Skyrim.esm
+  FileName: ''
+  Aliases:
+  - Property:
+      Name: ''
+      Object: 000800:CnPExampleWar.esp
+      Alias: 0
+    Scripts:
+    - Name: CnPExampleWarPlayerScript
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 50
+QuestFormVersion: 0
+NextAliasID: 1
+Aliases:
+- Name: Player
+  Flags: []
+  ForcedReference: 000014:Skyrim.esm
+  VoiceTypes: Null

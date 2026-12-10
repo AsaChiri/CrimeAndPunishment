@@ -1,7 +1,7 @@
 # 05 — Extension API
 
-The API can change until it is frozen at [M5](06-tooling-and-roadmap.md#4-roadmap). † marks what needs a
-[test in game](03-engine-integration.md#7-tests-in-game). The data formats are in [04](04-definitions-and-the-law.md).
+The API only grows: each function and event keeps what it takes and gives, and C++ gets new calls in a new interface version beside `IAPI1`. †
+marks what needs a [test in game](03-engine-integration.md#7-tests-in-game). The data formats are in [04](04-definitions-and-the-law.md).
 
 ## 1. Which surface to use
 
@@ -119,31 +119,34 @@ Function AddJurisdiction()
 EndFunction
 ```
 
-**Martial law during a siege.** The mod puts back what the player had, unless the player has changed it since:
+**Martial law during a siege,** as [`example-war`](../../mods/ExampleWar) has it. Whiterun can share its code with other jurisdictions, as in
+the Vanilla law, so while the siege lasts the mod gives it a code of its own, a copy of its code with theft's fine tripled. Afterwards it puts back
+Whiterun's code, unless the player has changed it since:
 
 ```papyrus
-string Property Fine = "/codes/realism:whiterun/statutes/realism:theft/punishments/fine/params/gold" AutoReadOnly
-string Property Tripled = "\"=floor(incident.count * incident.unitValue * 1.5)\"" AutoReadOnly
-string before
+string Property CodePath = "/jurisdictions/skyrim:whiterun/code" AutoReadOnly
+; A code's entry for a statute is a merge patch on it in that code.
+string Property Tripled = "{ \"punishments\": { \"fine\": { \"params\": { \"gold\": \"=max(1, floor(incident.count * incident.unitValue * 1.5))\" } } } }" AutoReadOnly
+string before   ; Whiterun's code as JSON, such as "\"vanilla:hold\""
 
 Function SiegeBegins()
-    before = CnP.GetLaw(Fine)           ; "" if Whiterun's code has no value of its own
-    CnP.SetLaw(Fine, Tripled)
+    before = CnP.GetLaw(CodePath)
+    string code = StringUtil.Substring(before, 1, StringUtil.GetLength(before) - 2)
+    CnP.SetLaw("/codes/war:martial", CnP.GetLaw("/codes/" + code))
+    CnP.PatchLaw("/codes/war:martial/statutes/vanilla:theft", Tripled)
+    CnP.SetLaw(CodePath, "\"war:martial\"")
 EndFunction
 
 Function SiegeEnds()
-    if CnP.GetLaw(Fine) == Tripled
-        if before == ""
-            CnP.SetLaw(Fine, "null")
-        else
-            CnP.SetLaw(Fine, before)
-        endif
+    if CnP.GetLaw(CodePath) == "\"war:martial\""
+        CnP.SetLaw(CodePath, before)
     endif
+    CnP.SetLaw("/codes/war:martial", "null")   ; refused while a jurisdiction names it
 EndFunction
 ```
 
-**Hunters:** a mod that only brings NPCs. An enforcement rule of the player's law names their faction; the mod spawns them while it applies. CnP chooses one, and
-begins whichever encounter it names:
+**Hunters:** a mod that only brings NPCs, as [`example-hunters`](../../mods/ExampleHunters) does. An enforcement rule of the player's law names their
+faction; the mod brings them while it applies. CnP chooses one, and begins whichever encounter it names:
 
 ```papyrus
 Event OnInit()
@@ -151,38 +154,41 @@ Event OnInit()
 EndEvent
 
 Event OnEnforcementChanged(string asEvent, string asArg, float afArg, Form akSender)
-    if CnP.IsEnforcerWanted(HunterLeader)          ; a placed hunter, kept disabled
-        SpawnHuntersNearPlayer()
+    Actor leader = Hunters[0].GetActorReference()   ; made by an alias of the quest, kept disabled
+    if CnP.IsEnforcerWanted(leader)
+        BringHuntersNearPlayer()
     elseif CnP.GetCustody() == "" && !IsHunter(CnP.GetEnforcer(CnP.GetRunningEncounter()))   ; keep them while one is the enforcer, and in custody
         SendHuntersHome()
     endif
 EndEvent
 ```
 
-**An ambush:** the encounter `ambush:roadside`. The enforcement rule picks the enforcer, such as a hunter of `example-hunters`, and the mod brings the
-rest of the gang. Its quest has the enforcer alias, whose package makes the enforcer lie in wait:
+**An ambush:** the encounter `ambush:roadside`, as [`example-ambush`](../../mods/ExampleAmbush) has it. The enforcement rule picks the
+enforcer, such as a hunter of `example-hunters`, and the mod brings the rest of the gang. The enforcer alias's package brings the enforcer to greet the
+player. The lines for fighting and running read globals that the mod sets from the law, and surrendering is always offered; each line's fragment calls
+the quest:
 
 ```papyrus
 Event OnCnPEncounter(string asEncounter)
+    string[] usable = CnP.GetResponses(asEncounter)
+    CnPExampleAmbushFight.SetValue((usable && usable.Find("ambush:fight") >= 0) as int)   ; the condition of the line for fighting
+    CnPExampleAmbushRun.SetValue((usable && usable.Find("ambush:run") >= 0) as int)
     BringGang(CnP.GetParamFloat(asEncounter, "gang") as int)   ; as many as the law's rule sets
-    WaitUntilAmbushSprung()                 ; the alias's package and scripts
-    Actor ambusher = CnP.GetEnforcer(asEncounter)
-    string choice = AskPlayer(ambusher, CnP.GetResponses(asEncounter))   ; the mod's own scene; it always offers surrender too
-    if choice == "surrender"
-        CnP.SubmitTo(ambusher)
-    elseif choice == "ambush:fight" && CnP.ChooseResponse(asEncounter, choice)
-        if PlayerWinsFight(ambusher)
-            CnP.CancelEncounter(asEncounter)
-        else
-            CnP.SubmitTo(ambusher)
-        endif
-    endif
 EndEvent
 
-; Called when the player runs: logs `ambush:run`, and cancels the encounter if the player got away.
-Function PlayerRanAway(bool abGotAway)
-    if CnP.ChooseResponse("ambush:roadside", "ambush:run") && abGotAway
-        CnP.CancelEncounter("ambush:roadside")
+Function Surrender()
+    CnP.SubmitTo(Ambusher.GetActorReference())
+EndFunction
+
+Function Fight()
+    if CnP.ChooseResponse("ambush:roadside", "ambush:fight")
+        StartFight()   ; bringing the ambusher down calls CnP.CancelEncounter, and losing calls CnP.SubmitTo
+    endif
+EndFunction
+
+Function Run()
+    if CnP.ChooseResponse("ambush:roadside", "ambush:run")
+        StartFight()   ; getting away calls CnP.CancelEncounter
     endif
 EndFunction
 ```
@@ -206,39 +212,46 @@ Event OnCnPPunishment(string asPunishment)
 EndEvent
 ```
 
-**A courtroom** as a presenter, `magistrate:court`:
+**A courtroom** as a presenter, `magistrate:court`, as [`example-magistrate`](../../mods/ExampleMagistrate) has it. The NPC the player submitted
+to, in the presenter's enforcer alias, walks them to the courtroom that the jurisdiction's param names. Getting away is a crime of the mod's own. At the
+courtroom the magistrate reads the sentence, and each of the player's answers accepts it one way:
 
 ```papyrus
 Event OnCnPCustody(Faction akJurisdiction, Actor akEnforcer)
-    if !WalkToCourt(akEnforcer)             ; the mod's own escort, with the enforcer in its alias; false if the player ran
-        ReportFlight(akJurisdiction)        ; a crime of this mod's own, which enforcement rules can match
-        CnP.EndCustody("magistrate:court")
-        return
-    endif
-
-    ; This mod decides which of the available modifiers to grant.
-    string[] granted = HearPleas(CnP.GetModifiers())
-
-    bool done = false
-    while !done && CnP.GetCustody() == "magistrate:court"      ; custody also ends when this presenter's timeout runs out
-        int sentence = CnP.GetSentence()
-        int i = 0
-        while i < granted.Length
-            int modified = CnP.ApplyModifier(sentence, granted[i])
-            if modified                     ; 0 for one no longer available
-                sentence = modified
-            endif
-            i += 1
-        endwhile
-        ReadVerdict(sentence)
-        string conversion = ChooseConversion(CnP.GetConversions(sentence, "skyrim:fine"))   ; offered by their labels; "" for none
-        if conversion != ""
-            sentence = CnP.Convert(sentence, "skyrim:fine", conversion)
-        endif
-        done = CnP.AcceptSentence(sentence)
-    endwhile
-    ClearCourt()
+    jurisdiction = akJurisdiction
+    Courtroom.ForceRefTo(CnP.GetParamForm("magistrate:court", "courtroom") as ObjectReference)   ; where the bailiff's package walks
+    GotoState("Escort")
+    RegisterForSingleUpdate(1.0)
 EndEvent
+
+State Escort
+    Event OnUpdate()
+        if PlayerGotAway()
+            CnP.SendReport(CnP.BeginReport("magistrate:flight", None, jurisdiction))   ; enforcement rules match it
+            CnP.EndCustody("magistrate:court")
+        elseif AtCourt()
+            Present()                                 ; then the magistrate greets the player
+        else
+            RegisterForSingleUpdate(1.0)
+        endif
+    EndEvent
+EndState
+
+; The sentence as it is, served in jail by the law's conversion of the fine, and with mercy where the law makes it available (0 otherwise).
+Function Present()
+    sentence = CnP.GetSentence()
+    served = CnP.Convert(sentence, "skyrim:fine", ConversionToJail(sentence))
+    merciful = CnP.ApplyModifier(sentence, "magistrate:mercy")
+    ShowAnswers()                                     ; the globals the lines' conditions and text read
+EndFunction
+
+; The answers' fragments: the sentence as it is (0), served (1) or with mercy (2), asked for again if it changed meanwhile.
+Function Accept(int aiWay)
+    if !CnP.AcceptSentence(SentenceOf(aiWay))
+        Present()
+        CnP.AcceptSentence(SentenceOf(aiWay))
+    endif
+EndFunction
 ```
 
 ## 4. Expressions
@@ -268,7 +281,7 @@ Each place reads what it has, as `Place` in [`Expression.h`](../../CrimeAndPunis
 - **Kinds of value:** `is`, `has`, `in_faction`, `worn` and `away` give 1 or 0; a name with `days` gives game days, such as 1 / 24 for an hour.
 - **Names:** wherever a crime, tag or statute can be named, a name without a colon is a tag; with one, it is a crime if one is installed with that ID,
   otherwise a statute, so a statute can't have the ID of an installed crime.
-- **Functions** are built in, or registered by C++ mods as `namespace.name`, such as `arson.damage`.
+- **Functions** are built in, or registered by C++ mods as `namespace.name`, such as `necromancy.skill` ([§5](#5-c)).
 
 ## 5. C++
 
@@ -277,19 +290,33 @@ and what only C++ has: expression functions ([§4](#4-expressions)), listeners, 
 stopped at load (`ListErrors`). `Report` takes a report's fields at once. A handler is a quest ([02 §4](02-architecture.md#4-extension-points)), and
 its mod makes its calls from the quest's scripts or from C++. CnP's menu uses the API as mods do.
 
+[`example-cpp`](../../mods/ExampleCpp) reports raising a hold's dead, gives the law the skill level the raising spell needs, and lays the
+dead to rest when the player accepts that hold's sentence:
+
+```cpp
+// At kPostLoad.
+api = CnP::API::Request();
+api->RegisterFunction("necromancy.skill", &skill);  // its law file: "gold": "=100 + 4 * necromancy.skill(incident.effect)"
+api->Listen(&sentenceAccepted, CnP::API::MaskOf(CnP::API::EventType::kSentenceAccepted));
+
+// When the player's raising spell is applied to a dead NPC of a hold.
+const CnP::API::Field fields[]{ { .name = "effect", .number = static_cast<double>(effect->GetFormID()), .text = nullptr } };
+api->Report({ .crime = "necromancy:raising", .victim = dead->GetFormID(), .jurisdiction = hold->GetFormID(), .fields = fields, .fieldCount = 1 });
+```
+
 ## 6. Example mods
 
-One per extension point. Each is a separate mod. The example law files that reproduce other mods are in [07 §2](07-compatibility.md#2-replaced-by-law-files).
+One per extension point. Each is a separate mod in [`mods`](../../mods), tested in game ([03 §7.10](03-engine-integration.md#710-the-example-mods)). The example law files that reproduce other mods are in [07 §2](07-compatibility.md#2-replaced-by-law-files).
 
 | Example | Shows | Needs |
 | --- | --- | --- |
 | `example-talos` | a new crime, and a jurisdiction for it merged into the law | JSON, Papyrus, plugin |
-| `example-vigilants` | a law file alone: Vigilants start the guards' arrest for crimes tagged `heresy` | JSON |
-| `example-hunters` | NPCs of its own, spawned while an enforcement rule asks for them | Papyrus, plugin |
-| `example-ambush` | an encounter with an enforcer alias and responses of its own, ending in custody or cancelled | JSON, Papyrus, plugin |
-| `example-war` | changing the player's law during a siege, and putting it back | Papyrus, plugin |
+| [`example-vigilants`](../../mods/ExampleVigilants) | a law file alone: Vigilants start the guards' arrest for crimes tagged `heresy`, which a statute of the file charges | JSON |
+| [`example-hunters`](../../mods/ExampleHunters) | NPCs of its own, brought while an enforcement rule asks for them | Papyrus, plugin |
+| [`example-ambush`](../../mods/ExampleAmbush) | an encounter with an enforcer alias and responses of its own, ending in custody or cancelled, and a law file that pairs it with `example-hunters` | JSON, Papyrus, plugin |
+| [`example-war`](../../mods/ExampleWar) | changing the player's law during a siege of Whiterun, and putting it back | Papyrus, plugin |
 | `example-favor` | modifiers merged into the law, one of them available once the player has done a quest of its plugin (a Creation Kit condition) | JSON, Papyrus, plugin |
 | `example-labor` | a new punishment, and a law file that converts fines into it | JSON, Papyrus, plugin |
-| `example-magistrate` | custody as an escort to court, with an escape, and sentencing as a courtroom scene | JSON, Papyrus, plugin |
+| [`example-magistrate`](../../mods/ExampleMagistrate) | custody as an escort to court, with an escape, and sentencing as a courtroom scene | JSON, Papyrus, plugin |
 | `example-defeat` | a lost fight outside any encounter that ends with the player submitting to the winner | Papyrus, plugin |
-| `example-cpp` | a crime detected and reported by a DLL, an expression function, a listener | JSON, C++ |
+| [`example-cpp`](../../mods/ExampleCpp) | a crime detected and reported by a DLL, an expression function, a listener | JSON, C++ |

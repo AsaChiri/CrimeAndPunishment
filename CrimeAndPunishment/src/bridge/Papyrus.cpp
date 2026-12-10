@@ -2,6 +2,7 @@
 #include "bridge/Papyrus.h"
 
 #include "bridge/Runtime.h"
+#include "core/Types.h"
 #include "ui/Client.h"
 
 // The natives of Scriptname CnP (05 §2). Each calls the function of the C++ API of the same name, with the game's types, so that the C++ API
@@ -92,15 +93,27 @@ namespace cnp::bridge
 			return NamesOf([&](auto& a_names) { Api().ListLaw(a_path.c_str(), a_names); });
 		}
 
+		// The game keeps one copy of each Papyrus string, in the case it had first, so a script's null, true or false can come in another
+		// case, such as NULL.
+		std::string JsonOf(const RE::BSFixedString& a_json)
+		{
+			for (const std::string_view literal : { "null", "true", "false" }) {
+				if (IEquals(a_json.c_str(), literal)) {
+					return std::string(literal);
+				}
+			}
+			return a_json.c_str();
+		}
+
 		// The changes return "" on success, otherwise the error.
 		std::string SetLaw(Tag*, RE::BSFixedString a_path, RE::BSFixedString a_json)
 		{
-			return OutcomeOf([&](auto* a_errors) { return Api().SetLaw(a_path.c_str(), a_json.c_str(), a_errors); });
+			return OutcomeOf([&](auto* a_errors) { return Api().SetLaw(a_path.c_str(), JsonOf(a_json).c_str(), a_errors); });
 		}
 
 		std::string PatchLaw(Tag*, RE::BSFixedString a_path, RE::BSFixedString a_patch)
 		{
-			return OutcomeOf([&](auto* a_errors) { return Api().PatchLaw(a_path.c_str(), a_patch.c_str(), a_errors); });
+			return OutcomeOf([&](auto* a_errors) { return Api().PatchLaw(a_path.c_str(), JsonOf(a_patch).c_str(), a_errors); });
 		}
 
 		std::string ImportLaw(Tag*, RE::BSFixedString a_file, bool a_merge)

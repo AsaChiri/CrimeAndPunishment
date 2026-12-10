@@ -125,6 +125,7 @@ namespace
 				definitions.LoadDirectory(Data(std::string(kVanillaScenesFolder) + "/Definitions"), problems);
 			}
 			if (a_installed.examples) {
+				LoadExampleMods(definitions, problems);
 				definitions.LoadDirectory(Data("tests/unit/data/Definitions"), problems);
 			}
 			CAPTURE(Describe(problems));

@@ -19,7 +19,7 @@ namespace
 	constexpr std::string_view kForget = R"({ "jurisdictions": { "s:whiterun": { "forget": { "f": { "afterDays": 1, "while": "@" } } } } })";
 	constexpr std::string_view kShare = R"({ "jurisdictions": { "s:whiterun": { "share": { "f": { "with": ["s:rift"], "when": "@" } } } } })";
 	constexpr std::string_view kRuleWhen = R"({ "enforcement": { "s:rules": { "arrest": { "when": "@" } } } })";
-	constexpr std::string_view kRuleParam = R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "0x805~Hunters.esp" },
+	constexpr std::string_view kRuleParam = R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "0x805~CnPExampleHunters.esp" },
 		"encounter": "ambush:roadside", "params": { "gang": "@" } } } } })";
 	constexpr std::string_view kResponseWhen = R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "when": "@" } } } } })";
 	constexpr std::string_view kResponseParam = R"({ "encounters": { "guards:arrest": { "responses": { "guards:bribe": { "params": { "price": "@" } } } } } })";
@@ -562,10 +562,10 @@ TEST_CASE("charges(name) counts the jurisdiction's charges of a crime, tag or st
 {
 	World world(LawFile::kRealism);
 	world.Law(R"x({ "enforcement": { "realism:whiterun": {
-	    "by_crime":   { "order": 50, "when": "=charges('skyrim:murder') == 1",  "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
-	    "by_tag":     { "order": 50, "when": "=charges('violent') == 1",        "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
-	    "by_statute": { "order": 50, "when": "=charges('realism:murder') == 1", "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" },
-	    "all":        { "order": 50, "when": "=charges('') == 2",               "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" } } } })x",
+	    "by_crime":   { "order": 50, "when": "=charges('skyrim:murder') == 1",  "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" },
+	    "by_tag":     { "order": 50, "when": "=charges('violent') == 1",        "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" },
+	    "by_statute": { "order": 50, "when": "=charges('realism:murder') == 1", "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" },
+	    "all":        { "order": 50, "when": "=charges('') == 2",               "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" } } } })x",
 		true);
 	world.ReportCrime("skyrim:murder", kWhiterun);
 	SECTION("a murder charged under realism:murder: 1 by its crime, its tag and its statute")

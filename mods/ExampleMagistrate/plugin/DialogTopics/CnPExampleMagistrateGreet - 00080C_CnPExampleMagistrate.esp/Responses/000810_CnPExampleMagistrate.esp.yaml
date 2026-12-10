@@ -1,0 +1,23 @@
+FormKey: 000810:CnPExampleMagistrate.esp
+Flags: {}
+FavorLevel: None
+LinkTo:
+- 00080D:CnPExampleMagistrate.esp
+- 00080E:CnPExampleMagistrate.esp
+- 00080F:CnPExampleMagistrate.esp
+Responses:
+- EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: The court has heard the charges against you, and fines you <Global=CnPExampleMagistrateFine> gold.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 3
+  ComparisonValue: 1

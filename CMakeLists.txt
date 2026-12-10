@@ -41,11 +41,17 @@ find_library(DETOURS_LIBRARY detours REQUIRED)
 # Boost.Regex, for the condition parser built from extern/DynamicStringDistributor (06 §2).
 find_package(boost_regex CONFIG REQUIRED)
 
-# CnP and the CnP Starter Pack, each a mod of its own (02 §2).
+# CnP, the CnP Starter Pack and the example mods, each a mod of its own (02 §2).
 add_subdirectory(CrimeAndPunishment)
 add_subdirectory(mods/VanillaReports)
 add_subdirectory(mods/VanillaScenes)
 add_subdirectory(mods/VanillaLaw)
+add_subdirectory(mods/ExampleVigilants)
+add_subdirectory(mods/ExampleHunters)
+add_subdirectory(mods/ExampleAmbush)
+add_subdirectory(mods/ExampleWar)
+add_subdirectory(mods/ExampleMagistrate)
+add_subdirectory(mods/ExampleCpp)
 
 if(CNP_BUILD_TESTS)
 	enable_testing()

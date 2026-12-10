@@ -1,0 +1,37 @@
+FormKey: 000812:CnPExampleAmbush.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPExampleAmbush_TIF_Run
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: CnPExampleAmbush_TIF_Run
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: CnPExampleAmbush_TIF_Run
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+Responses:
+- Emotion: Anger
+  EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Don't let them get away!
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 1
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000802:CnPExampleAmbush.esp
+  ComparisonValue: 1

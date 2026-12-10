@@ -103,12 +103,12 @@ namespace cnp::test
 					 // Editor IDs, as powerofthree's Tweaks provides them
 					 { "CrimeFactionWhiterun", kWhiterun }, { "CrimeFactionHaafingar", kHaafingar }, { "CrimeFactionReach", kReach },
 					 { "DLC2CrimeRavenRockFaction", kRavenRock }, { "DLC2SolstheimLocation", kSolstheim }, { "ThievesGuildFaction", kThievesGuild },
-					 { "VigilantOfStendarrFaction", kVigilants }, { "0x805~Hunters.esp", kHunters }, { "ThalmorFaction", kThalmor }, { "0x39F26~Skyrim.esm", kThalmor },
+					 { "VigilantOfStendarrFaction", kVigilants }, { "0xB3292~Skyrim.esm", kVigilants }, { "0x805~CnPExampleHunters.esp", kHunters }, { "ThalmorFaction", kThalmor }, { "0x39F26~Skyrim.esm", kThalmor },
 					 { "CrimeFactionRift", kRift }, { "CrimeFactionEastmarch", kEastmarch }, { "CrimeFactionFalkreath", kFalkreath },
 					 { "CrimeFactionPale", kPale }, { "CrimeFactionHjaalmarch", kHjaalmarch }, { "CrimeFactionWinterhold", kWinterhold },
 					 { "TGCrimeWhiterunTaken", kTGWhiterun }, { "TGCrimeMarkarthTaken", kTGMarkarth }, { "TGCrimeRiftenTaken", kTGRiften },
 					 { "TGCrimeSolitudeTaken", kTGSolitude }, { "TGCrimeWindhelmTaken", kTGWindhelm },
-					 { "0x801~CivilWar.esp", kCivilWarOver }, { "0x802~CivilWar.esp", kCivilWarSiege }, { "0x801~Favor.esp", kFavorDone }, { "0x812~Magistrate.esp", kCourtroom },
+					 { "0x801~CivilWar.esp", kCivilWarOver }, { "0x802~CivilWar.esp", kCivilWarSiege }, { "0x801~Favor.esp", kFavorDone }, { "0xDD050~Skyrim.esm", kCourtroom },
 					 // The crime factions of the Imperial Legion, the Stormcloaks and the Companions, and the Companions' Circle
 					 { "0x28848~Skyrim.esm", 0x00028848 }, { "0x28849~Skyrim.esm", 0x00028849 }, { "0x48362~Skyrim.esm", 0x00048362 },
 					 { "0x109C71~Skyrim.esm", 0x00109C71 },
@@ -480,6 +480,17 @@ namespace cnp::test
 	inline constexpr std::string_view kVanillaScenesFolder = "mods/VanillaScenes/SKSE/Plugins/CrimeAndPunishment";
 	inline constexpr std::string_view kVanillaLawFolder = "mods/VanillaLaw/SKSE/Plugins/CrimeAndPunishment";
 
+	// The definitions of the example mods (docs/design/05 §6), in mods/Example*.
+	inline void LoadExampleMods(Definitions& a_definitions, Problems& a_problems)
+	{
+		for (const auto& mod : std::filesystem::directory_iterator(Data("mods"))) {
+			const auto folder = mod.path() / "SKSE/Plugins/CrimeAndPunishment/Definitions";
+			if (mod.path().filename().string().starts_with("Example") && std::filesystem::exists(folder)) {
+				a_definitions.LoadDirectory(folder, a_problems);
+			}
+		}
+	}
+
 	enum class LawFile
 	{
 		kNone,
@@ -491,7 +502,7 @@ namespace cnp::test
 	{
 		bool vanillaReports = true;
 		bool vanillaScenes = true;
-		bool examples = true;  // the examples of 04 §3, and the tests' own definitions
+		bool examples = true;  // the example mods' definitions, the other examples of 04 §3, and the tests' own definitions
 		std::vector<std::string> folders;
 	};
 
@@ -508,6 +519,7 @@ namespace cnp::test
 				core.GetDefinitions().LoadDirectory(Data(std::string(kVanillaScenesFolder) + "/Definitions"), problems);
 			}
 			if (a_installed.examples) {
+				LoadExampleMods(core.GetDefinitions(), problems);
 				core.GetDefinitions().LoadDirectory(Data("tests/unit/data/Definitions"), problems);
 			}
 			for (const auto& folder : a_installed.folders) {

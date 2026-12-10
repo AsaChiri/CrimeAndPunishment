@@ -66,10 +66,10 @@ const lineRules = [
 
 const fileRules = [
 	{
-		rule: "a source file begins with its license: MIT for the SDK (CrimeAndPunishment/include/, CrimeAndPunishment/papyrus/), GPL-3.0-or-later for the rest",
+		rule: "a source file begins with its license: MIT for the SDK (CrimeAndPunishment/include/, CrimeAndPunishment/papyrus/) and the example mods (mods/Example*/), GPL-3.0-or-later for the rest",
 		applies: (file) => isSource(file) && !isVersion(file),
 		check: (file, text) => {
-			const license = /^CrimeAndPunishment\/(include|papyrus)\//.test(file) ? "MIT" : "GPL-3.0-or-later";
+			const license = /^(CrimeAndPunishment\/(include|papyrus)|mods\/Example[^/]*)\//.test(file) ? "MIT" : "GPL-3.0-or-later";
 			return text.split("\n", 1)[0].endsWith(`SPDX-License-Identifier: ${license}`) ? [] : [`not ${license}`];
 		},
 	},

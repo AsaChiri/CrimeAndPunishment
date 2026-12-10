@@ -1,0 +1,14 @@
+// CnP Example - Magistrate: a presenter of its own, with its enforcer alias and param, and the crime it reports when the player gets away
+// (docs/design/05 §6). The labels are in Interface/Translations/CnPExampleMagistrate_english.txt.
+{
+  "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
+  "crimes": {
+    // Getting away from the bailiff on the way to court.
+    "magistrate:flight": { "title": "$Magistrate_Flight" }
+  },
+  "presenters": {
+    // The bailiff walks the player to the courtroom, where the magistrate reads the sentence.
+    "magistrate:court": { "title": "$Magistrate_Court", "handler": "0x800~CnPExampleMagistrate.esp", "alias": "Bailiff", "timeoutHours": 24,
+                          "params": { "courtroom": "form" } }
+  }
+}

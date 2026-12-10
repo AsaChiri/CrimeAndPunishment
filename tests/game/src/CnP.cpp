@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CnP.h"
 
+#include "ui/Client.h"
+
 #include <SkyrimTestFramework/SkyrimTestFramework.h>
 
 #include <catch2/reporters/catch_reporter_event_listener.hpp>
@@ -131,17 +133,22 @@ namespace cnp_game_tests
 		return sink.ids;
 	}
 
-	void ImportLaw(const std::string& a_file)
+	void ImportLaw(const std::string& a_file, bool a_merge)
 	{
-		INFO("the law " << a_file);
+		INFO("the law " << a_file << (a_merge ? ", merged" : ""));
 		auto* cnp = &Api();
 		const auto errors = std::make_shared<ErrorText>();
 		const auto mark = EventMark();
-		const bool lawImported = OnMain([cnp, a_file, errors] { return cnp->ImportLaw(a_file.c_str(), false, errors.get()); });
+		const bool lawImported = OnMain([cnp, a_file, a_merge, errors] { return cnp->ImportLaw(a_file.c_str(), a_merge, errors.get()); });
 		UNSCOPED_INFO(errors->text);
 		CHECK(lawImported);
 		const bool lawChangedEventFollows = WaitFor([mark] { return !EventsSince(mark, CnP::API::EventType::kLawChanged).empty(); }, 5s);
 		CHECK(lawChangedEventFollows);
+	}
+
+	std::string GetLaw(const char* a_path)
+	{
+		return OnMain([a_path] { return cnp::ui::Client(Api()).GetLaw(a_path); });
 	}
 
 	void SetLaw(const char* a_path, const char* a_json)

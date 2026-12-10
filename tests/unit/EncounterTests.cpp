@@ -95,7 +95,7 @@ TEST_CASE("CnP cancels an encounter once its timeoutHours of game time have pass
 	}
 	SECTION("ambush:roadside: 72 hours")
 	{
-		SpecWorld w(R"({ "enforcement": { "s:rift_rules": { "arrest": { "who": { "faction": "0x805~Hunters.esp", "conditions": null }, "encounter": "ambush:roadside" } } } })");
+		SpecWorld w(R"({ "enforcement": { "s:rift_rules": { "arrest": { "who": { "faction": "0x805~CnPExampleHunters.esp", "conditions": null }, "encounter": "ambush:roadside" } } } })");
 		w.game.npcs.push_back(Npc{ .id = kHunter, .factions = { kHunters } });
 		w.Steal(kRift, 10);
 		REQUIRE(w.core.GetRunningEncounter() == "ambush:roadside");

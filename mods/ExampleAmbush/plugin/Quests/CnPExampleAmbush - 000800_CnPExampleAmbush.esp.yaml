@@ -1,0 +1,78 @@
+FormKey: 000800:CnPExampleAmbush.esp
+EditorID: CnPExampleAmbush
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPExampleAmbushScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Ambusher
+      Object: 000800:CnPExampleAmbush.esp
+      Alias: 1
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleAmbushFight
+      Object: 000801:CnPExampleAmbush.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CnPExampleAmbushRun
+      Object: 000802:CnPExampleAmbush.esp
+    - MutagenObjectType: ScriptObjectListProperty
+      Name: Gang
+      Objects:
+      - Name: ''
+        Object: 000800:CnPExampleAmbush.esp
+        Alias: 2
+      - Name: ''
+        Object: 000800:CnPExampleAmbush.esp
+        Alias: 3
+      - Name: ''
+        Object: 000800:CnPExampleAmbush.esp
+        Alias: 4
+      - Name: ''
+        Object: 000800:CnPExampleAmbush.esp
+        Alias: 5
+  FileName: ''
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 96
+QuestFormVersion: 0
+NextAliasID: 6
+Aliases:
+- Name: Player
+  Flags: []
+  ForcedReference: 000014:Skyrim.esm
+  VoiceTypes: Null
+- ID: 1
+  Name: Ambusher
+  Flags:
+  - Optional
+  PackageData:
+  - 000803:CnPExampleAmbush.esp
+  VoiceTypes: Null
+- ID: 2
+  Name: Gang1
+  Flags:
+  - InitiallyDisabled
+  CreateReferenceToObject:
+    Object: 0BC0A0:Skyrim.esm
+  VoiceTypes: Null
+- ID: 3
+  Name: Gang2
+  Flags:
+  - InitiallyDisabled
+  CreateReferenceToObject:
+    Object: 0BC09F:Skyrim.esm
+  VoiceTypes: Null
+- ID: 4
+  Name: Gang3
+  Flags:
+  - InitiallyDisabled
+  CreateReferenceToObject:
+    Object: 0BC0A1:Skyrim.esm
+  VoiceTypes: Null
+- ID: 5
+  Name: Gang4
+  Flags:
+  - InitiallyDisabled
+  CreateReferenceToObject:
+    Object: 0BC0A0:Skyrim.esm
+  VoiceTypes: Null

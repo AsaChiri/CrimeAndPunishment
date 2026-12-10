@@ -1,0 +1,37 @@
+FormKey: 000811:CnPExampleAmbush.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPExampleAmbush_TIF_Fight
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: CnPExampleAmbush_TIF_Fight
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: CnPExampleAmbush_TIF_Fight
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+Responses:
+- Emotion: Anger
+  EmotionValue: 75
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Have it your way!
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 1
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000801:CnPExampleAmbush.esp
+  ComparisonValue: 1

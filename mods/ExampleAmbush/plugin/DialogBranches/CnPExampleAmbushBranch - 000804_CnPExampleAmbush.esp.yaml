@@ -1,0 +1,7 @@
+FormKey: 000804:CnPExampleAmbush.esp
+EditorID: CnPExampleAmbushBranch
+Quest: 000800:CnPExampleAmbush.esp
+Category: Player
+Flags:
+- Blocking
+StartingTopic: 000805:CnPExampleAmbush.esp

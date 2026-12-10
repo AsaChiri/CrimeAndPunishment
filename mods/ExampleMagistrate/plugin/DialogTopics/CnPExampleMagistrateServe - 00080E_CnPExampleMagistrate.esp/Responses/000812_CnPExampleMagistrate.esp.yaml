@@ -1,0 +1,36 @@
+FormKey: 000812:CnPExampleMagistrate.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: CnPExampleMagistrate_TIF_Serve
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: CnPExampleMagistrate_TIF_Serve
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: CnPExampleMagistrate_TIF_Serve
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+Responses:
+- EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Then you'll serve your time. Take the prisoner away.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 3
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000803:CnPExampleMagistrate.esp
+  ComparisonValue: 1

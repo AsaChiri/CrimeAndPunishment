@@ -1,0 +1,8 @@
+FormKey: 00080E:CnPExampleMagistrate.esp
+EditorID: CnPExampleMagistrateServe
+Name:
+  TargetLanguage: English
+  Value: I can't pay. I'll serve <Global=CnPExampleMagistrateDays> days in jail.
+Branch: 00080A:CnPExampleMagistrate.esp
+Quest: 000800:CnPExampleMagistrate.esp
+SubtypeName: CUST

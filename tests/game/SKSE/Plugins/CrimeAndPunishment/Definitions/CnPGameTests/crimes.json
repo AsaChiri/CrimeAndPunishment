@@ -1,0 +1,7 @@
+// CnP Game Tests: a crime tagged heresy, which the tests report, as a mod such as example-talos would (docs/design/05 §6).
+{
+  "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
+  "crimes": {
+    "cnpgt:heresy": { "title": "Heresy, as the tests report it", "tags": ["heresy"] }
+  }
+}

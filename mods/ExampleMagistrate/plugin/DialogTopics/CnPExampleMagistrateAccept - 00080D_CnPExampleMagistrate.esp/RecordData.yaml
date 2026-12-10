@@ -1,0 +1,8 @@
+FormKey: 00080D:CnPExampleMagistrate.esp
+EditorID: CnPExampleMagistrateAccept
+Name:
+  TargetLanguage: English
+  Value: I accept the court's sentence.
+Branch: 00080A:CnPExampleMagistrate.esp
+Quest: 000800:CnPExampleMagistrate.esp
+SubtypeName: CUST

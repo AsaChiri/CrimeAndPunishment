@@ -138,7 +138,7 @@ TEST_CASE("who picks NPCs that match its faction, its keyword and its conditions
 
 TEST_CASE("CnP begins the encounter once its alias is free, if the rule still applies", "[enforcers]")
 {
-	SpecWorld world(R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "0x805~Hunters.esp" }, "encounter": "ambush:roadside" } } } })");
+	SpecWorld world(R"({ "enforcement": { "s:rules": { "ambush": { "order": 20, "who": { "faction": "0x805~CnPExampleHunters.esp" }, "encounter": "ambush:roadside" } } } })");
 	world.game.blockedAliases.insert(AliasKeyOf(world, "guards:arrest"));
 	world.game.AddGuard(kGuard, kWhiterun);
 	AddHunter(world, kHunter);

@@ -1,0 +1,8 @@
+// CnP Example - Cpp: the crime its DLL reports (docs/design/05 §6).
+{
+  "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
+  "crimes": {
+    // Raising a dead NPC of a hold, reported to the NPC's crime faction; effect is the raising spell's magic effect.
+    "necromancy:raising": { "title": "Raising the dead", "fields": { "effect": "form" } }
+  }
+}

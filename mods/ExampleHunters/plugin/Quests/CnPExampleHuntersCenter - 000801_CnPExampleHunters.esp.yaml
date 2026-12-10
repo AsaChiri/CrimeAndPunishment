@@ -1,0 +1,24 @@
+FormKey: 000801:CnPExampleHunters.esp
+EditorID: CnPExampleHuntersCenter
+Priority: 50
+QuestFormVersion: 0
+NextAliasID: 1
+Aliases:
+- Name: Center
+  Flags:
+  - Optional
+  - MatchingRefInLoadedArea
+  - MatchingRefClosest
+  Conditions:
+  - MutagenObjectType: ConditionFloat
+    Data:
+      MutagenObjectType: HasRefTypeConditionData
+      LocationReferenceType: 04A5FE:Skyrim.esm
+    ComparisonValue: 1
+  - MutagenObjectType: ConditionFloat
+    CompareOperator: GreaterThanOrEqualTo
+    Data:
+      MutagenObjectType: GetDistanceConditionData
+      Target: 000014:Skyrim.esm
+    ComparisonValue: 2000
+  VoiceTypes: Null
