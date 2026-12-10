@@ -394,3 +394,28 @@ TEST_CASE("GetIncidents and GetCharges give each ID once; ListLawFiles the law f
 	CHECK(stoppedClient.ListErrors().size() == stopped.core.Errors().size());
 	CHECK(incidents(api, kWhiterun, "", false).empty());
 }
+
+TEST_CASE("ImportLaw and ExportLaw name a file in the law files' folder; a name with a folder is refused, and nothing is read or written", "[api]")
+{
+	SpecWorld world;
+	const LawFolder outside;
+	const auto folder = outside.path / "Laws";
+	std::filesystem::create_directories(folder);
+	Api api(world.core, folder);
+	ErrorSink errors;
+	outside.Write("Elsewhere.json", R"({ "statutes": { "s:theft": { "title": "$Elsewhere" } } })");
+	const auto law = world.core.LawSource();
+
+	for (const auto* name : { "../Elsewhere", "..\\Elsewhere", "Sub/Mine", "" }) {
+		INFO(name);
+		CHECK_FALSE(api.ImportLaw(name, true, &errors));
+		CHECK(world.core.LawSource() == law);
+		CHECK_FALSE(api.ExportLaw(name, &errors));
+	}
+	CHECK(errors.texts.size() == 8);
+	CHECK(std::filesystem::is_empty(folder));
+	CHECK(std::ranges::distance(std::filesystem::directory_iterator(outside.path)) == 3);  // Vanilla.json, Elsewhere.json and Laws
+
+	CHECK(api.ExportLaw("Mine", &errors));
+	CHECK(std::filesystem::exists(folder / "Mine.json"));
+}

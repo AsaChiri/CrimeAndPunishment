@@ -1,0 +1,21 @@
+FormKey: 00089D:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_BountyCollectorSubmit
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_BountyCollectorSubmit
+    OnBegin:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_BountyCollectorSubmit
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+ResponseData: 0267E1:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1

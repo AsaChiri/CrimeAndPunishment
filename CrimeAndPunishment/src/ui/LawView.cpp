@@ -430,6 +430,19 @@ namespace cnp::ui
 		return choices;
 	}
 
+	std::vector<Choice> LawView::FactionsWithoutJurisdiction() const
+	{
+		auto factions = _snapshot->factionsWithoutJurisdiction;
+		if (const auto* jurisdictions = FindKey(_law, "jurisdictions"); jurisdictions && jurisdictions->is_object()) {
+			for (const auto& jurisdiction : *jurisdictions) {
+				if (const auto* faction = FindKey(jurisdiction, "faction"); faction && faction->is_string()) {
+					std::erase_if(factions, [&](const Choice& a_faction) { return IEquals(a_faction.id, faction->get<std::string>()); });
+				}
+			}
+		}
+		return factions;
+	}
+
 	std::vector<Choice> LawView::ChoicesFor(std::string_view a_rule, const Json& a_holder, const std::vector<std::string>& a_tokens, bool& a_closed) const
 	{
 		const auto rule = std::ranges::find(kChoiceRules, a_rule, &ChoiceRule::rule);

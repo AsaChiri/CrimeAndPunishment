@@ -75,6 +75,7 @@ namespace cnp
 		_loaded = Json();
 		_incidents.clear();
 		_states.clear();
+		_logsToClear.clear();
 		_record.clear();
 		_encounter.reset();
 		_custody.reset();
@@ -212,6 +213,7 @@ namespace cnp
 		_lawSource = std::move(a_candidate);
 		InForce(std::move(compiled));
 		++_lawVersion;
+		DropWithoutJurisdiction();
 		Invalidate();
 		Send(EventType::kLawChanged, 0, std::string(a_path));
 		Refresh();
@@ -338,16 +340,23 @@ namespace cnp
 
 	std::uint32_t Core::QueueReport(Report a_report)
 	{
-		const auto id = ReserveReport(a_report.crime);
+		a_report.jurisdiction = MadeTo(a_report);
+		const auto id = ReserveReport(a_report.crime, a_report.jurisdiction);
 		if (id) {
 			QueueReport(id, std::move(a_report));
 		}
 		return id;
 	}
 
-	std::uint32_t Core::ReserveReport(std::string_view a_crime)
+	FormID Core::MadeTo(const Report& a_report) const
 	{
-		return _stopped || !Registered(a_crime) ? 0 : NextId();
+		return a_report.jurisdiction ? a_report.jurisdiction : _game.CrimeFactionOf(a_report.victim);
+	}
+
+	std::uint32_t Core::ReserveReport(std::string_view a_crime, FormID a_jurisdiction)
+	{
+		const auto law = _lawForReports.load();
+		return _stopped || !Registered(a_crime) || !law || !law->ForFaction(a_jurisdiction) ? 0 : NextId();
 	}
 
 	bool Core::Registered(std::string_view a_crime) const
@@ -374,7 +383,8 @@ namespace cnp
 		if (_stopped || a_id == 0) {
 			return;
 		}
-		// Counted before it is queued, so that the main thread records nothing the count hasn't seen.
+		// It counts at once where it is made to. Counted before it is queued, so that the main thread records nothing the count hasn't seen.
+		a_report.jurisdiction = MadeTo(a_report);
 		const bool counted = CountReport(a_report.jurisdiction);
 		const std::lock_guard lock(_queueLock);
 		_queue.push_back({ .id = a_id, .report = std::move(a_report), .counted = counted });
@@ -415,7 +425,9 @@ namespace cnp
 			return 0;
 		}
 		const auto id = NextId();
-		Record(a_report, id);
+		if (!Record(a_report, id)) {
+			return 0;
+		}
 		Refresh();
 		return id;
 	}
@@ -429,7 +441,11 @@ namespace cnp
 		}
 		for (auto& item : queue) {
 			if (item.report) {
-				Record(*item.report, item.id);
+				// Taken only while its crime is registered and the law has its jurisdiction, also after it waited: across a load, or a change
+				// of the law.
+				if (Registered(item.report->crime)) {
+					Record(*item.report, item.id);
+				}
 				if (item.counted) {
 					_recorded.push_back(item.report->jurisdiction);
 				}
@@ -523,20 +539,19 @@ namespace cnp
 			return;
 		}
 		for (auto& [faction, state] : _states) {
-			const bool knew = state.known.erase(a_incident) > 0;
 			state.forgotten.erase(a_incident);
-			if (knew && state.known.empty()) {
-				state.log.clear();
+			if (state.known.erase(a_incident) && state.known.empty()) {
+				_logsToClear.insert(faction);
 			}
 		}
 		Invalidate();
 	}
 
-	void Core::Record(const Report& a_report, std::uint32_t a_id)
+	bool Core::Record(const Report& a_report, std::uint32_t a_id)
 	{
-		const FormID jurisdiction = a_report.jurisdiction ? a_report.jurisdiction : _game.CrimeFactionOf(a_report.victim);
-		if (!jurisdiction) {
-			return;
+		const FormID jurisdiction = MadeTo(a_report);
+		if (!_law || !_law->ForFaction(jurisdiction)) {
+			return false;
 		}
 		Incident incident{ .id = a_id, .crime = Lower(a_report.crime), .origin = jurisdiction, .victim = a_report.victim, .day = Now() };
 		incident.fields = DeclaredFields(_definitions.Crime(incident.crime), a_report.fields);
@@ -547,6 +562,7 @@ namespace cnp
 		state.known[a_id] = { .since = stored.day };
 		Invalidate();
 		Send(EventType::kIncidentRecorded, jurisdiction, stored.crime, a_id);
+		return true;
 	}
 
 	void Core::Pardon(FormID a_jurisdiction, std::string_view a_name)
@@ -572,8 +588,10 @@ namespace cnp
 			const bool pardonedWhereItHappened = it != _incidents.end() && it->second.origin == a_jurisdiction;
 			if (pardonedWhereItHappened) {
 				for (auto& [faction, other] : _states) {
-					other.known.erase(id);
 					other.forgotten.erase(id);
+					if (other.known.erase(id) && other.known.empty()) {
+						_logsToClear.insert(faction);
+					}
 				}
 				_incidents.erase(it);
 			} else {
@@ -582,7 +600,7 @@ namespace cnp
 			}
 		}
 		if (state.known.empty()) {
-			state.log.clear();
+			_logsToClear.insert(a_jurisdiction);
 		}
 		DropUnknown();
 		Invalidate();
@@ -693,7 +711,7 @@ namespace cnp
 			if (forgot) {
 				changed = true;
 				if (state.known.empty()) {
-					state.log.clear();
+					_logsToClear.insert(faction);
 				}
 			}
 		}
@@ -730,7 +748,7 @@ namespace cnp
 				bool shares = false;
 				for (const auto& with : entry.with) {
 					const auto* other = _law->ById(with);
-					if (!other || other->everyOther || !other->faction || other->faction == incident.origin) {
+					if (!other || other->faction == incident.origin) {
 						continue;
 					}
 					auto& state = _states[other->faction];
@@ -767,6 +785,19 @@ namespace cnp
 			if (it != _incidents.end() && ForgetEntryFor(*law, it->second) == entry) {
 				knowledge.counted = 0.0;
 			}
+		}
+	}
+
+	void Core::DropWithoutJurisdiction()
+	{
+		const auto dropped = _states | std::views::keys | std::views::filter([&](FormID a_faction) { return !_law->ForFaction(a_faction); }) |
+							 std::ranges::to<std::vector>();
+		for (const auto faction : dropped) {
+			ClearPunishmentsDue(faction, "");  // ends the punishment carried out for it
+			_states.erase(faction);
+		}
+		if (!dropped.empty()) {
+			DropUnknown();
 		}
 	}
 
@@ -1171,6 +1202,11 @@ namespace cnp
 		Invalidate();
 		Share();
 		CheckRunning();
+		for (const auto faction : std::exchange(_logsToClear, {})) {
+			if (const auto it = _states.find(faction); it != _states.end()) {
+				it->second.log.clear();
+			}
+		}
 		const auto holdsNothing = [](const auto& a_entry) {
 			const auto& state = a_entry.second;
 			return state.known.empty() && state.forgotten.empty() && state.due.empty();

@@ -19,15 +19,15 @@ Keep what is learned about this project where it belongs (the docs, the test spe
   and are responsible for reading what the player has set first. A mod's own options belong in its own menu; what decides when something happens belongs in the law.
 - **Mods provide content:** crimes and their reports, NPCs, encounters with their responses, punishments, presenters. The original game is among them, as the
   CnP Starter Pack, three parts in CnP's download, each developed as a separate mod that uses only CnP's public API: Vanilla Reports defines and reports the
-  engine's crimes, also where the original game's scripts add a bounty, with versions of those scripts; Vanilla Guard Scenes brings the guards' encounters and
-  presenter; and Vanilla Law is the Vanilla law file. Example law files that reproduce other mods ship as separate mods.
+  engine's crimes, also where the original game's scripts add a bounty, with versions of those scripts; Vanilla Scenes brings the guards', the
+  Companions' and the bounty collector's encounters and presenters; and Vanilla Law is the Vanilla law file. Example law files that reproduce other mods ship as separate mods.
 - **A crime is registered** while a mod defines it and the law doesn't turn it off; only registered crimes' reports are taken. Each mod defines crimes in its
   own namespace, so a mod that reports theft its own way defines its own, and the law turns off Vanilla Reports'.
 - **An enforcement rule says in which case, which NPCs start which encounter.** "Which NPCs" (`who`) is the law's; any NPC can be an enforcer, and the engine's
   guards act on a crime as enforcers. Enforcement rules have an `order`; timing is a condition.
 - **An encounter begins when CnP fills its enforcer alias.** An encounter has a quest with exactly one enforcer alias, a timeout, and params, which the enforcement rule that starts it sets. CnP chooses the NPC, fills
   the alias once it is free, and clears it at the end. CnP only starts an encounter: everything after is its
-  mod's, such as other NPCs, who holds the alias, and when it ends; Vanilla Guard Scenes' attack brings the guards of the enforcer's crime faction in sight. What the enforcer does is the mod's, on the alias: packages, greeting, dialogue conditions. CnP cancels an
+  mod's, such as other NPCs, who holds the alias, and when it ends; Vanilla Scenes' attack brings the guards of the enforcer's crime faction in sight. What the enforcer does is the mod's, on the alias: packages, greeting, dialogue conditions. CnP cancels an
   encounter when its timeout runs out or nothing is left to sentence; if the enforcer dies, its mod decides. One encounter at a time. Mods' handlers are quests:
   encounters, punishments and presenters. The C++ API has each call of the Papyrus API, and adds expression functions and listeners.
 - **Alarms and fights are the engine's,** as in the original game, guards' included. Where the engine would arrest the player, CnP begins the encounter that the

@@ -157,14 +157,14 @@ TEST_CASE("a saved law that doesn't pass its checks at load stops CnP, with the 
 	SECTION("a plugin is gone")
 	{
 		SpecWorld w;
-		const std::string specLawRift = "0x2816b~skyrim.esm";
+		const std::string specLawRift = "0x2816B~Skyrim.esm";
 		World loaded(LawFile::kNone);
 		loaded.game.forms.erase(specLawRift);
 		CHECK(LoadStops(loaded, w.core.Save()));
 	}
 	SECTION("a handler is gone")
 	{
-		SpecWorld w(R"({ "jurisdictions": { "s:others": { "presenter": "test:notice" } } })");
+		SpecWorld w(R"({ "jurisdictions": { "s:haafingar": { "presenter": "test:notice" } } })");
 		const std::string noticeQuest = "0x800~notice.esp";
 		World loaded(LawFile::kNone);
 		loaded.game.missingHandlers.insert(noticeQuest);

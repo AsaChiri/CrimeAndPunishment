@@ -1,0 +1,7 @@
+FormKey: 00082D:VanillaScenes.esp
+EditorID: VS_FrameBranch
+Quest: 000812:VanillaScenes.esp
+Category: Player
+Flags:
+- Blocking
+StartingTopic: 00082E:VanillaScenes.esp

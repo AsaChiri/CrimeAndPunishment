@@ -83,7 +83,7 @@ TEST_CASE("a jurisdiction uses the rule set its enforcement names; one without e
 		world.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300));
 		CHECK(world.Rules() == std::vector<Id>{ "kill", "resisted", "hunt", "arrest", "vigilants" });
 	}
-	SECTION("skyrim:others, without enforcement, charges incidents, and no rule applies to it")
+	SECTION("Eastmarch, without enforcement, charges incidents, and no rule applies to it")
 	{
 		world.ReportCrime("skyrim:murder", kEastmarch);
 		CHECK(world.Charged(kEastmarch) == 1);

@@ -262,3 +262,14 @@ TEST_CASE("a modifier applied to a converted sentence applies before its convers
 	CHECK(w.Value(halved, "skyrim:jail", "skillLoss") == 7);
 	CHECK(w.Value(served, "skyrim:jail", "skillLoss") == 15);
 }
+
+TEST_CASE("ApplyModifier gives 0 when a conversion the sentence has can't be made again with the modifier, such as one of a punishment it removes", "[modifiers]")
+{
+	SpecWorld w(R"({ "modifiers": { "m:no_fine": { "label": "$NoFine", "effects": { "a": { "remove": { "punishment": "skyrim:fine" } } } } } })");
+	w.Steal(kWhiterun, 150);
+	const auto plain = w.Sentence(kWhiterun);
+	REQUIRE(w.core.ApplyModifier(plain, "m:no_fine") != 0);
+	const auto served = w.core.Convert(plain, "skyrim:fine", "serve", 0.0);
+	REQUIRE(served != 0);
+	CHECK(w.core.ApplyModifier(served, "m:no_fine") == 0);
+}

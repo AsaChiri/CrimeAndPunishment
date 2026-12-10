@@ -12,7 +12,7 @@ using namespace cnp_game_tests;
 
 namespace
 {
-	// Vanilla Guard Scenes' topics for the frame.
+	// Vanilla Scenes' topics for the frame.
 	constexpr RE::FormID kFrameSubmitTopic = 0x82F;
 	constexpr RE::FormID kFrameResistTopic = 0x830;
 
@@ -52,7 +52,7 @@ namespace
 		const bool offered = WaitOnMain(
 			[] {
 				const auto topics = ReadConversation().topics;
-				return std::ranges::contains(topics, Vgs(kFrameSubmitTopic)) && std::ranges::contains(topics, Vgs(kFrameResistTopic));
+				return std::ranges::contains(topics, ScenesForm(kFrameSubmitTopic)) && std::ranges::contains(topics, ScenesForm(kFrameResistTopic));
 			},
 			60s);
 		INFO(OnMain([&] {
@@ -78,7 +78,7 @@ TEST_CASE("running from Cidhna Mine's ambush, coming quietly to a Reach guard le
 	const auto mark = EventMark();
 	const Guard guard(reach, 300.0f, 0.0f);
 	Greets(guard);
-	REQUIRE(Choose(Vgs(kFrameSubmitTopic)));
+	REQUIRE(Choose(ScenesForm(kFrameSubmitTopic)));
 	IntoTheStory(mark);
 }
 
@@ -90,7 +90,7 @@ TEST_CASE("running from Cidhna Mine's ambush and resisting a Reach guard, yieldi
 	const auto mark = EventMark();
 	const Guard guard(reach, 300.0f, 0.0f);
 	Greets(guard);
-	REQUIRE(Choose(Vgs(kFrameResistTopic)));
+	REQUIRE(Choose(ScenesForm(kFrameResistTopic)));
 	const bool fights = WaitFor([&] { return Fighting(guard.handle); }, 15s);
 	INFO(std::format("the guard: {}", OnMain([&] { return Sight(guard.handle); })));
 	REQUIRE(fights);

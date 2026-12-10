@@ -430,21 +430,13 @@ namespace cnp
 				const auto& enforcement = Section("enforcement");
 				const auto& jurisdictions = Section("jurisdictions");
 				std::map<FormID, std::string> factions;
-				bool everyOther = false;
 
 				for (const auto& [key, entry] : jurisdictions.items()) {
 					const auto where = "/jurisdictions/" + key;
 					Jurisdiction jurisdiction{ .id = Lower(key) };
 					bool failed = false;
 
-					if (const auto* faction = json::FindKey(entry, "faction"); !faction) {
-						if (everyOther) {
-							Error(where, "only one jurisdiction can be without a faction");
-							continue;
-						}
-						everyOther = true;
-						jurisdiction.everyOther = true;
-					} else {
+					if (const auto* faction = json::FindKey(entry, "faction")) {
 						jurisdiction.faction = ResolveForm(*faction, where + "/faction", failed);
 						if (jurisdiction.faction) {
 							if (const auto [it, added] = factions.emplace(jurisdiction.faction, key); !added) {
@@ -827,16 +819,8 @@ namespace cnp
 		if (!a_faction) {
 			return nullptr;
 		}
-		const Jurisdiction* fallback = nullptr;
-		for (const auto& jurisdiction : jurisdictions) {
-			if (jurisdiction.faction == a_faction) {
-				return &jurisdiction;
-			}
-			if (jurisdiction.everyOther) {
-				fallback = &jurisdiction;
-			}
-		}
-		return fallback;
+		const auto found = std::ranges::find(jurisdictions, a_faction, &Jurisdiction::faction);
+		return found == jurisdictions.end() ? nullptr : &*found;
 	}
 
 	const Jurisdiction* CompiledLaw::ById(std::string_view a_id) const

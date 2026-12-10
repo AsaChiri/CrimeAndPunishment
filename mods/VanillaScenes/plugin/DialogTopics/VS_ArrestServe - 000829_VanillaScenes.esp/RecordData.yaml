@@ -1,0 +1,8 @@
+FormKey: 000829:VanillaScenes.esp
+EditorID: VS_ArrestServe
+Name:
+  TargetLanguage: English
+  Value: Take me to jail.
+Branch: 000820:VanillaScenes.esp
+Quest: 000800:VanillaScenes.esp
+SubtypeName: CUST

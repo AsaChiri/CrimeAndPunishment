@@ -94,14 +94,14 @@ TEST_CASE("the punishments don't change crime gold: the Necklace gives 1 whateve
 	}
 }
 
-TEST_CASE("a crime faction the law gives no jurisdiction has crime gold 0, even with punishments due there", "[crime-gold]")
+TEST_CASE("a crime faction the law gives no jurisdiction has crime gold 0: what it had due goes with its jurisdiction", "[crime-gold]")
 {
-	SECTION("the law has no jurisdiction for Whiterun, which has a fine due")
+	SECTION("the law loses Whiterun's jurisdiction, which had a fine due")
 	{
 		SpecWorld world;
 		world.DueFine(kWhiterun, 25);
-		REQUIRE(world.Try(R"({ "jurisdictions": { "s:whiterun": null, "s:others": null } })").empty());
-		REQUIRE_FALSE(PunishmentsDue(world, kWhiterun).empty());
+		REQUIRE(world.Try(R"({ "jurisdictions": { "s:whiterun": null } })").empty());
+		CHECK(PunishmentsDue(world, kWhiterun).empty());
 		CHECK(GoldOf(world, kWhiterun).Total() == 0);
 	}
 	SECTION("the empty law: every faction, with charges or punishments due")
@@ -154,4 +154,29 @@ TEST_CASE("a report counts in crime gold at once, from any thread, until it is r
 		world.core.Flush();
 		CHECK(GoldOf(world, kWhiterun).Total() == 0);
 	}
+}
+
+TEST_CASE("a report naming only its victim counts at once in the jurisdiction of the victim's crime faction", "[crime-gold]")
+{
+	SpecWorld world;
+	world.game.victimFactions[kVictim] = kWhiterun;
+	std::thread([&] { world.core.QueueReport({ .crime = "skyrim:assault", .victim = kVictim }); }).join();
+	CHECK(GoldOf(world, kWhiterun).Total() == 1);
+	world.core.Flush();
+	CHECK(GoldOf(world, kWhiterun).violent == 1);
+	CHECK(world.core.GetIncidents(kWhiterun).size() == 1);
+}
+
+TEST_CASE("a report CnP hasn't recorded yet makes its jurisdiction read 1 only while it would read 0: what it adds is known once it is recorded", "[crime-gold]")
+{
+	SpecWorld world;
+	world.ReportCrime("skyrim:assault", kWhiterun);
+	REQUIRE(GoldOf(world, kWhiterun).violent == 1);
+	REQUIRE(GoldOf(world, kWhiterun).nonviolent == 0);
+	world.core.QueueReport({ .crime = "skyrim:assault", .jurisdiction = kWhiterun });
+	CHECK(GoldOf(world, kWhiterun).violent == 1);
+	CHECK(GoldOf(world, kWhiterun).nonviolent == 0);
+	world.core.Flush();
+	CHECK(GoldOf(world, kWhiterun).violent == 1);
+	CHECK(GoldOf(world, kWhiterun).nonviolent == 0);
 }

@@ -3,6 +3,9 @@
 
 #include "ui/Status.h"
 
+#include <set>
+#include <tuple>
+
 namespace cnp::ui
 {
 	namespace
@@ -11,6 +14,35 @@ namespace cnp::ui
 		{
 			auto parsed = Json::parse(a_text, nullptr, false);
 			return parsed.is_discarded() ? std::move(a_fallback) : std::move(parsed);
+		}
+
+		// Whether a_path is a_entry or a part of it.
+		bool Within(std::string_view a_path, std::string_view a_entry)
+		{
+			return a_path.starts_with(a_entry) && (a_path.size() == a_entry.size() || a_path[a_entry.size()] == '/');
+		}
+
+		std::vector<Choice> FactionsWithoutJurisdiction(const Forms& a_forms, const Json& a_law)
+		{
+			std::vector<Choice> result;
+			if (!a_forms.crimeFactions || !a_forms.encode || !a_forms.decode) {
+				return result;
+			}
+			std::set<CnP::API::FormID> named;
+			if (const auto* jurisdictions = Find(a_law, "/jurisdictions"); jurisdictions && jurisdictions->is_object()) {
+				for (const auto& jurisdiction : *jurisdictions) {
+					if (const auto* faction = Find(jurisdiction, "/faction"); faction && faction->is_string()) {
+						named.insert(a_forms.decode(faction->get<std::string>()));
+					}
+				}
+			}
+			for (const auto faction : a_forms.crimeFactions()) {
+				if (!named.contains(faction)) {
+					result.push_back({ .id = a_forms.encode(faction), .label = a_forms.name ? a_forms.name(faction) : std::string() });
+				}
+			}
+			std::ranges::sort(result, {}, [](const Choice& a_choice) { return std::tie(a_choice.label, a_choice.id); });
+			return result;
 		}
 	}
 
@@ -50,6 +82,7 @@ namespace cnp::ui
 		snapshot->errors = _client.ListErrors();
 		snapshot->status = ReadStatus(_client, _forms, snapshot->law, snapshot->definitions);
 		snapshot->selected = _forms.selected ? _forms.selected() : std::string();
+		snapshot->factionsWithoutJurisdiction = FactionsWithoutJurisdiction(_forms, snapshot->law);
 		const std::lock_guard lock(_lock);
 		_snapshot = std::move(snapshot);
 	}
@@ -162,7 +195,7 @@ namespace cnp::ui
 					_drafts.erase(path);
 					return;
 				}
-				if (a_path == path || (a_path.starts_with(path) && a_path.substr(path.size()).starts_with('/'))) {
+				if (Within(a_path, path)) {
 					drafted.emplace(path, draft.value);
 					Put(drafted->second, a_path.substr(path.size()), a_value);
 					break;
@@ -173,8 +206,18 @@ namespace cnp::ui
 			Commit(std::move(drafted->first), std::move(drafted->second), "set " + std::string(a_path));
 			return;
 		}
-		const auto what = (a_value.is_null() ? "remove " : "set ") + std::string(a_path);
-		Change(what, [path = std::string(a_path), json = a_value.dump()](const Client& a_client) { return a_client.SetLaw(path, json); });
+		if (!a_value.is_null()) {
+			Change("set " + std::string(a_path), [path = std::string(a_path), json = a_value.dump()](const Client& a_client) { return a_client.SetLaw(path, json); });
+			return;
+		}
+		Change("remove " + std::string(a_path), [this, path = std::string(a_path)](const Client& a_client) {
+			auto error = a_client.SetLaw(path, "null");
+			if (error.empty()) {
+				const std::lock_guard lock(_lock);
+				std::erase_if(_drafts, [&](const auto& a_draft) { return Within(a_draft.first, path); });
+			}
+			return error;
+		});
 	}
 
 	void Menu::Edit(const Field& a_field, std::string_view a_text)
@@ -212,16 +255,18 @@ namespace cnp::ui
 			Refused(a_merge ? "merge" : "import", "choose a law file");
 			return;
 		}
-		Change(std::string(a_merge ? "merge " : "import ") + std::string(a_file),
-			[file = std::string(a_file), a_merge](const Client& a_client) { return a_client.ImportLaw(file, a_merge); });
+		Change(std::string(a_merge ? "merge " : "import ") + std::string(a_file), [this, file = std::string(a_file), a_merge](const Client& a_client) {
+			auto error = a_client.ImportLaw(file, a_merge);
+			if (error.empty() && !a_merge) {
+				const std::lock_guard lock(_lock);
+				_drafts.clear();  // new entries of the law the file replaced
+			}
+			return error;
+		});
 	}
 
 	void Menu::Export(std::string_view a_file)
 	{
-		if (a_file.empty() || a_file.find_first_of("/\\:") != std::string_view::npos) {
-			Refused("export", "name the file without a folder or extension, such as MyLaw");
-			return;
-		}
 		Change("export " + std::string(a_file), [file = std::string(a_file)](const Client& a_client) { return a_client.ExportLaw(file); });
 	}
 }

@@ -1,0 +1,14 @@
+FormKey: 000842:VanillaScenes.esp
+Flags: {}
+FavorLevel: None
+LinkTo:
+- 000828:VanillaScenes.esp
+- 000829:VanillaScenes.esp
+- 00082A:VanillaScenes.esp
+ResponseData: 0267DF:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 1
+  ComparisonValue: 1

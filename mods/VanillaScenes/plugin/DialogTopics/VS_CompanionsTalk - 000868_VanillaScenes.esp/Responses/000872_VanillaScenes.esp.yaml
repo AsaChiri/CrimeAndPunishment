@@ -1,0 +1,45 @@
+FormKey: 000872:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_CompanionsTalk
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_CompanionsTalk
+    OnBegin:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_CompanionsTalk
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - WalkAway
+FavorLevel: None
+LinkTo:
+- 000869:VanillaScenes.esp
+- 00086A:VanillaScenes.esp
+ResponseData: 10FD90:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 109C71:Skyrim.esm
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: GreaterThan
+  Data:
+    MutagenObjectType: GetCrimeGoldConditionData
+    Faction: 048362:Skyrim.esm
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsRaceConditionData
+    Race: 0CDD84:Skyrim.esm
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetAlarmedConditionData
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 1
+WalkAwayTopic: 00086A:VanillaScenes.esp

@@ -1,0 +1,43 @@
+FormKey: 000852:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_Talk
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_Talk
+    OnBegin:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_Talk
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - WalkAway
+FavorLevel: None
+LinkTo:
+- 000822:VanillaScenes.esp
+- 000823:VanillaScenes.esp
+- 000824:VanillaScenes.esp
+- 000825:VanillaScenes.esp
+- 000826:VanillaScenes.esp
+- 000827:VanillaScenes.esp
+ResponseData: 034039:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: IsGuardConditionData
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetAlarmedConditionData
+- MutagenObjectType: ConditionFloat
+  CompareOperator: GreaterThan
+  Data:
+    MutagenObjectType: GetCrimeGoldConditionData
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 1
+WalkAwayTopic: 000823:VanillaScenes.esp

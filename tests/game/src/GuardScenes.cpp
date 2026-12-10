@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Vanilla Guard Scenes (docs/design/03 §5.2): the arrest, whose enforcer walks up to the player and greets, whose lines show the responses, and whose
+// Vanilla Scenes (docs/design/03 §5.2): the arrest, whose enforcer walks up to the player and greets, whose lines show the responses, and whose
 // conversation goes on in custody with the sentence; the attack, and yielding; talking to a guard while wanted; the arrest in WIDeadBody01. The player
 // is charged with an assault in Whiterun: confiscation, and a fine of 40 gold, or a day in jail.
 #include "CnP.h"
 #include "CrimeHelpers.h"
 #include "Scenes.h"
-#include "ui/Client.h"
 
 #include <SkyrimTestFramework/SkyrimTestFramework.h>
 
@@ -17,7 +16,7 @@ namespace
 	constexpr RE::FormID kWhiterun = 0x267EA;
 	constexpr std::int32_t kFine = 40;
 
-	// Vanilla Guard Scenes' topics.
+	// Vanilla Scenes' topics.
 	constexpr RE::FormID kGreetTopic = 0x821;
 	constexpr RE::FormID kSubmitTopic = 0x822;
 	constexpr RE::FormID kResistTopic = 0x823;
@@ -27,16 +26,6 @@ namespace
 
 	// WIDeadBody01, a guard's questions over a body.
 	constexpr RE::FormID kDeadBodyQuest = 0x3833C;
-
-	std::string Custody()
-	{
-		return cnp::ui::Client(Api()).GetCustody();
-	}
-
-	std::string Now()
-	{
-		return Text(OnMain([] { return ReadConversation(); }));
-	}
 
 	// The guard sees the player charged with an assault: the law's rule for the hold's guards begins guards:arrest with it, and it walks up and
 	// greets.
@@ -141,14 +130,14 @@ namespace
 	};
 
 	// The guard stands within the distance at which it greets, and the player comes quietly: the encounter ends, and the conversation goes on in
-	// Vanilla Guard Scenes' presenter.
+	// Vanilla Scenes' presenter.
 	void ComeQuietly(const Arrest& a_arrest, std::size_t a_mark)
 	{
 		INFO(a_arrest.Text());
 		REQUIRE(a_arrest.began);
 		REQUIRE(a_arrest.greeted);
-		CHECK(a_arrest.greeting.chosen == Vgs(kGreetTopic));
-		const bool submitted = Choose(Vgs(kSubmitTopic));
+		CHECK(a_arrest.greeting.chosen == ScenesForm(kGreetTopic));
+		const bool submitted = Choose(ScenesForm(kSubmitTopic));
 		INFO(std::format("after coming quietly, {}", Now()));
 		REQUIRE(submitted);
 		CHECK(WaitFor([] { return Custody() == "guards:conversation"; }, 10s));
@@ -156,7 +145,7 @@ namespace
 	}
 }
 
-TEST_CASE("a guard the law's enforcement rules choose walks up to the player and greets with Vanilla Guard Scenes' lines", "[scenes]")
+TEST_CASE("a guard the law's enforcement rules choose walks up to the player and greets with Vanilla Scenes' lines", "[scenes]")
 {
 	const auto holds = WithTheVanillaLaw();
 	Pardon(kWhiterun);
@@ -165,8 +154,8 @@ TEST_CASE("a guard the law's enforcement rules choose walks up to the player and
 	INFO(arrest.Text());
 	REQUIRE(arrest.began);
 	REQUIRE(arrest.greeted);
-	CHECK(arrest.greeting.chosen == Vgs(kGreetTopic));
-	CHECK(std::ranges::contains(arrest.greeting.topics, Vgs(kSubmitTopic)));
+	CHECK(arrest.greeting.chosen == ScenesForm(kGreetTopic));
+	CHECK(std::ranges::contains(arrest.greeting.topics, ScenesForm(kSubmitTopic)));
 }
 
 TEST_CASE("coming quietly to a guard and paying, the player pays the fine and is moved to the jail's release marker", "[scenes]")
@@ -182,7 +171,7 @@ TEST_CASE("coming quietly to a guard and paying, the player pays the fine and is
 	Arrest arrest(holds[0], 150.0f, 0.0f);
 	ComeQuietly(arrest, mark);
 
-	const bool paid = Choose(Vgs(kPayTopic));
+	const bool paid = Choose(ScenesForm(kPayTopic));
 	INFO(std::format("after paying, {}", Now()));
 	REQUIRE(paid);
 	CHECK(WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kSentenceAccepted).empty(); }, 30s));
@@ -212,7 +201,7 @@ TEST_CASE("coming quietly to a guard and going to jail, the player is taken to t
 	Arrest arrest(holds[0], 150.0f, 0.0f);
 	ComeQuietly(arrest, mark);
 
-	const bool chose = Choose(Vgs(kServeTopic));
+	const bool chose = Choose(ScenesForm(kServeTopic));
 	INFO(std::format("after choosing jail, {}", Now()));
 	REQUIRE(chose);
 	CHECK(WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kSentenceAccepted).empty(); }, 30s));
@@ -235,7 +224,7 @@ TEST_CASE("resisting a guard, the guards of its hold in sight attack; when the p
 	Arrest arrest(holds[0], 150.0f, 0.0f);
 	INFO(arrest.Text());
 	REQUIRE(arrest.greeted);
-	const bool resisted = Choose(Vgs(kResistTopic));
+	const bool resisted = Choose(ScenesForm(kResistTopic));
 	INFO(std::format("after resisting, {}", Now()));
 	REQUIRE(resisted);
 
@@ -264,7 +253,7 @@ TEST_CASE("when the attack's enforcer dies, another attacker takes its place; wh
 	Arrest arrest(holds[0], 150.0f, 0.0f);
 	INFO(arrest.Text());
 	REQUIRE(arrest.greeted);
-	REQUIRE(Choose(Vgs(kResistTopic)));
+	REQUIRE(Choose(ScenesForm(kResistTopic)));
 	REQUIRE(WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kEncounterBegan, "guards:attack").empty(); }, 30s));
 	const bool joined = WaitFor([&] { return Fighting(arrest.Handle()) && Fighting(other.handle); }, 15s);
 	const auto guards = OnMain([&] { return std::pair{ ActorOf(arrest.Handle())->GetFormID(), ActorOf(other.handle)->GetFormID() }; });
@@ -333,7 +322,7 @@ TEST_CASE("talking to a guard while wanted, the guard asks CnP for an encounter;
 	const auto holds = WithTheVanillaLaw();
 	Pardon(kWhiterun);
 	// Whiterun's guards don't come for the player: only the Vanilla law's rule for a guard the player talks to is left.
-	SetLaw("/enforcement/vanilla:whiterun", R"({ "talk": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
+	SetLaw("/enforcement/vanilla:whiterun", R"({ "talked_to": { "order": 40, "when": "=days_since('guards:never_mind') >= 1",
 		"who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1", "Self IsInDialogueWithPlayer NONE == 1"] },
 		"encounter": "guards:arrest" } })");
 	const Guard guard(holds[0], 150.0f, 0.0f);
@@ -350,12 +339,12 @@ TEST_CASE("talking to a guard while wanted, the guard asks CnP for an encounter;
 	const bool offered = WaitOnMain(
 		[] {
 			const auto topics = ReadConversation().topics;
-			return std::ranges::contains(topics, Vgs(kSubmitTopic)) && std::ranges::contains(topics, Vgs(kNeverMindTopic));
+			return std::ranges::contains(topics, ScenesForm(kSubmitTopic)) && std::ranges::contains(topics, ScenesForm(kNeverMindTopic));
 		},
 		30s);
 	INFO(std::format("after the guard's line, {}", Now()));
 	CHECK(offered);
-	const bool letGo = Choose(Vgs(kNeverMindTopic));
+	const bool letGo = Choose(ScenesForm(kNeverMindTopic));
 	INFO(std::format("after never mind, {}", Now()));
 	REQUIRE(letGo);
 	CHECK(WaitFor([&] { return EventsSince(mark, CnP::API::EventType::kEncounterEnded, "guards:arrest").size() == 1; }, 30s));
@@ -367,7 +356,7 @@ TEST_CASE("talking to a guard while wanted, the guard asks CnP for an encounter;
 	const bool talkingAgain = TalkTo(guard.handle);
 	INFO(std::format("talking again, {}", Now()));
 	REQUIRE(talkingAgain);
-	const bool onlyNeverMind = WaitOnMain([] { return ReadConversation().topics == std::vector{ Vgs(kNeverMindTopic) }; }, 30s);
+	const bool onlyNeverMind = WaitOnMain([] { return ReadConversation().topics == std::vector{ ScenesForm(kNeverMindTopic) }; }, 30s);
 	INFO(std::format("after the guard's line, {}", Now()));
 	CHECK(onlyNeverMind);
 	CHECK(EventsSince(mark, CnP::API::EventType::kEncounterBegan).size() == 1);

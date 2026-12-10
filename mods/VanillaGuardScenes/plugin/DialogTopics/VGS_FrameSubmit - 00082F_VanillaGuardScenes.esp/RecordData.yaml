@@ -1,8 +1,0 @@
-FormKey: 00082F:VanillaGuardScenes.esp
-EditorID: VGS_FrameSubmit
-Name:
-  TargetLanguage: English
-  Value: I'll come quietly.
-Branch: 00082D:VanillaGuardScenes.esp
-Quest: 000812:VanillaGuardScenes.esp
-SubtypeName: CUST

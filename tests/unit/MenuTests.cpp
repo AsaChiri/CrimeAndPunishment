@@ -76,7 +76,7 @@ TEST_CASE("every part of the law is a tab of the Law page, or the Installed page
 	CHECK(FieldOf(jurisdiction, "forget").kind == Kind::kMap);
 	CHECK(FieldOf(w.Describe("/punishments/skyrim:fine/merge"), "gold").kind == Kind::kMerge);
 	CHECK(FieldOf(w.Describe("/statutes/vanilla:theft/punishments/fine/params"), "gold").kind == Kind::kTerm);
-	CHECK(FieldOf(w.Describe("/enforcement/vanilla:whiterun"), "arrest").kind == Kind::kObject);
+	CHECK(FieldOf(w.Describe("/enforcement/vanilla:whiterun"), "on_sight").kind == Kind::kObject);
 
 	SECTION("the parts of the law for installed definitions, an encounter's responses and a punishment's order, merging and conversions, add one by choosing it")
 	{
@@ -139,10 +139,13 @@ TEST_CASE("an encounter shows the enforcement rules that start it, and its respo
 
 	const auto attack = InstalledOf(w, "encounters", "guards:attack");
 	CHECK(attack.responses.empty());
-	CHECK(attack.usedBy.size() == 11);
+	CHECK(attack.usedBy.size() == 14);
 	CHECK(attack.usedBy.front().id == "/enforcement/vanilla:whiterun");
-	CHECK(attack.usedBy.front().label == "vanilla:whiterun: attack");
-	CHECK(InstalledOf(w, "encounters", "guards:arrest").usedBy.front().label == "vanilla:whiterun: arrest, alert, talk");
+	CHECK(attack.usedBy.front().label == "vanilla:whiterun: attack, collector_attack");
+	CHECK(InstalledOf(w, "encounters", "guards:arrest").usedBy.front().label == "vanilla:whiterun: on_sight, alarm, talked_to");
+	const auto demand = InstalledOf(w, "encounters", "collector:demand");
+	CHECK(demand.usedBy.size() == 9);
+	CHECK(demand.usedBy.front().label == "vanilla:whiterun: collector");
 
 	const auto neverMind = DefinitionOf(InstalledOf(w, "encounters", "guards:arrest").responses, "guards:never_mind");
 	CHECK(neverMind.label == "<$Guards_NeverMind>");
@@ -207,7 +210,7 @@ TEST_CASE("each installed definition shows what it takes and the entries of the 
 	SECTION("a presenter, and the jurisdictions that use it, which set its params")
 	{
 		const auto conversation = InstalledOf(w, "presenters", "guards:conversation");
-		CHECK(conversation.usedBy.size() == 12);
+		CHECK(conversation.usedBy.size() == 13);
 		CHECK(conversation.usedBy.front().label == "skyrim:whiterun");
 		CHECK(InstalledOf(w, "presenters", "magistrate:court").usedBy.empty());
 	}
@@ -388,7 +391,7 @@ TEST_CASE("a new entry starts from what its schema requires, with the first choi
 	const auto view = w.View();
 	CHECK(view.Template("/statutes/vanilla:theft/punishments/extra") == Json{ { "punishment", Ids(FieldOf(w.Describe("/statutes/vanilla:theft/punishments/fine"), "punishment").choices).front() } });
 	CHECK(view.Template("/statutes/new:one") == Json::object());
-	CHECK(view.Template("/jurisdictions/new:one") == Json{ { "code", "vanilla:hold" }, { "presenter", "guards:conversation" } });
+	CHECK(view.Template("/jurisdictions/new:one") == Json{ { "code", "vanilla:hold" }, { "presenter", Ids(FieldOf(w.Describe("/jurisdictions/skyrim:whiterun"), "presenter").choices).front() } });
 	CHECK(view.Template("/punishments/skyrim:fine/merge/gold") == "sum");
 	CHECK(view.Template("/jurisdictions/skyrim:whiterun/share/allies") == Json{ { "with", { "skyrim:whiterun" } } });
 	CHECK(view.Template("/modifiers/my:lenient") == Json{ { "label", "my:lenient" } });
@@ -408,7 +411,7 @@ TEST_CASE("a new entry starts from what its schema requires, with the first choi
 		CHECK(w.world.core.GetLaw("/statutes/vanilla:theft/punishments/jail") == R"({"punishment":"skyrim:jail"})");
 
 		CHECK(w.Describe("/punishments/skyrim:fine/conversions").chosenBy->key == "to");
-		CHECK(FieldOf(w.Describe("/enforcement/vanilla:whiterun"), "alert").label == "guards:arrest");
+		CHECK(FieldOf(w.Describe("/enforcement/vanilla:whiterun"), "alarm").label == "guards:arrest");
 		CHECK(FieldOf(punishments, "goods").label == "skyrim:confiscation");
 		const auto share = w.Describe("/jurisdictions/skyrim:whiterun/share");
 		CHECK(share.chosenBy->kind == Kind::kIds);
@@ -457,6 +460,58 @@ TEST_CASE("a new entry starts from what its schema requires, with the first choi
 	}
 }
 
+TEST_CASE("a draft goes with the entry holding it, and with the law an import replaces; a change that is refused keeps it", "[menu]")
+{
+	MenuWorld w;
+	const auto holds = [&](std::string_view a_map, std::string_view a_key) {
+		return std::ranges::contains(w.Describe(a_map).fields, std::string(a_key), &ui::Field::key);
+	};
+	const auto draftIn = [&](std::string_view a_set) {
+		w.menu.Add(w.Describe(a_set), "ambush", "ambush:roadside");
+		REQUIRE_FALSE(FieldOf(w.Describe(a_set), "ambush").draft.empty());
+	};
+
+	SECTION("the entry holding it is removed")
+	{
+		w.menu.Add(w.Describe("/enforcement"), "my:set");
+		REQUIRE(w.menu.LastOutcome()->error.empty());
+		draftIn("/enforcement/my:set");
+		w.menu.Set("/enforcement/my:set", nullptr);
+		CHECK(w.menu.LastOutcome()->error.empty());
+		CHECK_FALSE(holds("/enforcement", "my:set"));
+	}
+	SECTION("removing the entry holding it is refused")
+	{
+		draftIn("/enforcement/vanilla:whiterun");
+		w.menu.Set("/enforcement/vanilla:whiterun", nullptr);
+		REQUIRE_FALSE(w.menu.LastOutcome()->error.empty());
+		CHECK(holds("/enforcement/vanilla:whiterun", "ambush"));
+	}
+	SECTION("an import replaces the law")
+	{
+		draftIn("/enforcement/vanilla:whiterun");
+		w.menu.Import("Vanilla", false);
+		CHECK(w.menu.LastOutcome()->error.empty());
+		CHECK_FALSE(holds("/enforcement/vanilla:whiterun", "ambush"));
+	}
+	SECTION("an import merges a file into the law")
+	{
+		draftIn("/enforcement/vanilla:whiterun");
+		w.laws.Write("Title.json", R"({ "statutes": { "vanilla:theft": { "title": "$Theft" } } })");
+		w.menu.Import("Title", true);
+		CHECK(w.menu.LastOutcome()->error.empty());
+		CHECK(holds("/enforcement/vanilla:whiterun", "ambush"));
+	}
+	SECTION("an import is refused")
+	{
+		draftIn("/enforcement/vanilla:whiterun");
+		w.laws.Write("Broken.json", R"({ "statutes": { "x:y": { "match": { "crimes": ["no:such"] } } } })");
+		w.menu.Import("Broken", false);
+		REQUIRE_FALSE(w.menu.LastOutcome()->error.empty());
+		CHECK(holds("/enforcement/vanilla:whiterun", "ambush"));
+	}
+}
+
 TEST_CASE("a crime's checkbox turns it off, and on again", "[menu]")
 {
 	MenuWorld w;
@@ -476,4 +531,36 @@ TEST_CASE("a crime's checkbox turns it off, and on again", "[menu]")
 	w.menu.Set(path, theft.on->turnOn);
 	CHECK(w.world.core.GetLaw(path).empty());
 	CHECK(InstalledOf(w, "crimes", "skyrim:theft").on->on);
+}
+
+TEST_CASE("the jurisdictions tab lists the game's crime factions that no jurisdiction names, by name, until a jurisdiction or a draft names one", "[menu]")
+{
+	MenuWorld w;
+	w.names[kThalmor] = "Thalmor";
+	w.menu.Refresh();
+	const auto factions = w.View().FactionsWithoutJurisdiction();
+	REQUIRE(Ids(factions) == std::vector<std::string>{ "0x39F26~Skyrim.esm" });
+	CHECK(factions.front().label == "Thalmor");
+
+	SECTION("a jurisdiction names it")
+	{
+		REQUIRE(w.world.core.SetLaw("/jurisdictions/my:thalmor", R"({ "faction": "0x39F26~Skyrim.esm", "code": "vanilla:hold", "presenter": "guards:conversation" })")
+					.empty());
+		w.menu.Refresh();
+		CHECK(w.View().FactionsWithoutJurisdiction().empty());
+	}
+	SECTION("a draft names it")
+	{
+		w.menu.Add(w.Describe("/jurisdictions"), "my:thalmor", {}, ui::Json{ { "faction", "0x39F26~Skyrim.esm" }, { "code", "my:unwritten" } });
+		REQUIRE_FALSE(FieldOf(w.Describe("/jurisdictions"), "my:thalmor").draft.empty());
+		CHECK(w.View().FactionsWithoutJurisdiction().empty());
+	}
+	SECTION("the law loses the Companions' jurisdiction")
+	{
+		constexpr FormID kCompanions = 0x48362;
+		w.crimeFactions.push_back(kCompanions);
+		REQUIRE(w.world.core.SetLaw("/jurisdictions/skyrim:companions", "null").empty());
+		w.menu.Refresh();
+		CHECK(Ids(w.View().FactionsWithoutJurisdiction()) == std::vector<std::string>{ "0x48362~Skyrim.esm", "0x39F26~Skyrim.esm" });
+	}
 }

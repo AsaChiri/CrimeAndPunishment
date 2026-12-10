@@ -1,0 +1,9 @@
+FormKey: 00082E:VanillaScenes.esp
+EditorID: VS_FrameGreet
+Name:
+  TargetLanguage: English
+  Value: What's the problem?
+Branch: 00082D:VanillaScenes.esp
+Quest: 000812:VanillaScenes.esp
+Subtype: ForceGreet
+SubtypeName: PFGT

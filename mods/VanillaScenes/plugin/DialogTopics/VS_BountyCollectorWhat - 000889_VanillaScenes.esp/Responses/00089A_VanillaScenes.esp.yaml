@@ -1,0 +1,29 @@
+FormKey: 00089A:VanillaScenes.esp
+Flags:
+  Flags:
+  - WalkAway
+FavorLevel: None
+LinkTo:
+- 00088A:VanillaScenes.esp
+- 00088B:VanillaScenes.esp
+- 00088C:VanillaScenes.esp
+Responses:
+- EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: People think they can run away from their crimes, but I will always catch up with them and make them pay.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000882:VanillaScenes.esp
+WalkAwayTopic: 00088B:VanillaScenes.esp

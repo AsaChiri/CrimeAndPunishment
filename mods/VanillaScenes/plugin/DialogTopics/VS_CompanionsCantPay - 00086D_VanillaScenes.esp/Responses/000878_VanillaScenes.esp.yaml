@@ -1,0 +1,26 @@
+FormKey: 000878:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_CompanionsSendAway
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_CompanionsSendAway
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_CompanionsSendAway
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+ResponseData: 0FF22E:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 1
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000862:VanillaScenes.esp

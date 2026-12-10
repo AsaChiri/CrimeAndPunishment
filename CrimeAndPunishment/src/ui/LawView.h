@@ -112,6 +112,9 @@ namespace cnp::ui
 		std::function<CnP::API::FormID(std::string_view)> decode;  // 0 for none
 		std::function<std::string(CnP::API::FormID)> name;         // a form's name in the game; "" if it has none
 		std::function<std::string()> selected;                     // the console's selected reference; "" if none
+		std::function<std::string(CnP::API::FormID)> encode;       // a form as the law writes it; "" for none
+		// The game's crime factions that can hold a crime: they track crime, and don't ignore every crime the engine has.
+		std::function<std::vector<CnP::API::FormID>()> crimeFactions;
 	};
 
 	// An open incident a jurisdiction knows of: its crime, and the statutes it is charged by, none when it isn't charged.
@@ -158,6 +161,8 @@ namespace cnp::ui
 		std::vector<std::string> errors;  // why CnP stopped at load
 		Status status;
 		std::string selected;  // the console's selected reference, as the law writes it; "" if none
+		// The game's crime factions that no jurisdiction of the law names, by name: each as the law writes it, with its name in the game.
+		std::vector<Choice> factionsWithoutJurisdiction;
 		// New entries that the law's checks refused, in the law above as drafts the player completes, by path: why.
 		std::map<std::string, std::string> drafts;
 	};
@@ -179,6 +184,8 @@ namespace cnp::ui
 		std::vector<Choice> DefinitionChoices(std::string_view a_pointer) const;
 		std::vector<Choice> LawChoices(std::string_view a_pointer) const;
 		std::vector<Choice> TagChoices() const;
+		// The game's crime factions that no jurisdiction names, its drafts' included.
+		std::vector<Choice> FactionsWithoutJurisdiction() const;
 
 	private:
 		struct Shape;

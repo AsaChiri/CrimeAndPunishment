@@ -1,0 +1,6 @@
+FormKey: 000888:VanillaScenes.esp
+EditorID: VS_BountyCollectorGreet
+Branch: 000887:VanillaScenes.esp
+Quest: 000880:VanillaScenes.esp
+Subtype: ForceGreet
+SubtypeName: PFGT

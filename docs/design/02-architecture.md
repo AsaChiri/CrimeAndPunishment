@@ -26,7 +26,7 @@ The parts are described in [01 §1](01-concepts.md#1-what-cnp-is).
 | The CnP Starter Pack, in CnP's download | three parts that reproduce the original game ([03 §5](03-engine-integration.md#5-the-original-game)), each developed as a separate mod that uses only CnP's public API. The law decides which of their content is used |
 | --- | --- |
 | CnP Starter Pack - Vanilla Reports | an SKSE plugin, definitions, and versions of the original game's scripts: the engine's crimes, and those the original game's scripts add a bounty for, reported as the original game does ([03 §5.3](03-engine-integration.md#53-vanilla-reports)) |
-| CnP Starter Pack - Vanilla Guard Scenes | a plugin, scripts and definitions, without a DLL: the guards' arrest conversation as an encounter and as a presenter, their attack as an encounter, a Reach guard for Cidhna Mine's frame, and its version of `WIDeadBody01`'s script ([03 §5.2](03-engine-integration.md#52-vanilla-guard-scenes)) |
+| CnP Starter Pack - Vanilla Scenes | a plugin, scripts and definitions, without a DLL: the guards' arrest conversation as an encounter and as a presenter, their attack as an encounter, a Reach guard for Cidhna Mine's frame, its version of `WIDeadBody01`'s script, the Companions' confrontation in Jorrvaskr as an encounter and a presenter, and the bounty collector, who comes in the wilderness, as an encounter ([03 §5.2](03-engine-integration.md#52-vanilla-scenes)) |
 | CnP Starter Pack - Vanilla Law | the law file *Vanilla*: the original game's values and options ([03 §5.1](03-engine-integration.md#51-the-vanilla-law-file)) |
 
 | Separate mods | |
@@ -157,8 +157,10 @@ event. A change that fails its checks shows the error and changes nothing. When 
   are set, as the law's schema has them, and adds any other. What names a definition or an entry of the law is chosen from those installed or in the law,
   and a new entry that names one, such as a statute's punishment, starts from choosing it, which also names the entry. Other new entries are named by the
   player, and start from what the schema requires. A new entry that fails its checks stays in the menu as a draft, which shows why, until the player
-  completes it. Removing an entry asks first. While the law is empty, this page shows import and export.
-- **Import and export** of law files, replacing the law or merging a file into it.
+  completes it, removes it or the entry holding it, or imports a law file in place of the law. Removing an entry asks first. The jurisdictions tab
+  lists the game's factions that track crime, don't ignore every crime and have no jurisdiction, each with a new jurisdiction for it. While the law is empty,
+  this page shows import and export.
+- **Import and export** of law files, replacing the law or merging a file into it. Exporting over a law file asks first.
 - **Status,** read only: the running encounter and the presenter of the player's custody, as `GetRunningEncounter` and `GetCustody` give them; and each
   jurisdiction of the law that knows of open incidents, by its crime faction's name in the game, with each incident's crime and the statutes it is
   charged by, as `GetIncidents` and `GetCharges` give them for each crime and statute.

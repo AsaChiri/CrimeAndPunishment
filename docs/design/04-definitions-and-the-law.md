@@ -55,8 +55,10 @@ own, in its own namespace. An error stops CnP ([02 §6](02-architecture.md#6-lif
 
 ### 3.2 Encounters
 
-The guards' arrest and attack are Vanilla Guard Scenes'
-([guards.json](../../mods/VanillaGuardScenes/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaGuardScenes/guards.json)). An ambush on the road:
+The guards' arrest and attack, the Companions' confrontation and the bounty collector's demand are Vanilla Scenes'
+([guards.json](../../mods/VanillaScenes/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaScenes/guards.json),
+[companions.json](../../mods/VanillaScenes/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaScenes/companions.json),
+[collector.json](../../mods/VanillaScenes/SKSE/Plugins/CrimeAndPunishment/Definitions/VanillaScenes/collector.json)). An ambush on the road:
 
 ```jsonc
 { "encounters": {
@@ -160,11 +162,14 @@ then sentenced with nothing imposed.
                               "when": "=global('0x801~CivilWar.esp') == 0" } } },
     "skyrim:raven_rock": { "faction": "DLC2CrimeRavenRockFaction", "code": "realism:hold", "enforcement": "realism:raven_rock",
                            "presenter": "guards:conversation", "territory": ["DLC2SolstheimLocation"] },
-    // Every other crime faction.
-    "skyrim:others":   { "code": "realism:hold", "presenter": "guards:conversation" } } }
+    // Nobody comes for the Legion's charges, and Haafingar knows of its crimes at once.
+    "skyrim:imperial_legion": { "faction": "CrimeFactionImperial", "code": "realism:hold", "presenter": "guards:conversation",
+                                "share": { "solitude": { "with": ["skyrim:haafingar"] } } } } }
 ```
 
-A code can change a statute for itself alone: `{ "when": "=false" }` turns it off there. What a jurisdiction forgets and shares is described in
+Each jurisdiction names its crime faction, and no other jurisdiction names it. A report made to a crime faction that no jurisdiction names is
+dropped ([01 §3](01-concepts.md#3-crimes-statutes-and-charges)); the menu lists the game's crime factions that have none. Jurisdictions that act
+as one share with each other. A code can change a statute for itself alone: `{ "when": "=false" }` turns it off there. What a jurisdiction forgets and shares is described in
 [01 §3.1](01-concepts.md#31-what-a-jurisdiction-knows). `away()` is true while the player is outside the
 jurisdiction's territory; open wilderness mostly has no location ([research §6](../research/vanilla-crime-system.md#6-locations-e)), so it counts as away.
 

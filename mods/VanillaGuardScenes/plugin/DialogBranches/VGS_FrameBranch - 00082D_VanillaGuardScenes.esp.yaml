@@ -1,7 +1,0 @@
-FormKey: 00082D:VanillaGuardScenes.esp
-EditorID: VGS_FrameBranch
-Quest: 000812:VanillaGuardScenes.esp
-Category: Player
-Flags:
-- Blocking
-StartingTopic: 00082E:VanillaGuardScenes.esp

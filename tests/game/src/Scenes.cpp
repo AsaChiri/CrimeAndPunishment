@@ -2,6 +2,7 @@
 #include "Scenes.h"
 
 #include "CnP.h"
+#include "ui/Client.h"
 
 #include <SkyrimTestFramework/SkyrimTestFramework.h>
 
@@ -15,7 +16,14 @@ namespace cnp_game_tests
 		RE::TESQuest* Post() { return TestForm<RE::TESQuest>(0x825); }
 	}
 
-	RE::FormID Vgs(RE::FormID a_local) { return PluginForm(a_local, "VanillaGuardScenes.esp")->GetFormID(); }
+	RE::FormID ScenesForm(RE::FormID a_local) { return PluginForm(a_local, "VanillaScenes.esp")->GetFormID(); }
+
+	std::string Custody() { return cnp::ui::Client(Api()).GetCustody(); }
+
+	std::string Now()
+	{
+		return Text(OnMain([] { return ReadConversation(); }));
+	}
 
 	// The navmesh is a rectangle from (2112, 1856) to (2688, 2176) at the height 6976. The player stands at its east end, facing west along it.
 	void StandOnTheNavmesh()
@@ -33,7 +41,15 @@ namespace cnp_game_tests
 	}
 
 	Guard::Guard(const HoldNpcs& a_hold, float a_distance, float a_side) :
-		faction(a_hold.hold.crimeFaction), handle(PlaceGuard(a_hold, a_distance, a_side))
+		Guard(a_hold.hold.crimeFaction, PlaceGuard(a_hold, a_distance, a_side))
+	{}
+
+	Guard::Guard(RE::FormID a_faction, RE::TESNPC* a_base, float a_distance, float a_side) :
+		Guard(a_faction, OnMain([=] { return Place(a_base, a_distance, a_side); }))
+	{}
+
+	Guard::Guard(RE::FormID a_faction, RE::ObjectRefHandle a_handle) :
+		faction(a_faction), handle(a_handle)
 	{
 		id = OnMain([this] {
 			auto* actor = ActorOf(handle);

@@ -1,0 +1,31 @@
+FormKey: 000841:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_Greet
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_Greet
+    OnBegin:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_Greet
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Random
+  - RandomEnd
+  - WalkAway
+FavorLevel: None
+LinkTo:
+- 000822:VanillaScenes.esp
+- 000823:VanillaScenes.esp
+- 000824:VanillaScenes.esp
+- 000825:VanillaScenes.esp
+- 000826:VanillaScenes.esp
+- 000827:VanillaScenes.esp
+ResponseData: 02A37D:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+WalkAwayTopic: 000823:VanillaScenes.esp

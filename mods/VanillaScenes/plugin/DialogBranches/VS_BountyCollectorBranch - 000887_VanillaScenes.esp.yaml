@@ -1,0 +1,7 @@
+FormKey: 000887:VanillaScenes.esp
+EditorID: VS_BountyCollectorBranch
+Quest: 000880:VanillaScenes.esp
+Category: Player
+Flags:
+- Blocking
+StartingTopic: 000888:VanillaScenes.esp

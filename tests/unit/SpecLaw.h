@@ -11,7 +11,10 @@ namespace cnp::test
 	  "jurisdictions": {
 	    "s:whiterun": { "faction": "0x267EA~Skyrim.esm", "code": "s:code", "enforcement": "s:rules", "presenter": "guards:conversation" },
 	    "s:rift":     { "faction": "0x2816B~Skyrim.esm", "code": "s:code", "enforcement": "s:rift_rules", "presenter": "guards:conversation" },
-	    "s:others":   { "code": "s:code", "presenter": "guards:conversation" }
+	    "s:haafingar": { "faction": "0x29DB0~Skyrim.esm", "code": "s:code", "presenter": "guards:conversation" },
+	    "s:eastmarch": { "faction": "0x267E3~Skyrim.esm", "code": "s:code", "presenter": "guards:conversation" },
+	    "s:reach":     { "faction": "0x2816C~Skyrim.esm", "code": "s:code", "presenter": "guards:conversation" },
+	    "s:falkreath": { "faction": "0x28170~Skyrim.esm", "code": "s:code", "presenter": "guards:conversation" }
 	  },
 	  "codes": { "s:code": { "statutes": { "s:theft": {}, "s:assault": {} } } },
 	  "statutes": {

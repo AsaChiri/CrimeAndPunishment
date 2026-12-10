@@ -12,9 +12,9 @@ An SKSE framework (CommonLibSSE-NG) that replaces Skyrim's crime system:
 - **Mods provide the content:** crimes and their reports, NPCs, encounters (an arrest, an ambush) with their responses, punishments, and presenters.
 
 The original game comes with CnP, as the *CnP Starter Pack*. *Vanilla Reports* defines the engine's crimes, and those the original game's scripts add a
-bounty for, and reports them as the original game does. *Vanilla Guard Scenes* is the guards' arrest conversation and attack. *Vanilla Law* is the *Vanilla*
-law file, which plays like the original game: its fines, guards and arrest options. Each is developed as a separate mod that uses only CnP's public API,
-and the law decides which of their content is used.
+bounty for, and reports them as the original game does. *Vanilla Scenes* is the guards' arrest conversation and attack, the Companions'
+confrontation in Jorrvaskr, and the bounty collector. *Vanilla Law* is the *Vanilla* law file, which plays like the original game: its fines, guards and arrest options. Each is
+developed as a separate mod that uses only CnP's public API, and the law decides which of their content is used.
 
 **Status:** early development ([roadmap](docs/design/06-tooling-and-roadmap.md#4-roadmap)). Developed for Skyrim 1.6.1170.
 
@@ -62,7 +62,7 @@ formats the C++ sources.
 
 ### The mods
 
-Each mod is an install component: `CrimeAndPunishment`, the Starter Pack's `VanillaReports`, `VanillaGuardScenes` and `VanillaLaw`, and `CnPGameTests`.
+Each mod is an install component: `CrimeAndPunishment`, the Starter Pack's `VanillaReports`, `VanillaScenes` and `VanillaLaw`, and `CnPGameTests`.
 `cmake --install build/release --component <mod> --prefix <folder>` lays a mod out in `<folder>` as in the game's `Data` folder. The build also makes
 their scripts and plugins, once it finds what they need:
 
@@ -71,6 +71,8 @@ their scripts and plugins, once it finds what they need:
 - **Plugins:** the [Spriggit](https://github.com/Mutagen-Modding/Spriggit) CLI, a .NET tool of this repository that needs the .NET SDK, builds them from
   their text. A plugin changed in the Creation Kit or xEdit is written back to text with
   `dotnet tool run spriggit serialize -i <plugin> -o <its folder of text> -g SkyrimSE -p Spriggit.Yaml.Skyrim`.
+- **Voice files:** a mod's `voices.json` gives its lines that say lines of the original game they can't share; the build copies those lines'
+  voice files from the game's archives, in `CNP_SKYRIM_DIR`, for the mod. The repository holds none of them.
 
 The paths of your machine go in a `CMakeUserPresets.json`, which git ignores, as cache variables of a configure preset that inherits `release` or `debug`:
 

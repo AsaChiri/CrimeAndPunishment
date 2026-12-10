@@ -791,9 +791,47 @@ namespace cnp::pages
 			ImGui::SameLine();
 			ImGui::BeginDisabled(pages.exportFile.empty());
 			if (ImGui::Button("Export")) {
-				TheMenu().Export(pages.exportFile);
+				// Writing over a law file asks first.
+				if (std::ranges::any_of(snapshot->files, [&](const auto& a_file) { return IEquals(a_file, pages.exportFile); })) {
+					ImGui::OpenPopup("###replace");
+				} else {
+					TheMenu().Export(pages.exportFile);
+				}
 			}
 			ImGui::EndDisabled();
+			if (ImGui::BeginPopupModal(("Replace " + pages.exportFile + "?###replace").c_str(), nullptr, ImGui::ImGuiWindowFlags_AlwaysAutoResize)) {
+				ImGui::TextUnformatted("The law file is written over with the law.");
+				if (ImGui::Button("Replace")) {
+					TheMenu().Export(pages.exportFile);
+					ImGui::CloseCurrentPopup();
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("Cancel")) {
+					ImGui::CloseCurrentPopup();
+				}
+				ImGui::EndPopup();
+			}
+		}
+
+		// The game's crime factions that no jurisdiction names, whose reports are dropped: each with a new jurisdiction for it.
+		void DrawFactionsWithoutJurisdiction(const ui::LawView& a_view)
+		{
+			const auto factions = a_view.FactionsWithoutJurisdiction();
+			if (factions.empty()) {
+				return;
+			}
+			ImGui::SeparatorText("Crime factions without a jurisdiction");
+			Note("Reports made to these crime factions are dropped.");
+			for (const auto& faction : factions) {
+				ImGui::PushID(faction.id.c_str());
+				ImGui::AlignTextToFramePadding();
+				ImGui::TextUnformatted(faction.label.empty() ? faction.id.c_str() : LabelOf(faction.label, faction.id).c_str());
+				ImGui::SameLine();
+				if (ImGui::SmallButton("New jurisdiction for it")) {
+					Create("/jurisdictions", "New jurisdiction for " + (faction.label.empty() ? faction.id : faction.label), ui::Json{ { "faction", faction.id } });
+				}
+				ImGui::PopID();
+			}
 		}
 
 		void __stdcall DrawLawPage()
@@ -811,6 +849,9 @@ namespace cnp::pages
 				for (std::size_t i = 0; i < ui::kLaw.size(); ++i) {
 					if (ImGui::BeginTabItem(std::string(kLawTabs[i].title).c_str())) {
 						DrawMap(view, view.Describe(ui::Append("", ui::kLaw[i])), kLawTabs[i].one);
+						if (ui::kLaw[i] == "jurisdictions") {
+							DrawFactionsWithoutJurisdiction(view);
+						}
 						ImGui::EndTabItem();
 					}
 				}

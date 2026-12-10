@@ -1,0 +1,167 @@
+FormKey: 000800:VanillaScenes.esp
+EditorID: VS_Arrest
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_ArrestScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CrimeFactionReach
+      Object: 02816C:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CrimeGuards
+      Object: 0267EB:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Custody
+      Object: 000800:VanillaScenes.esp
+      Alias: 1
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CWImperialFaction
+      Object: 02BF9A:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: DialogueCrimeGuards
+      Object: 0267EB:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: DLC2DialogueCrimeGuards
+      Object: 02C0A5:Dragonborn.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Enforcer
+      Object: 000800:VanillaScenes.esp
+      Alias: 0
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Favor
+      Object: 05A6DC:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Gold001
+      Object: 00000F:Skyrim.esm
+    - MutagenObjectType: ScriptObjectListProperty
+      Name: JailFactions
+      Objects:
+      - Name: ''
+        Object: 0267EA:Skyrim.esm
+      - Name: ''
+        Object: 02816B:Skyrim.esm
+      - Name: ''
+        Object: 029DB0:Skyrim.esm
+      - Name: ''
+        Object: 0267E3:Skyrim.esm
+      - Name: ''
+        Object: 028170:Skyrim.esm
+      - Name: ''
+        Object: 02816E:Skyrim.esm
+      - Name: ''
+        Object: 02816D:Skyrim.esm
+      - Name: ''
+        Object: 02816C:Skyrim.esm
+      - Name: ''
+        Object: 02816F:Skyrim.esm
+      - Name: ''
+        Object: 018279:Dragonborn.esm
+    - MutagenObjectType: ScriptObjectListProperty
+      Name: ReleaseMarkers
+      Objects:
+      - Name: ''
+        Object: 0267E5:Skyrim.esm
+      - Name: ''
+        Object: 03EF58:Skyrim.esm
+      - Name: ''
+        Object: 03EF19:Skyrim.esm
+      - Name: ''
+        Object: 03EF18:Skyrim.esm
+      - Name: ''
+        Object: 03EF17:Skyrim.esm
+      - Name: ''
+        Object: 03EF1B:Skyrim.esm
+      - Name: ''
+        Object: 03EF1A:Skyrim.esm
+      - Name: ''
+        Object: 03EF57:Skyrim.esm
+      - Name: ''
+        Object: 03EF59:Skyrim.esm
+      - Name: ''
+        Object: 02C0A3:Dragonborn.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: TGRShell
+      Object: 028923:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Thane
+      Object: 087E24:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_Bribe
+      Object: 000803:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_BribePrice
+      Object: 000807:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_CanGuild
+      Object: 00080C:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_CanPay
+      Object: 000809:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_CanServe
+      Object: 00080A:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_Fine
+      Object: 000808:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_GuildFine
+      Object: 00080B:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_Influence
+      Object: 000805:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_NeverMind
+      Object: 000806:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_Persuade
+      Object: 000804:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_Resist
+      Object: 000802:VanillaScenes.esp
+  FileName: ''
+  Aliases:
+  - Property:
+      Name: ''
+      Object: 000800:VanillaScenes.esp
+      Alias: 2
+    Scripts:
+    - Name: VS_PlayerScript
+      Properties:
+      - MutagenObjectType: ScriptObjectProperty
+        Name: VS_Attack
+        Object: 000801:VanillaScenes.esp
+      - MutagenObjectType: ScriptObjectProperty
+        Name: VS_BountyCollectorWatch
+        Object: 00088E:VanillaScenes.esp
+      - MutagenObjectType: ScriptObjectProperty
+        Name: VS_Frame
+        Object: 000812:VanillaScenes.esp
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 95
+QuestFormVersion: 0
+TextDisplayGlobals:
+- 000807:VanillaScenes.esp
+- 000808:VanillaScenes.esp
+- 00080B:VanillaScenes.esp
+NextAliasID: 3
+Aliases:
+- Name: Enforcer
+  Flags:
+  - Optional
+  PackageData:
+  - 000810:VanillaScenes.esp
+  VoiceTypes: Null
+- ID: 1
+  Name: Custody
+  Flags:
+  - Optional
+  PackageData:
+  - 000810:VanillaScenes.esp
+  VoiceTypes: Null
+- ID: 2
+  Name: Player
+  Flags: []
+  ForcedReference: 000014:Skyrim.esm
+  VoiceTypes: Null

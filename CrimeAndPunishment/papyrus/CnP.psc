@@ -10,8 +10,8 @@ Scriptname CnP Hidden
 
 ; ---- Reporting a crime: the jurisdiction knows of it now ----
 ; Report sends a report without fields. Papyrus has no maps, so a report with fields is built in steps and then sent. Both return the
-; incident's ID, or 0 if the crime isn't registered: no mod defines it, or the law turns it off.
-; Without a jurisdiction, the victim's crime faction; a report with neither is dropped.
+; incident's ID, or 0 if the crime isn't registered (no mod defines it, or the law turns it off), or the law has no jurisdiction for
+; the crime faction: akJurisdiction, else the victim's.
 int Function Report(string asCrime, Form akVictim = None, Faction akJurisdiction = None) global native
 int Function BeginReport(string asCrime, Form akVictim = None, Faction akJurisdiction = None) global native
 ; Fields the crime doesn't declare are ignored; values take the declared type, so a `bool` field is set with SetFieldInt.
@@ -80,7 +80,8 @@ Function EndCustody(string asPresenter) global native
 ; "/punishments/skyrim:fine/conversions/serve/label".
 string[] Function GetModifiers() global native      ; available now
 int Function GetSentence() global native             ; 0 if there is nothing to sentence
-; The sentence with this modifier as well, as a new sentence; 0 if the modifier isn't available now. Modifiers apply before conversions.
+; The sentence with this modifier as well, as a new sentence; 0 if the modifier isn't available now. Modifiers apply before conversions: 0
+; too if a conversion the sentence has can't be made again with it, such as one of a punishment the modifier removes.
 int Function ApplyModifier(int aiSentence, string asModifier) global native
 string[] Function GetPunishments(int aiSentence) global native
 float Function GetSentenceValue(int aiSentence, string asPunishment, string asParam) global native

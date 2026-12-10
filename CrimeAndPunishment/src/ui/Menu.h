@@ -64,7 +64,8 @@ namespace cnp::ui
 		std::optional<Outcome> LastOutcome() const;
 
 		// The edits. Each is checked as any change of the law (04 §5.1); one that fails changes nothing, and LastOutcome has its error.
-		// A new entry that fails is kept as a draft, which each edit of it tries again, until it passes or is removed.
+		// A new entry that fails is kept as a draft, which each edit of it tries again, until it passes, it or the entry holding it is removed, or
+		// an import replaces the law.
 		void Set(std::string_view a_path, const Json& a_value);  // null removes it
 		void Edit(const Field& a_field, std::string_view a_text);
 		void SetJson(std::string_view a_path, std::string_view a_json);

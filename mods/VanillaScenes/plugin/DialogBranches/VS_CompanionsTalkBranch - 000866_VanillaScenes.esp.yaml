@@ -1,0 +1,7 @@
+FormKey: 000866:VanillaScenes.esp
+EditorID: VS_CompanionsTalkBranch
+Quest: 000860:VanillaScenes.esp
+Category: Player
+Flags:
+- Blocking
+StartingTopic: 000868:VanillaScenes.esp

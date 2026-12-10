@@ -4,6 +4,8 @@
 #include "CnP/API.h"
 #include "core/Core.h"
 
+#include <expected>
+
 namespace cnp
 {
 	class Api final : public CnP::API::IAPI1
@@ -64,7 +66,8 @@ namespace cnp
 
 	private:
 		void OnEvent(const Event& a_event) const;
-		std::filesystem::path FileOf(const char* a_file) const;
+		// Laws/<a_file>.json; refused for a name with a folder, which would name a file elsewhere.
+		std::expected<std::filesystem::path, std::string> FileOf(const char* a_file) const;
 
 		Core& _core;
 		std::filesystem::path _laws;

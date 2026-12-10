@@ -25,6 +25,17 @@ if(CNP_DOTNET)
 		COMMENT "Building SeqFile"
 		VERBATIM)
 	add_custom_target(cnp_seq_file DEPENDS "${CNP_SEQ_FILE}")
+
+	# VoiceFiles copies voice files from the game's archives for a plugin's lines (VoiceFiles/Program.cs), with the same Mutagen.
+	set(CNP_VOICE_FILES "${CMAKE_BINARY_DIR}/dotnet/bin/VoiceFiles/release/VoiceFiles.dll")
+	add_custom_command(
+		OUTPUT "${CNP_VOICE_FILES}"
+		COMMAND "${CNP_DOTNET}" build "${CMAKE_CURRENT_LIST_DIR}/VoiceFiles/VoiceFiles.csproj" -c Release --artifacts-path "${CMAKE_BINARY_DIR}/dotnet"
+			-p:SpriggitVersion=${spriggit} --nologo -v quiet
+		DEPENDS "${CMAKE_CURRENT_LIST_DIR}/VoiceFiles/VoiceFiles.csproj" "${CMAKE_CURRENT_LIST_DIR}/VoiceFiles/Program.cs" "${CNP_DOTNET_TOOLS}"
+		COMMENT "Building VoiceFiles"
+		VERBATIM)
+	add_custom_target(cnp_voice_files DEPENDS "${CNP_VOICE_FILES}")
 else()
 	message(WARNING "The .NET SDK isn't found: the plugins aren't built")
 endif()
@@ -53,4 +64,27 @@ function(cnp_mod_plugin mod folder file)
 	install(FILES "${plugin}" DESTINATION . COMPONENT ${mod})
 	install(FILES "${seq}" DESTINATION SEQ COMPONENT ${mod} OPTIONAL)
 	set_property(GLOBAL APPEND PROPERTY CNP_MOD_TARGETS ${mod}_plugin)
+endfunction()
+
+# cnp_mod_voices(<mod> <file> <voices>): copies the voice files that <voices>, a JSON file of the mod, gives the lines of its plugin <file> from the
+# archives of the game in CNP_SKYRIM_DIR into the current binary folder, and installs them as the mod's. The repository holds no copies: the build
+# makes them from the game. Without the game, they aren't made.
+function(cnp_mod_voices mod file voices)
+	if(NOT CNP_DOTNET OR NOT CNP_SKYRIM_DIR)
+		return()
+	endif()
+	cmake_path(ABSOLUTE_PATH voices NORMALIZE)
+	set(plugin "${CMAKE_CURRENT_BINARY_DIR}/${file}")
+	set(stamp "${CMAKE_CURRENT_BINARY_DIR}/${file}.voices")
+	add_custom_command(
+		OUTPUT "${stamp}"
+		COMMAND "${CNP_DOTNET}" "${CNP_VOICE_FILES}" "${plugin}" "${voices}" "${CNP_SKYRIM_DIR}/Data" "${CMAKE_CURRENT_BINARY_DIR}"
+		COMMAND "${CMAKE_COMMAND}" -E touch "${stamp}"
+		DEPENDS "${plugin}" "${voices}" "${CNP_VOICE_FILES}"
+		COMMENT "Copying the voice files of ${file}'s lines from the game"
+		VERBATIM)
+	add_custom_target(${mod}_voices ALL DEPENDS "${stamp}")
+	add_dependencies(${mod}_voices ${mod}_plugin cnp_voice_files)
+	install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Sound" DESTINATION . COMPONENT ${mod})
+	set_property(GLOBAL APPEND PROPERTY CNP_MOD_TARGETS ${mod}_voices)
 endfunction()

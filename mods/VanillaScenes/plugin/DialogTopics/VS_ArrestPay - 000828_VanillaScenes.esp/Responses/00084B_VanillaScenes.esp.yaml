@@ -1,0 +1,27 @@
+FormKey: 00084B:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_Pay
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_Pay
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_Pay
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+ResponseData: 03ADAE:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 1
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000809:VanillaScenes.esp
+  ComparisonValue: 1

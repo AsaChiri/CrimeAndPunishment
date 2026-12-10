@@ -1,0 +1,18 @@
+// CnP Starter Pack - Vanilla Scenes: the bounty collector, who comes for the player in the wilderness while an enforcement rule asks for him
+// (docs/design/03 §5.2).
+{
+  "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
+  "encounters": {
+    // He asks the player to pay his price. Going with him is submitting, which is always offered besides paying and refusing.
+    "collector:demand": {
+      "title": "$Collector_Demand",
+      "handler": "0x880~VanillaScenes.esp",
+      "alias": "Enforcer",
+      "timeoutHours": 1,
+      "responses": {
+        "collector:pay":    { "label": "$Collector_Pay",    "description": "$Collector_Pay_Desc", "params": { "price": "int" } },
+        "collector:refuse": { "label": "$Collector_Refuse", "description": "$Collector_Refuse_Desc" }
+      }
+    }
+  }
+}

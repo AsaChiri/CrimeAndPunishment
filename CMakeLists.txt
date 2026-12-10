@@ -44,7 +44,7 @@ find_package(boost_regex CONFIG REQUIRED)
 # CnP and the CnP Starter Pack, each a mod of its own (02 §2).
 add_subdirectory(CrimeAndPunishment)
 add_subdirectory(mods/VanillaReports)
-add_subdirectory(mods/VanillaGuardScenes)
+add_subdirectory(mods/VanillaScenes)
 add_subdirectory(mods/VanillaLaw)
 
 if(CNP_BUILD_TESTS)

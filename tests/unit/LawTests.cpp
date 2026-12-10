@@ -24,23 +24,23 @@ namespace
 	}
 }
 
-TEST_CASE("a new save's law is empty: reports are recorded, and charged once a law is imported or set up", "[law]")
+TEST_CASE("a new save's law is empty and takes no report; once a law is imported or set up, its jurisdictions take them", "[law]")
 {
 	World w(LawFile::kNone);
 	CHECK(w.core.ListLaw("").empty());
-	const auto assault = w.ReportCrime("skyrim:assault", kWhiterun);
-	CHECK(w.Knows(kWhiterun, assault));
-	CHECK(w.Charged(kWhiterun) == 0);
+	CHECK(w.ReportCrime("skyrim:assault", kWhiterun) == 0);
+	CHECK(w.Known(kWhiterun) == 0);
 	SECTION("a law imported")
 	{
 		w.Law(kSpecLaw);
-		CHECK(w.Charged(kWhiterun) == 1);
 	}
 	SECTION("a law set up")
 	{
 		REQUIRE(w.core.SetLaw("", kSpecLaw).empty());
-		CHECK(w.Charged(kWhiterun) == 1);
 	}
+	const auto assault = w.ReportCrime("skyrim:assault", kWhiterun);
+	CHECK(w.Knows(kWhiterun, assault));
+	CHECK(w.Charged(kWhiterun) == 1);
 }
 
 TEST_CASE("GetLaw(path) returns that part as JSON, or \"\" if nothing is there", "[law]")
@@ -104,7 +104,7 @@ TEST_CASE("ListLaw(path) returns the names in that part", "[law]")
 	{
 		World w(LawFile::kRealism);
 		CHECK(Sorted(w.core.ListLaw("/jurisdictions")) ==
-			  std::vector<std::string>{ "skyrim:haafingar", "skyrim:others", "skyrim:raven_rock", "skyrim:reach", "skyrim:whiterun" });
+			  std::vector<std::string>{ "skyrim:eastmarch", "skyrim:falkreath", "skyrim:haafingar", "skyrim:raven_rock", "skyrim:reach", "skyrim:rift", "skyrim:whiterun" });
 	}
 	SECTION("ListLaw(\"\") is empty for the empty law")
 	{
@@ -201,9 +201,9 @@ TEST_CASE("a snapshot of the law taken before a change is unaltered after it", "
 	SpecWorld w;
 	const auto snapshot = w.core.Law();
 	REQUIRE(snapshot);
-	REQUIRE(w.core.SetLaw("/jurisdictions/s:others", "null").empty());
-	CHECK(w.core.Law()->ById("s:others") == nullptr);
-	CHECK(snapshot->ById("s:others") != nullptr);
+	REQUIRE(w.core.SetLaw("/jurisdictions/s:haafingar", "null").empty());
+	CHECK(w.core.Law()->ById("s:haafingar") == nullptr);
+	CHECK(snapshot->ById("s:haafingar") != nullptr);
 }
 
 TEST_CASE("each accepted change sends CnP_LawChanged once, with the changed path; a rejected change sends nothing", "[law]")
@@ -303,7 +303,7 @@ TEST_CASE("a crime the law turns off isn't registered: its reports are refused, 
 	CHECK(w.core.Registered("skyrim:theft"));
 	REQUIRE(w.core.SetLaw("/crimes/skyrim:theft", R"({ "off": true })").empty());
 	CHECK_FALSE(w.core.Registered("skyrim:theft"));
-	CHECK(w.core.ReserveReport("skyrim:theft") == 0);
+	CHECK(w.core.ReserveReport("skyrim:theft", kWhiterun) == 0);
 	CHECK(w.Necklace() == 0);
 	const auto assault = w.ReportCrime("skyrim:assault", kWhiterun);
 	CHECK(assault != 0);
@@ -319,7 +319,7 @@ TEST_CASE("a crime the law turns off isn't registered: its reports are refused, 
 	SECTION("a crime no mod defines isn't registered")
 	{
 		CHECK_FALSE(w.core.Registered("mod:unknown"));
-		CHECK(w.core.ReserveReport("mod:unknown") == 0);
+		CHECK(w.core.ReserveReport("mod:unknown", kWhiterun) == 0);
 	}
 }
 
@@ -377,4 +377,14 @@ TEST_CASE("a code's entry for a statute is a merge patch on it that applies in t
 		CHECK(w.core.GetCharges(kWhiterun, "realism:assault") == std::vector<std::uint32_t>{ murder });
 		CHECK(w.core.GetCharges(kHaafingar, "realism:assault") == std::vector<std::uint32_t>{ elsewhere });
 	}
+}
+
+TEST_CASE("a report waiting to be recorded is dropped when the law turns its crime off before it is recorded", "[law]")
+{
+	World w;
+	w.core.QueueReport({ .crime = "skyrim:theft", .jurisdiction = kWhiterun, .fields = Theft(1, 300) });
+	REQUIRE(w.core.SetLaw("/crimes/skyrim:theft", R"({ "off": true })").empty());
+	w.core.Flush();
+	CHECK(w.core.GetIncidents(kWhiterun).empty());
+	CHECK(w.core.GetCrimeGold(kWhiterun).Total() == 0);
 }

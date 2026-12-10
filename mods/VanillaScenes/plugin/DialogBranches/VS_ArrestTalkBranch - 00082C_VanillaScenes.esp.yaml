@@ -1,0 +1,7 @@
+FormKey: 00082C:VanillaScenes.esp
+EditorID: VS_ArrestTalkBranch
+Quest: 000800:VanillaScenes.esp
+Category: Player
+Flags:
+- Blocking
+StartingTopic: 00082B:VanillaScenes.esp

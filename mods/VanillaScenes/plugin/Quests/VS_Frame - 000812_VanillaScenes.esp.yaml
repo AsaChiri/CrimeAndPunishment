@@ -1,0 +1,60 @@
+FormKey: 000812:VanillaScenes.esp
+EditorID: VS_Frame
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_FrameScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CrimeFactionReach
+      Object: 02816C:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: CrimeGuards
+      Object: 0267EB:Skyrim.esm
+    - MutagenObjectType: ScriptObjectListProperty
+      Name: Found
+      Objects:
+      - Name: ''
+        Object: 000811:VanillaScenes.esp
+        Alias: 0
+      - Name: ''
+        Object: 000811:VanillaScenes.esp
+        Alias: 1
+      - Name: ''
+        Object: 000811:VanillaScenes.esp
+        Alias: 2
+      - Name: ''
+        Object: 000811:VanillaScenes.esp
+        Alias: 3
+      - Name: ''
+        Object: 000811:VanillaScenes.esp
+        Alias: 4
+      - Name: ''
+        Object: 000811:VanillaScenes.esp
+        Alias: 5
+      - Name: ''
+        Object: 000811:VanillaScenes.esp
+        Alias: 6
+      - Name: ''
+        Object: 000811:VanillaScenes.esp
+        Alias: 7
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Guard
+      Object: 000812:VanillaScenes.esp
+      Alias: 0
+    - MutagenObjectType: ScriptObjectProperty
+      Name: MS01GuardAmbushQuest
+      Object: 0210CD:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_AttackGuards
+      Object: 000811:VanillaScenes.esp
+  FileName: ''
+Priority: 95
+QuestFormVersion: 0
+NextAliasID: 1
+Aliases:
+- Name: Guard
+  Flags:
+  - Optional
+  PackageData:
+  - 000813:VanillaScenes.esp
+  VoiceTypes: Null

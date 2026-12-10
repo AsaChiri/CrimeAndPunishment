@@ -1,0 +1,49 @@
+FormKey: 00088E:VanillaScenes.esp
+EditorID: VS_BountyCollectorWatch
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_BountyCollectorWatchScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Center
+      Object: 00088D:VanillaScenes.esp
+      Alias: 0
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Collector
+      Object: 00088E:VanillaScenes.esp
+      Alias: 1
+    - MutagenObjectType: ScriptObjectListProperty
+      Name: Settlements
+      Objects:
+      - Name: ''
+        Object: 013168:Skyrim.esm
+      - Name: ''
+        Object: 013166:Skyrim.esm
+      - Name: ''
+        Object: 013167:Skyrim.esm
+      - Name: ''
+        Object: 039793:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_BountyCollectorCenter
+      Object: 00088D:VanillaScenes.esp
+  FileName: ''
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 95
+QuestFormVersion: 0
+NextAliasID: 2
+Aliases:
+- Name: Player
+  Flags: []
+  ForcedReference: 000014:Skyrim.esm
+  VoiceTypes: Null
+- ID: 1
+  Name: Collector
+  Flags:
+  - InitiallyDisabled
+  CreateReferenceToObject:
+    Object: 0F812A:Skyrim.esm
+  Factions:
+  - 000881:VanillaScenes.esp
+  VoiceTypes: Null

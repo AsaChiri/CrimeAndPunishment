@@ -51,7 +51,7 @@ TEST_CASE("incidents() of a statute counts what its match matches, as the jurisd
 	  "codes": { "s:pick": { "statutes": { "s:theft": { "match": { "crimes": ["skyrim:pickpocket"] } }, "s:assault": {} } },
 	             "s:none": { "statutes": { "s:assault": {} } },
 	             "s:off":  { "statutes": { "s:theft": { "when": "=false" }, "s:assault": {} } } },
-	  "jurisdictions": { "s:rift": { "code": "s:pick" }, "s:others": { "code": "s:none" },
+	  "jurisdictions": { "s:rift": { "code": "s:pick" }, "s:haafingar": { "code": "s:none" },
 	                     "s:reach": { "faction": "CrimeFactionReach", "code": "s:off", "presenter": "guards:conversation" } } })x");
 	for (const FormID jurisdiction : { kRift, kHaafingar, kReach }) {
 		world.Steal(jurisdiction, 1);

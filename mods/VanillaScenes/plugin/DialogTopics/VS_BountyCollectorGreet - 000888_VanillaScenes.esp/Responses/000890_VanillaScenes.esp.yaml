@@ -1,0 +1,36 @@
+FormKey: 000890:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_BountyCollectorGreet
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_BountyCollectorGreet
+    OnBegin:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_BountyCollectorGreet
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - WalkAway
+  - WalkAwayInvisibleInMenu
+FavorLevel: None
+LinkTo:
+- 000889:VanillaScenes.esp
+- 00088B:VanillaScenes.esp
+Responses:
+- Emotion: Anger
+  EmotionValue: 75
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Stop right there.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+WalkAwayTopic: 00088B:VanillaScenes.esp

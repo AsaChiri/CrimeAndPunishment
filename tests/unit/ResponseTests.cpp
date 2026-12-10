@@ -166,3 +166,71 @@ TEST_CASE("a jurisdiction's log is cleared when everything it knows is forgotten
 	CHECK_FALSE(Logged(w, kWhiterun, "guards:arrest"));
 	CHECK_FALSE(Logged(w, kWhiterun, "guards:resist"));
 }
+
+namespace
+{
+	// Whiterun shares what is reported to it with the Rift at once.
+	constexpr std::string_view kWhiterunShares = R"({ "jurisdictions": { "s:whiterun": { "share": { "s": { "with": ["s:rift"] } } } } })";
+
+	// Only a Rift guard is near: the Rift's encounter begins for a theft reported to Whiterun.
+	std::uint32_t ArrestForSharedTheft(SpecWorld& a_world)
+	{
+		a_world.game.AddGuard(kRiftGuard, kRift);
+		const auto theft = a_world.Steal(kWhiterun, 10);
+		REQUIRE(a_world.Knows(kRift, theft));
+		REQUIRE(a_world.core.GetRunningEncounter() == "guards:arrest");
+		NpcOf(a_world, kRiftGuard).available = false;
+		REQUIRE(a_world.core.ChooseResponse("guards:arrest", "guards:resist"));
+		REQUIRE(Logged(a_world, kRift, "guards:resist"));
+		return theft;
+	}
+}
+
+TEST_CASE("a jurisdiction's log is cleared when everything it knows is forgotten or pardoned, while what it was told of stays open where it was reported", "[responses]")
+{
+	SpecWorld w(kWhiterunShares);
+
+	SECTION("pardoned there")
+	{
+		const auto theft = ArrestForSharedTheft(w);
+		w.core.Pardon(kRift, "");
+		REQUIRE(w.Knows(kWhiterun, theft));
+	}
+	SECTION("forgotten there")
+	{
+		w.Law(R"({ "jurisdictions": { "s:rift": { "forget": { "all": { "afterDays": 0.02 } } } } })", true);
+		const auto theft = ArrestForSharedTheft(w);
+		w.Advance(0.5 * kHour);
+		REQUIRE_FALSE(w.Knows(kRift, theft));
+		REQUIRE(w.Knows(kWhiterun, theft));
+	}
+
+	REQUIRE(w.core.GetRunningEncounter().empty());
+	REQUIRE(w.core.StateOf(kRift));  // it keeps what it won't learn again
+	CHECK_FALSE(Logged(w, kRift, "guards:arrest"));
+	CHECK_FALSE(Logged(w, kRift, "guards:resist"));
+}
+
+TEST_CASE("pardoned where it was reported, an incident is closed everywhere: each jurisdiction left knowing nothing has its log cleared", "[responses]")
+{
+	SpecWorld w(kWhiterunShares);
+	w.ReportCrime("skyrim:assault", kWhiterun);
+	w.core.Pardon(kRift, "");  // the Rift won't learn of the assault again, which stays open in Whiterun
+	const auto theft = ArrestForSharedTheft(w);
+
+	SECTION("Pardon")
+	{
+		w.core.Pardon(kWhiterun, "skyrim:theft");
+	}
+	SECTION("PardonIncident")
+	{
+		w.core.PardonIncident(theft);
+		w.core.Flush();
+	}
+
+	REQUIRE_FALSE(w.Knows(kRift, theft));
+	REQUIRE(w.core.GetRunningEncounter().empty());
+	REQUIRE(w.core.StateOf(kRift));  // it keeps what it won't learn again
+	CHECK_FALSE(Logged(w, kRift, "guards:arrest"));
+	CHECK_FALSE(Logged(w, kRift, "guards:resist"));
+}

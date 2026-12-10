@@ -1,0 +1,22 @@
+FormKey: 000873:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_CompanionsSubmit
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_CompanionsSubmit
+    OnBegin:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_CompanionsSubmit
+      FragmentName: Fragment_0
+Flags: {}
+FavorLevel: None
+LinkTo:
+- 00086C:VanillaScenes.esp
+- 00086D:VanillaScenes.esp
+ResponseData: 0FF22D:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1

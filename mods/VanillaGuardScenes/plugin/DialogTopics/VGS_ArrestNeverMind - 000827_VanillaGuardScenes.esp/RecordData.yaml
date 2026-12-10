@@ -1,8 +1,0 @@
-FormKey: 000827:VanillaGuardScenes.esp
-EditorID: VGS_ArrestNeverMind
-Name:
-  TargetLanguage: English
-  Value: I don't have time for this. Do you?
-Branch: 000820:VanillaGuardScenes.esp
-Quest: 000800:VanillaGuardScenes.esp
-SubtypeName: CUST

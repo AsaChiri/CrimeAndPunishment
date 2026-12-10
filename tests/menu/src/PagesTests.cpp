@@ -9,6 +9,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <fstream>
+#include <sstream>
+
 using namespace cnp;
 using namespace cnp::test;
 using cnp::menu_tests::Harness;
@@ -338,9 +341,9 @@ TEST_CASE("a part is typed as its kind: a number, a text, a value; a tag is chos
 	pages.Run("kinds", [&](ImGuiTestContext* a_context) {
 		Open(a_context, "Law", "law", "Enforcement");
 		a_context->ItemOpen("vanilla:whiterun");
-		a_context->ItemOpen("vanilla:whiterun/arrest");
-		a_context->ItemInputValue("vanilla:whiterun/arrest/order/##value", "25");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/enforcement/vanilla:whiterun/arrest/order").c_str(), "25.0");
+		a_context->ItemOpen("vanilla:whiterun/on_sight");
+		a_context->ItemInputValue("vanilla:whiterun/on_sight/order/##value", "25");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/enforcement/vanilla:whiterun/on_sight/order").c_str(), "25.0");
 
 		Open(a_context, "Law", "law", "Statutes");
 		a_context->ItemOpen("vanilla:theft");
@@ -368,9 +371,9 @@ TEST_CASE("a change the law refuses shows why, and changes nothing", "[pages]")
 	pages.Run("refused", [&](ImGuiTestContext* a_context) {
 		Open(a_context, "Law", "law", "Enforcement");
 		a_context->ItemOpen("vanilla:whiterun");
-		a_context->ItemOpen("vanilla:whiterun/arrest");
-		a_context->ItemInputValue("vanilla:whiterun/arrest/order/##value", "soon");
-		IM_CHECK_STR_EQ(pages.Law(a_context, "/enforcement/vanilla:whiterun/arrest/order").c_str(), "20");
+		a_context->ItemOpen("vanilla:whiterun/on_sight");
+		a_context->ItemInputValue("vanilla:whiterun/on_sight/order/##value", "soon");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/enforcement/vanilla:whiterun/on_sight/order").c_str(), "20");
 		const auto outcome = pages.world.menu.LastOutcome();
 		IM_CHECK(outcome && outcome->error == "'soon' isn't a number");
 		Capture(a_context, "Law - a refused change");
@@ -392,8 +395,6 @@ TEST_CASE("a new entry of a part of the law is named in a popup, and stays a dra
 		a_context->ItemClick("//$FOCUSED/Create");
 		IM_CHECK(pages.Law(a_context, "/jurisdictions/my:thalmor").empty());
 		Capture(a_context, "Law - a new jurisdiction, a draft");
-		a_context->ItemClick("my:thalmor/Add...");
-		a_context->ItemClick("//$FOCUSED/faction");
 		a_context->ItemInputValue("my:thalmor/faction/##value", "0x39F26~Skyrim.esm");
 		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/my:thalmor/faction").c_str(), R"("0x39F26~Skyrim.esm")");
 
@@ -476,5 +477,46 @@ TEST_CASE("the Debug page runs the console command's commands: it pardons a juri
 		const auto* incident = world.core.FindIncident(static_cast<std::uint32_t>(std::stoul(result.substr(9))));
 		IM_CHECK(incident && incident->victim == 0xB1);
 		Capture(a_context, "Debug - report");
+	});
+}
+
+TEST_CASE("exporting over a law file asks first: Cancel leaves the file as it was, Replace writes the law over it", "[pages]")
+{
+	Pages pages;
+	pages.world.laws.Write("Mine.json", "{}");
+	pages.world.menu.Refresh();
+	const auto file = pages.world.laws.path / "Mine.json";
+	const auto text = [&] {
+		std::stringstream read;
+		read << std::ifstream(file, std::ios::binary).rdbuf();
+		return read.str();
+	};
+	pages.Run("replace", [&](ImGuiTestContext* a_context) {
+		Open(a_context, "Import and export");
+		a_context->ItemInputValue("##export", "Mine");
+		a_context->ItemClick("Export");
+		Capture(a_context, "Import and export - replacing a law file", true);
+		a_context->ItemClick("//$FOCUSED/Cancel");
+		(a_context->Yield)(2);
+		IM_CHECK_STR_EQ(text().c_str(), "{}");
+		a_context->ItemClick("Export");
+		a_context->ItemClick("//$FOCUSED/Replace");
+		(a_context->Yield)(2);
+		IM_CHECK(text().contains("skyrim:whiterun"));
+	});
+}
+
+TEST_CASE("a crime faction without a jurisdiction gets a new one from the jurisdictions tab, named in a popup, that starts from its faction", "[pages]")
+{
+	Pages pages;
+	pages.world.names[kThalmor] = "Thalmor";
+	pages.Run("faction without a jurisdiction", [&](ImGuiTestContext* a_context) {
+		Open(a_context, "Law", "law", "Jurisdictions");
+		Capture(a_context, "Law - crime factions without a jurisdiction");
+		a_context->ItemClick("0x39F26~Skyrim.esm/New jurisdiction for it");
+		a_context->ItemInputValue("//$FOCUSED/##name", "my:thalmor");
+		a_context->ItemClick("//$FOCUSED/Create");
+		IM_CHECK_STR_EQ(pages.Law(a_context, "/jurisdictions/my:thalmor/faction").c_str(), R"("0x39F26~Skyrim.esm")");
+		IM_CHECK(!a_context->ItemExists("0x39F26~Skyrim.esm/New jurisdiction for it"));
 	});
 }

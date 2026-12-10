@@ -1,0 +1,27 @@
+FormKey: 000844:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_Resist
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_Resist
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_Resist
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+  - Random
+FavorLevel: None
+ResponseData: 0267E2:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000802:VanillaScenes.esp
+  ComparisonValue: 1

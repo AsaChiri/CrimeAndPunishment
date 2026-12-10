@@ -1,0 +1,8 @@
+FormKey: 000824:VanillaScenes.esp
+EditorID: VS_ArrestBribe
+Name:
+  TargetLanguage: English
+  Value: How about you look the other way? (<Global=VS_BribePrice> gold)
+Branch: 000820:VanillaScenes.esp
+Quest: 000800:VanillaScenes.esp
+SubtypeName: CUST

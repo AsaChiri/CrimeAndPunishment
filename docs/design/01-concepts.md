@@ -17,9 +17,10 @@ It has three parts:
 | **Mods, the content** | Crimes and their reports, NPCs, encounters with their responses, punishments, and presenters. A mod's own options are in its own menu; to change when its content is used, a mod changes the law. |
 
 The original game comes with CnP, as the *CnP Starter Pack* ([03 §5](03-engine-integration.md#5-the-original-game)): *Vanilla Reports* defines the
-engine's crimes, and those the original game's scripts add a bounty for, and reports them as the original game does; *Vanilla Guard Scenes* is the guards'
-arrest conversation and attack; and *Vanilla Law* is the law file *Vanilla*, which plays like the original game: its fines, guards and arrest options. Each
-is developed as a separate mod that uses only CnP's public API, and the law decides which of their content is used.
+engine's crimes, and those the original game's scripts add a bounty for, and reports them as the original game does; *Vanilla Scenes* is the guards'
+arrest conversation and attack, the Companions' confrontation in Jorrvaskr, and the bounty collector; and *Vanilla Law* is the law file *Vanilla*, which plays like the
+original game: its fines, guards and arrest options. Each is developed as a separate mod that uses only CnP's public API, and the law decides which of
+their content is used.
 
 ```mermaid
 flowchart LR
@@ -58,7 +59,7 @@ flowchart LR
 | **Crime** | A kind of offense that can be reported, defined by a mod, such as Vanilla Reports for the engine's crimes (`skyrim:theft`). Any mod can report a crime that is registered: a mod defines it, and the law doesn't turn it off. CnP defines `skyrim:jail_escape`, which it reports for an escape from the engine's jail. |
 | **Report** | Telling CnP that a jurisdiction has learned of a crime. The reporter makes it: Vanilla Reports when the engine reports a crime, CnP for an escape from the engine's jail, a mod for what it notices. |
 | **Incident** | One reported occurrence of a crime: the victim, the jurisdiction it was reported to, when, and the crime's fields. It is open until it is sentenced or pardoned, or until no jurisdiction knows of it. |
-| **Jurisdiction** | A legal authority, backed by a crime faction: a hold, the Thalmor, a guild. |
+| **Jurisdiction** | A legal authority: a crime faction with the law's rules for it, such as a hold, the Thalmor or a guild. The law names each jurisdiction's crime faction, one to each, and the API names a jurisdiction by its crime faction. |
 | **The law** | The player's config, kept in the save. Its sections are jurisdictions, codes, statutes, enforcement, encounters, modifiers and punishments. |
 | **Law file** | The law, or a part of it, as a JSON file to import or export. |
 | **Statute** | An entry of the law that turns a matching incident into a charge with punishments. |
@@ -94,9 +95,10 @@ flowchart LR
   when a crime is reported is the reporter's: noticing it, and witnesses who may be stopped on their way to a guard. Vanilla Reports reports the engine's
   crimes when the engine does, as the original game adds a bounty then, and pardons the incident when the engine withdraws the crime because its
   witnesses died ([03 §5.3](03-engine-integration.md#53-vanilla-reports)).
-- **The jurisdiction** is a crime faction: the one the report names, else the victim's. A report with neither is dropped. What each crime faction knows is
-  kept while the law is empty and when the law's jurisdictions change: the law's jurisdictions give each crime faction its rules, such as what it
-  forgets ([04 §4.2](04-definitions-and-the-law.md#42-codes-and-jurisdictions)).
+- **A report is made to a crime faction:** the one it names, else the victim's. It is taken when the law has a jurisdiction for that faction, and is
+  dropped otherwise, as one with neither is. Only the law's jurisdictions hold crimes: when the law loses a jurisdiction, what it knew, its punishments
+  due and its log go with it, and incidents it shared stay known where they were shared. A change that leaves a crime faction its jurisdiction, such
+  as a new code or a new ID, keeps what it knows ([04 §4.2](04-definitions-and-the-law.md#42-codes-and-jurisdictions)).
 - **Each statute that matches an incident makes one charge.** 47 thefts are 47 charges; a presenter may show them as "Theft ×47". An incident can have charges from
   several statutes, and one that no statute of the jurisdiction's code matches isn't charged.
 - **Charges follow the law in force.** When a statute changes, so do the charges of open incidents.
@@ -195,7 +197,7 @@ While the mod says neither, nothing is settled and the player chooses again: the
   rules start afresh if custody ends without a sentence. The log is also cleared when everything
   the jurisdiction knows is forgotten or pardoned, after CnP cancels its encounter.
 - **CnP only starts an encounter.** After that it is its mod's, until the mod says how it ends. Its quest can bring more NPCs with aliases of its own, such as
-  the rest of an ambusher's gang or the guards who join `guards:attack` ([03 §5.2](03-engine-integration.md#52-vanilla-guard-scenes)), and can put another NPC
+  the rest of an ambusher's gang or the guards who join `guards:attack` ([03 §5.2](03-engine-integration.md#52-vanilla-scenes)), and can put another NPC
   in the enforcer alias.
 - **A mod has full control of its encounters and presenters.** Only an encounter's mod defines its responses, carries them out and says what each leads to; no
   mod adds responses to another mod's encounter. A mod with another way out of an arrest, such as a duel, brings an encounter of its own.
@@ -283,19 +285,21 @@ With the Starter Pack installed and the Vanilla law file imported:
 2. CnP records an incident of `skyrim:theft`, with count 1 and unit value 300, in Whiterun. The engine's own crime gold write does nothing.
 3. The theft statute gives a fine of ⌊1 × 300 × 0.5⌋ = 150, half the value, and confiscation.
 4. An enforcement rule applies: guards who are near start `guards:arrest`. CnP chooses the nearest guard and begins the encounter by filling
-   Vanilla Guard Scenes' enforcer alias with him.
-5. The guard walks up to you and greets. Vanilla Guard Scenes asks which responses can be used and shows them as lines, next to the line for coming quietly.
-6. You come quietly: Vanilla Guard Scenes says that you submit to the guard. The encounter ends, the guard moves to the presenter's enforcer alias, and the
-   conversation goes on: Vanilla Guard Scenes is Whiterun's presenter too. It asks for the modifiers; the Thieves Guild's payoff isn't unlocked in Whiterun, so there are none. It asks
+   Vanilla Scenes' enforcer alias with him.
+5. The guard walks up to you and greets. Vanilla Scenes asks which responses can be used and shows them as lines, next to the line for coming quietly.
+6. You come quietly: Vanilla Scenes says that you submit to the guard. The encounter ends, the guard moves to the presenter's enforcer alias, and the
+   conversation goes on: Vanilla Scenes is Whiterun's presenter too. It asks for the modifiers; the Thieves Guild's payoff isn't unlocked in Whiterun, so there are none. It asks
    for the sentence: confiscation, and a fine of 150 that can be converted to 1 day in jail. It shows: pay 150, or serve 1 day.
-7. You choose to pay, and Vanilla Guard Scenes accepts the sentence as it is. CnP marks the incident sentenced. The guard came for you, so Vanilla Guard Scenes moves you to the release marker of Whiterun's jail. `cnp:confiscation` moves the stolen goods to the evidence chest, then `cnp:fine` takes 150 gold.
+7. You choose to pay, and Vanilla Scenes accepts the sentence as it is. CnP marks the incident sentenced. The guard came for you, so Vanilla Scenes moves you to the release marker of Whiterun's jail. `cnp:confiscation` moves the stolen goods to the evidence chest, then `cnp:fine` takes 150 gold.
 
 | Original option | With CnP |
 | --- | --- |
-| Resist arrest, bribe, persuade | responses of `guards:arrest`; when one works, Vanilla Guard Scenes cancels the encounter |
-| Guards attack on sight | an enforcement rule that makes guards start Vanilla Guard Scenes' `guards:attack` |
+| Resist arrest, bribe, persuade | responses of `guards:arrest`; when one works, Vanilla Scenes cancels the encounter |
+| Guards attack on sight | an enforcement rule that makes guards start Vanilla Scenes' `guards:attack` |
+| The Companions ask the player to pay for thefts in Jorrvaskr | enforcement rules that make their Circle start Vanilla Scenes' `companions:confront`; its presenter `companions:payment` takes the fine |
+| A bounty collector finds the player in the wilderness | enforcement rules in each hold's set that ask for Vanilla Scenes' collector, who starts `collector:demand`; its response `collector:pay` costs the price the law sets, and Vanilla Scenes pardons the hold's incidents |
 | "Never mind" for minor crimes | a response; the hold's guards let it go for a day |
-| Thane's influence, once per hold | a response; Vanilla Guard Scenes pardons the hold's crimes |
+| Thane's influence, once per hold | a response; Vanilla Scenes pardons the hold's crimes |
 | Killing every witness right after a crime | Vanilla Reports pardons the incident when the engine withdraws the crime |
 | Thieves Guild | the modifier `vanilla:guild_influence` |
 | Pay | the sentence as it is |

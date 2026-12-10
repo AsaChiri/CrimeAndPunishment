@@ -115,10 +115,16 @@ namespace cnp
 		}
 	}
 
-	std::filesystem::path Api::FileOf(const char* a_file) const
+	std::expected<std::filesystem::path, std::string> Api::FileOf(const char* a_file) const
 	{
 		const auto file = Text(a_file);
-		return _laws.empty() ? Utf8Path(file) : _laws / Utf8Path(std::string(file) + ".json");
+		if (_laws.empty()) {
+			return Utf8Path(file);
+		}
+		if (file.empty() || file.find_first_of("/\\:") != std::string_view::npos) {
+			return std::unexpected<std::string>("name the law file without a folder or extension, such as MyLaw");
+		}
+		return _laws / Utf8Path(std::string(file) + ".json");
 	}
 
 	bool Api::RegisterFunction(const char* a_name, CnP::API::IFunction* a_function) noexcept
@@ -197,12 +203,18 @@ namespace cnp
 
 	bool Api::ImportLaw(const char* a_file, bool a_merge, CnP::API::IErrorSink* a_errors) noexcept
 	{
-		return Guarded(false, [&] { return Accepted(_core.ImportLawFile(FileOf(a_file), a_merge), a_errors); });
+		return Guarded(false, [&] {
+			const auto file = FileOf(a_file);
+			return Accepted(file ? _core.ImportLawFile(*file, a_merge) : file.error(), a_errors);
+		});
 	}
 
 	bool Api::ExportLaw(const char* a_file, CnP::API::IErrorSink* a_errors) const noexcept
 	{
-		return Guarded(false, [&] { return Accepted(_core.ExportLawFile(FileOf(a_file)), a_errors); });
+		return Guarded(false, [&] {
+			const auto file = FileOf(a_file);
+			return Accepted(file ? _core.ExportLawFile(*file) : file.error(), a_errors);
+		});
 	}
 
 	const char* Api::GetDefinition(const char* a_path, CnP::API::IScratch& a_scratch) const noexcept

@@ -15,7 +15,7 @@ using namespace cnp_game_tests;
 namespace
 {
 	constexpr auto kOwnHudLine = "CnP Game Tests: a line on the HUD";
-	// The original game's arrest conversation, which Vanilla Guard Scenes stops.
+	// The original game's arrest conversation, which Vanilla Scenes stops.
 	constexpr RE::FormID kGameArrestQuest = 0x267EB;  // DialogueCrimeGuards
 
 	struct ActorSeen
@@ -113,7 +113,7 @@ namespace
 
 	RE::BGSRefAlias* EnforcerAlias()
 	{
-		auto* quest = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(0x800, "VanillaGuardScenes.esp");  // guards:arrest
+		auto* quest = RE::TESDataHandler::GetSingleton()->LookupForm<RE::TESQuest>(0x800, "VanillaScenes.esp");  // guards:arrest
 		if (!quest) {
 			return nullptr;
 		}
@@ -322,19 +322,98 @@ TEST_CASE("without an enforcement rule for them, guards come after a witnessed c
 	CheckHooksSee({ "H1 StartAlarm", "H5 arrest on sight", "H7 ConfrontAlarmTarget", "H12 DebugNotification" });
 }
 
-// An alarmed guard who pursues the player shouts the pursue topic (docs/research/vanilla-crime-system.md §4), which the original game has in the arrest
-// quest that Vanilla Guard Scenes stops: the lines are Vanilla Guard Scenes', which share the original's. In this cell, alarmed guards more than
-// 500 units away pursue without coming to the player: Whiterun's do; Winterhold's first, a College Guard, loses sight of the player and walks off.
-TEST_CASE("guards who come for the player after a witnessed crime shout the original game's chase lines, which Vanilla Guard Scenes brings", "[guards]")
+// The Vanilla law's rule for the camps' crime factions, which don't arrest (docs/design/03 §5.1): their soldiers who see the player attack. CnP
+// begins the attack with the soldier that reaches the player in the engine's alarm. The camps' soldiers are all made from templates, as is the
+// victim.
+TEST_CASE("soldiers in a Legion or Stormcloak camp fight the player who commits a crime they see, as in the original game: the Vanilla law's "
+		  "jurisdiction for the camp's crime faction charges it, and its rule begins the guards' attack",
+	"[guards]")
 {
-	constexpr RE::FormID kChaseTopic = 0x857;  // Vanilla Guard Scenes' VGS_ArrestChase
+	WithTheVanillaLaw();
+	Hold hold{};
+	SECTION("the Imperial Legion")
+	{
+		hold = Hold{ "the Imperial Legion", 0x28848 };  // CrimeFactionImperial
+	}
+	SECTION("the Stormcloaks")
+	{
+		hold = Hold{ "the Stormcloaks", 0x28849 };  // CrimeFactionSons
+	}
+	const HoldNpcs camp{ hold, {} };
+	const auto faction = hold.crimeFaction;
+	Pardon(faction);
+	const std::vector soldiers{ PlaceGuard(camp, 350.0f, -300.0f), PlaceGuard(camp, 350.0f, 300.0f) };
+	const auto enableAI = [&](bool a_enable) {
+		OnMain([&] {
+			for (const auto& soldier : soldiers) {
+				ActorOf(soldier)->EnableAI(a_enable);
+			}
+			return true;
+		});
+	};
+	enableAI(false);  // they wait without AI until the crime, as the hold guards do
+	bool fought = false;
+	std::size_t incidents = 0;
+	std::size_t attacks = 0;
+	std::uint32_t gold = 0;
+	Seen seen;
+	Scene(camp, 0, [&](const auto&) {
+		const auto victim = PlaceGuard(camp, 100.0f, 0.0f);
+		auto* goldForm = RE::TESForm::LookupByID(kGold);
+		enableAI(true);
+		Watch watch(soldiers, {}, faction);
+		const auto mark = EventMark();
+		OnMain([victim, goldForm] {
+			PickpocketAlarm(Player(), ActorOf(victim), goldForm, 1);
+			return true;
+		});
+		fought = WaitOnMain(
+			[&] {
+				return std::ranges::any_of(soldiers, [](const auto& a_soldier) {
+					auto* actor = ActorOf(a_soldier);
+					return actor && actor->IsInCombat() && actor->IsHostileToActor(Player());
+				});
+			},
+			60s);
+		seen = watch.Stop();
+		incidents = EventsSince(mark, CnP::API::EventType::kIncidentRecorded).size();
+		attacks = EventsSince(mark, CnP::API::EventType::kEncounterBegan, "guards:attack").size();
+		gold = OnMain([faction] { return Gold(faction); });
+		Remove(victim);
+	});
+	for (const auto& soldier : seen.guards) {
+		UNSCOPED_INFO(std::format("a soldier came within {:.0f} units{}{}; {}", soldier.distance, soldier.inCombat ? ", fought" : "",
+			soldier.hostile ? ", was hostile to the player" : "", soldier.alarms.empty() ? "never alarmed" : soldier.alarms));
+	}
+	Pardon(faction);
+	OnMain([faction] {
+		CallPapyrus(Faction(faction), "Faction", "SetPlayerEnemy", false);
+		Player()->StopCombat();
+		return true;
+	});
+	for (const auto& soldier : soldiers) {
+		Remove(soldier);
+	}
+	INFO(hold.name);
+	CHECK(incidents == 1);
+	CHECK(gold > 0);
+	CHECK(attacks == 1);
+	CHECK(fought);
+}
+
+// An alarmed guard who pursues the player shouts the pursue topic (docs/research/vanilla-crime-system.md §4), which the original game has in the arrest
+// quest that Vanilla Scenes stops: the lines are Vanilla Scenes', which share the original's. In this cell, alarmed guards more than
+// 500 units away pursue without coming to the player: Whiterun's do; Winterhold's first, a College Guard, loses sight of the player and walks off.
+TEST_CASE("guards who come for the player after a witnessed crime shout the original game's chase lines, which Vanilla Scenes brings", "[guards]")
+{
+	constexpr RE::FormID kChaseTopic = 0x857;  // Vanilla Scenes' VS_ArrestChase
 	const auto holds = WithTheVanillaLaw();
 	const auto& hold = holds[0];
 	const auto faction = hold.hold.crimeFaction;
 	SetLaw("/enforcement/vanilla:whiterun", "{}");  // no encounter begins: the guards come as in the original game
 	Pardon(faction);
 	const auto said = SaidMark();
-	const auto topic = Vgs(kChaseTopic);
+	const auto topic = ScenesForm(kChaseTopic);
 	// Who said a line of the topic first; 0 if no one has.
 	const auto speaker = [&] {
 		const auto lines = SaidSince(said);
@@ -347,7 +426,7 @@ TEST_CASE("guards who come for the player after a witnessed crime shout the orig
 	CHECK(std::ranges::contains(arrest.guardIds, speaker()));
 }
 
-// The enforcer stands in Vanilla Guard Scenes' alias.
+// The enforcer stands in Vanilla Scenes' alias.
 TEST_CASE("after a crime no guard saw, CnP begins the law's encounter with a loaded guard that an enforcement rule matches, and ends it when the hold "
 		  "pardons",
 	"[guards]")

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Copies the voice files of a plugin's lines from the game's archives (Program.cs), with the Mutagen that comes with the Spriggit tool of version SpriggitVersion, which the build gives. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SpriggitDir>$(NuGetPackageRoot)spriggit.cli\$(SpriggitVersion)\tools\net10.0\any\</SpriggitDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(SpriggitDir)*.dll" Exclude="$(SpriggitDir)Spriggit*.dll" Private="true" />
+  </ItemGroup>
+</Project>

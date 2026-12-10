@@ -1,0 +1,46 @@
+FormKey: 000860:VanillaScenes.esp
+EditorID: VS_Companions
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_CompanionsScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Custody
+      Object: 000860:VanillaScenes.esp
+      Alias: 1
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Enforcer
+      Object: 000860:VanillaScenes.esp
+      Alias: 0
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_CompanionsCanPay
+      Object: 000862:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_CompanionsFine
+      Object: 000863:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_CompanionsRefuse
+      Object: 000861:VanillaScenes.esp
+  FileName: ''
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 96
+QuestFormVersion: 0
+TextDisplayGlobals:
+- 000863:VanillaScenes.esp
+NextAliasID: 2
+Aliases:
+- Name: Enforcer
+  Flags:
+  - Optional
+  PackageData:
+  - 000864:VanillaScenes.esp
+  VoiceTypes: Null
+- ID: 1
+  Name: Custody
+  Flags:
+  - Optional
+  PackageData:
+  - 000864:VanillaScenes.esp
+  VoiceTypes: Null

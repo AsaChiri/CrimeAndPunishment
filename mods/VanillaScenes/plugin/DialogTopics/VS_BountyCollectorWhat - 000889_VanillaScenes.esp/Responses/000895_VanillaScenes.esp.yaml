@@ -1,0 +1,30 @@
+FormKey: 000895:VanillaScenes.esp
+Flags:
+  Flags:
+  - WalkAway
+FavorLevel: None
+LinkTo:
+- 00088A:VanillaScenes.esp
+- 00088B:VanillaScenes.esp
+- 00088C:VanillaScenes.esp
+Responses:
+- EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: You have quite the bounty on your head in Falkreath. You pay me, and I see that your name is cleared.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000882:VanillaScenes.esp
+  ComparisonValue: 5
+WalkAwayTopic: 00088B:VanillaScenes.esp

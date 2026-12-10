@@ -1,0 +1,8 @@
+FormKey: 00088C:VanillaScenes.esp
+EditorID: VS_BountyCollectorSubmit
+Name:
+  TargetLanguage: English
+  Value: I'll come with you.
+Branch: 000887:VanillaScenes.esp
+Quest: 000880:VanillaScenes.esp
+SubtypeName: CUST

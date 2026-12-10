@@ -88,8 +88,7 @@ namespace cnp
 	struct Jurisdiction
 	{
 		Id id;
-		FormID faction = 0;
-		bool everyOther = false;  // without a faction: covers every crime faction that has no jurisdiction of its own
+		FormID faction = 0;  // its crime faction: the jurisdiction and the faction name each other
 		std::shared_ptr<const Code> code;
 		Id enforcement;
 		Id presenter;

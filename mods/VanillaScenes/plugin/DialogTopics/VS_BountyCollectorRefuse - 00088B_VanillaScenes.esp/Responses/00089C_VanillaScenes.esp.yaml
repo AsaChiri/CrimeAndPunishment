@@ -1,0 +1,36 @@
+FormKey: 00089C:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_BountyCollectorRefuse
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_BountyCollectorRefuse
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_BountyCollectorRefuse
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+Responses:
+- Emotion: Anger
+  EmotionValue: 80
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Then you are worth more to me dead!
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000885:VanillaScenes.esp
+  ComparisonValue: 1

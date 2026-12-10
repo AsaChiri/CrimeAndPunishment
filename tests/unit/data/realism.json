@@ -36,10 +36,11 @@
                               "when": "=global('0x801~CivilWar.esp') == 0" } } },
     "skyrim:raven_rock": { "faction": "DLC2CrimeRavenRockFaction", "code": "realism:hold", "enforcement": "realism:raven_rock",
                            "presenter": "guards:conversation", "territory": ["DLC2SolstheimLocation"] },
-    // Every other crime faction.
-    "skyrim:others":   { "code": "realism:hold", "presenter": "guards:conversation" },
-    "skyrim:haafingar": { "faction": "CrimeFactionHaafingar", "code": "realism:hold", "presenter": "guards:conversation" },
-    "skyrim:reach":     { "faction": "CrimeFactionReach", "code": "realism:hold", "presenter": "guards:conversation" } },
+    "skyrim:haafingar":  { "faction": "CrimeFactionHaafingar", "code": "realism:hold", "presenter": "guards:conversation" },
+    "skyrim:reach":      { "faction": "CrimeFactionReach", "code": "realism:hold", "presenter": "guards:conversation" },
+    "skyrim:rift":       { "faction": "CrimeFactionRift", "code": "realism:hold", "presenter": "guards:conversation" },
+    "skyrim:eastmarch":  { "faction": "CrimeFactionEastmarch", "code": "realism:hold", "presenter": "guards:conversation" },
+    "skyrim:falkreath":  { "faction": "CrimeFactionFalkreath", "code": "realism:hold", "presenter": "guards:conversation" } },
 
   "enforcement": {
     "realism:whiterun": {

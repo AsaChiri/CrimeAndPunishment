@@ -1,8 +1,0 @@
-FormKey: 000822:VanillaGuardScenes.esp
-EditorID: VGS_ArrestSubmit
-Name:
-  TargetLanguage: English
-  Value: I'll come quietly.
-Branch: 000820:VanillaGuardScenes.esp
-Quest: 000800:VanillaGuardScenes.esp
-SubtypeName: CUST

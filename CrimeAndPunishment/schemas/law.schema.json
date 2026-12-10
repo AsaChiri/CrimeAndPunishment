@@ -78,7 +78,7 @@
     },
     "ids": { "type": "array", "items": { "$ref": "#/definitions/id" }, "uniqueItems": true },
     "names": { "type": "array", "items": { "$ref": "#/definitions/name" }, "uniqueItems": true },
-    "text": { "description": "Player-visible text, or a $KEY from a translation file", "type": "string" },
+    "text": { "description": "Player-visible text, or a $KEY from a translation file", "type": "string", "minLength": 1 },
     "form": { "description": "0x123~Plugin.esp, the form's ID within its plugin, or an editor ID", "type": "string", "minLength": 1 },
     "expression": { "description": "An expression: text starting with =", "type": "string", "pattern": "^=" },
     "conditions": {
@@ -230,9 +230,9 @@
     "jurisdiction": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["code", "presenter"],
+      "required": ["faction", "code", "presenter"],
       "properties": {
-        "faction": { "$ref": "#/definitions/form", "description": "The crime faction behind it. Without it: every crime faction that no other jurisdiction names, each apart" },
+        "faction": { "$ref": "#/definitions/form", "description": "Its crime faction, which no other jurisdiction has. A crime faction without a jurisdiction holds no crimes" },
         "code": { "$ref": "#/definitions/id" },
         "enforcement": { "$ref": "#/definitions/id", "description": "The set of enforcement rules it uses. Without it, no NPC comes for its charges" },
         "presenter": { "$ref": "#/definitions/id" },

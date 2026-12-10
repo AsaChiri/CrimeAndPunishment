@@ -16,8 +16,8 @@ TEST_CASE("a handler's alias is found on its quest by its name, whatever its cas
 		return OnMain([&] { return game.HasHandler({ .handler = a_handler, .alias = a_alias }); });
 	};
 	// guards:arrest's quest, whose enforcer alias is Enforcer.
-	CHECK(has("0x800~VanillaGuardScenes.esp", "Enforcer"));
-	CHECK(has("0x800~VanillaGuardScenes.esp", "enforcer"));
-	CHECK_FALSE(has("0x800~VanillaGuardScenes.esp", "Bailiff"));
-	CHECK_FALSE(has("0xFFF~VanillaGuardScenes.esp", "Enforcer"));
+	CHECK(has("0x800~VanillaScenes.esp", "Enforcer"));
+	CHECK(has("0x800~VanillaScenes.esp", "enforcer"));
+	CHECK_FALSE(has("0x800~VanillaScenes.esp", "Bailiff"));
+	CHECK_FALSE(has("0xFFF~VanillaScenes.esp", "Enforcer"));
 }

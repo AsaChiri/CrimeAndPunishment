@@ -1,0 +1,6 @@
+FormKey: 000867:VanillaScenes.esp
+EditorID: VS_CompanionsGreet
+Branch: 000865:VanillaScenes.esp
+Quest: 000860:VanillaScenes.esp
+Subtype: ForceGreet
+SubtypeName: PFGT

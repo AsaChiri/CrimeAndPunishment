@@ -60,7 +60,7 @@ TEST_CASE("the Debug page has the console command's commands, from its file, in 
 	CHECK((CommandOf("submit").args[0].kind == ArgKind::kReference && CommandOf("submit").args[0].selected && CommandOf("submit").args[0].required));
 }
 
-TEST_CASE("an argument is chosen among the law's jurisdictions with a faction, the installed crimes and punishments, the crimes, tags and statutes, or the open incidents", "[debug]")
+TEST_CASE("an argument is chosen among the law's jurisdictions, the installed crimes and punishments, the crimes, tags and statutes, or the open incidents", "[debug]")
 {
 	MenuWorld w;
 	const auto necklace = w.world.Necklace();
@@ -72,7 +72,6 @@ TEST_CASE("an argument is chosen among the law's jurisdictions with a faction, t
 	const auto jurisdictions = choices("pardon", 0);
 	CHECK(Has(jurisdictions, "skyrim:whiterun"));
 	CHECK(Has(jurisdictions, "skyrim:raven_rock"));
-	CHECK_FALSE(Has(jurisdictions, "skyrim:others"));  // it has no faction
 	CHECK(Has(choices("report", 0), "skyrim:theft"));
 	const auto names = choices("pardon", 1);
 	CHECK(Has(names, "skyrim:theft"));

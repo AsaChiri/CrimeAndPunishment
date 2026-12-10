@@ -1,8 +1,0 @@
-FormKey: 000828:VanillaGuardScenes.esp
-EditorID: VGS_ArrestPay
-Name:
-  TargetLanguage: English
-  Value: I'll pay off my bounty. (<Global=VGS_Fine> gold)
-Branch: 000820:VanillaGuardScenes.esp
-Quest: 000800:VanillaGuardScenes.esp
-SubtypeName: CUST

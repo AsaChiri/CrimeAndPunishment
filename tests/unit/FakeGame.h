@@ -5,6 +5,7 @@
 #include "core/JsonUtil.h"
 
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <format>
 #include <functional>
@@ -44,6 +45,8 @@ namespace cnp::test
 	inline constexpr FormID kCourtroom = 0x08000812;
 	inline constexpr FormID kCreatedInPlay = 0xFF000801;
 	inline constexpr FormID kEnforcersKeyword = 0x09000801;
+	// Vanilla Scenes' bounty collector's faction
+	inline constexpr FormID kCollectorFaction = 0x0A000881;
 
 	// NPCs the tests add.
 	inline constexpr FormID kGuard = 0xA1;
@@ -106,8 +109,12 @@ namespace cnp::test
 					 { "TGCrimeWhiterunTaken", kTGWhiterun }, { "TGCrimeMarkarthTaken", kTGMarkarth }, { "TGCrimeRiftenTaken", kTGRiften },
 					 { "TGCrimeSolitudeTaken", kTGSolitude }, { "TGCrimeWindhelmTaken", kTGWindhelm },
 					 { "0x801~CivilWar.esp", kCivilWarOver }, { "0x802~CivilWar.esp", kCivilWarSiege }, { "0x801~Favor.esp", kFavorDone }, { "0x812~Magistrate.esp", kCourtroom },
+					 // The crime factions of the Imperial Legion, the Stormcloaks and the Companions, and the Companions' Circle
+					 { "0x28848~Skyrim.esm", 0x00028848 }, { "0x28849~Skyrim.esm", 0x00028849 }, { "0x48362~Skyrim.esm", 0x00048362 },
+					 { "0x109C71~Skyrim.esm", 0x00109C71 },
+					 { "0x881~VanillaScenes.esp", kCollectorFaction },
 					 { "SpawnedThing", kCreatedInPlay } }) {
-				forms[Lower(name)] = form;
+				forms[name] = form;
 			}
 			actorValues[{ kPlayer, "gold" }] = 10000;
 		}
@@ -116,8 +123,14 @@ namespace cnp::test
 
 		FormID ResolveForm(std::string_view a_text) const override
 		{
-			const auto it = forms.find(Lower(a_text));
+			const auto it = std::ranges::find_if(forms, [&](const auto& a_form) { return SameIgnoringCase(a_form.first, a_text); });
 			return it == forms.end() ? 0 : it->second;
+		}
+
+		static bool SameIgnoringCase(std::string_view a_left, std::string_view a_right)
+		{
+			const auto lower = [](char a_char) { return static_cast<char>(std::tolower(static_cast<unsigned char>(a_char))); };
+			return std::ranges::equal(a_left, a_right, {}, lower, lower);
 		}
 
 		static bool NamesPluginAndId(std::string_view a_text) { return a_text.find('~') != std::string_view::npos; }
@@ -416,6 +429,7 @@ namespace cnp::test
 		}
 
 		double now = 10.0;
+		// Forms by name, as the game writes it; a name is read ignoring case.
 		std::map<std::string, FormID> forms;
 		std::map<FormID, double> globals;
 		std::map<std::pair<FormID, std::string>, double> actorValues;
@@ -463,7 +477,7 @@ namespace cnp::test
 	}
 
 	inline constexpr std::string_view kVanillaReportsFolder = "mods/VanillaReports/SKSE/Plugins/CrimeAndPunishment";
-	inline constexpr std::string_view kVanillaGuardScenesFolder = "mods/VanillaGuardScenes/SKSE/Plugins/CrimeAndPunishment";
+	inline constexpr std::string_view kVanillaScenesFolder = "mods/VanillaScenes/SKSE/Plugins/CrimeAndPunishment";
 	inline constexpr std::string_view kVanillaLawFolder = "mods/VanillaLaw/SKSE/Plugins/CrimeAndPunishment";
 
 	enum class LawFile
@@ -476,7 +490,7 @@ namespace cnp::test
 	struct Installed
 	{
 		bool vanillaReports = true;
-		bool vanillaGuardScenes = true;
+		bool vanillaScenes = true;
 		bool examples = true;  // the examples of 04 §3, and the tests' own definitions
 		std::vector<std::string> folders;
 	};
@@ -490,8 +504,8 @@ namespace cnp::test
 			if (a_installed.vanillaReports) {
 				core.GetDefinitions().LoadDirectory(Data(std::string(kVanillaReportsFolder) + "/Definitions"), problems);
 			}
-			if (a_installed.vanillaGuardScenes) {
-				core.GetDefinitions().LoadDirectory(Data(std::string(kVanillaGuardScenesFolder) + "/Definitions"), problems);
+			if (a_installed.vanillaScenes) {
+				core.GetDefinitions().LoadDirectory(Data(std::string(kVanillaScenesFolder) + "/Definitions"), problems);
 			}
 			if (a_installed.examples) {
 				core.GetDefinitions().LoadDirectory(Data("tests/unit/data/Definitions"), problems);

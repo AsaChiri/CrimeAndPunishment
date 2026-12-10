@@ -50,12 +50,15 @@ namespace cnp::test
 			menu.Refresh();
 		}
 
-		// The fake game's forms; a form is named by its names, and the console's selected reference is `selected`.
+		// The fake game's forms; a form is named by its names, the console's selected reference is `selected`, and the game's crime factions
+		// are `crimeFactions`.
 		ui::Forms Forms()
 		{
 			return { .decode = [this](std::string_view a_text) { return world.game.DecodeForm(a_text); },
 				.name = [this](FormID a_id) { return names.contains(a_id) ? names.at(a_id) : std::string(); },
-				.selected = [this] { return selected; } };
+				.selected = [this] { return selected; },
+				.encode = [this](FormID a_id) { return world.game.EncodeForm(a_id); },
+				.crimeFactions = [this] { return crimeFactions; } };
 		}
 
 		ui::LawView View() const { return menu.View(); }
@@ -63,6 +66,7 @@ namespace cnp::test
 
 		std::map<FormID, std::string> names;
 		std::string selected;
+		std::vector<FormID> crimeFactions{ kWhiterun, kRift, kThalmor };
 		World world;
 		LawFolder laws;
 		Api api;

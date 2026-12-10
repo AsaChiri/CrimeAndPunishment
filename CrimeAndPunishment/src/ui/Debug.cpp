@@ -188,12 +188,7 @@ namespace cnp::ui
 	{
 		switch (a_arg.kind) {
 		case ArgKind::kJurisdiction:
-			{
-				auto choices = a_view.LawChoices("/jurisdictions");
-				const auto* jurisdictions = Find(a_snapshot.law, "/jurisdictions");
-				std::erase_if(choices, [&](const Choice& a_choice) { return !jurisdictions || !(*jurisdictions)[a_choice.id].contains("faction"); });
-				return choices;
-			}
+			return a_view.LawChoices("/jurisdictions");
 		case ArgKind::kCrime:
 			return a_view.DefinitionChoices("/crimes");
 		case ArgKind::kPunishment:

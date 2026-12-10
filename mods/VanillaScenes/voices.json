@@ -1,0 +1,18 @@
+// The lines of Vanilla Scenes that say the original game's lines of a quest that never runs, which they can't share (docs/design/03 §5.2): each
+// says the line given, with its words and, copied by the build from the game's archives, its voice (cmake/VoiceFiles).
+{
+  // The bounty collector (WEBountyCollectorQST): his greeting, the line for each hold and for another jurisdiction, paid and refused.
+  "0x890~VanillaScenes.esp": "0xF8A7C~Skyrim.esm",
+  "0x891~VanillaScenes.esp": "0xF8A7D~Skyrim.esm",
+  "0x892~VanillaScenes.esp": "0xF8A7E~Skyrim.esm",
+  "0x893~VanillaScenes.esp": "0xF8A76~Skyrim.esm",
+  "0x894~VanillaScenes.esp": "0xF8A7A~Skyrim.esm",
+  "0x895~VanillaScenes.esp": "0xF8A78~Skyrim.esm",
+  "0x896~VanillaScenes.esp": "0xF8A74~Skyrim.esm",
+  "0x897~VanillaScenes.esp": "0xF8A75~Skyrim.esm",
+  "0x898~VanillaScenes.esp": "0xF8A73~Skyrim.esm",
+  "0x899~VanillaScenes.esp": "0xF8A7B~Skyrim.esm",
+  "0x89A~VanillaScenes.esp": "0xF9079~Skyrim.esm",
+  "0x89B~VanillaScenes.esp": "0xF8A79~Skyrim.esm",
+  "0x89C~VanillaScenes.esp": "0xF8A77~Skyrim.esm"
+}

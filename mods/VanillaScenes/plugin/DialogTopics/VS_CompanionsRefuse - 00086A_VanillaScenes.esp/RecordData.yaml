@@ -1,0 +1,8 @@
+FormKey: 00086A:VanillaScenes.esp
+EditorID: VS_CompanionsRefuse
+Name:
+  TargetLanguage: English
+  Value: I'm not paying anything.
+Branch: 000865:VanillaScenes.esp
+Quest: 000860:VanillaScenes.esp
+SubtypeName: CUST

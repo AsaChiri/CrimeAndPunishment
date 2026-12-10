@@ -153,10 +153,15 @@ Quest `DialogueCrimeGuards` (267EB, priority 90, starts with the game) **[E]**. 
   `QF_WIDeadBody01_0003833C` (100), started when an NPC of a hold's crime faction dies, when the player refuses a guard's questions over the body, and
   before `SendPlayerToJail` if they come quietly; MS01's ambush (above); and a testing stage of MS02. The Unofficial Skyrim Special Edition Patch changes
   none of these scripts; it edits the lines 6C9EA and 6C9EB and keeps their fragments.
-  `WEBountyCollectorScript` takes the bounty it reads, times a modifier, in gold and lowers crime gold by the bounty.
+  `WEBountyCollectorScript` takes the bounty it reads, times a modifier, in gold and lowers crime gold by the bounty. Its quest, `WEBountyCollectorQST`,
+  starts from the Story Manager's wilderness encounters when a hold's crime gold is at least `WEbountyCollectorCrimeGoldRequirement` (1000), with a
+  chance of 25%, and creates the collector at the encounter's center marker.
 
 **Starting and refreshing [D].** `TESNPC::Activate` (24715) tests sleep and combat, but not the alarm, before it starts a conversation. The list of lines is built
-again after each answer (35287, 35304), and each line's conditions are checked as it is added (35303).
+again after each answer (35287, 35304), and each line's conditions are checked as it is added (35303). A line is added only when one of its
+responses has text (35303, 35254). A line that shares another's reads that line's responses from its plugin, at the file offset kept with it
+(`TESTopicInfo` +0x40, 25626), without checking that line's conditions. In game, the offset is 0 for the lines of `WEBountyCollectorQST`, which
+hasn't run, so a line that shares one is never added.
 
 ## 5. What the engine routines do [D]
 
@@ -197,6 +202,19 @@ cell (`PrisonMarker`), where `GoToPrison` puts the player; no actor can activate
 - A theft is value × count × the faction's multiplier, at least 1 gold when the multiplier isn't 0. A horse's value is `iCrimeGoldStealHorse`, so stealing one costs 50. **[D]**
 
 ## 8. Records [E]
+
+**Crime factions [E] [C]:** Skyrim and its DLCs have 74. 26 ignore every crime, among them the Thieves Guild's, the Dark Brotherhood's and its contracts', and
+Serana's. Of the other 48, the ones with guards (members of `IsGuardFaction`, 86EEE) are:
+
+| Crime factions | Guards | Crime values | What reads their crime gold |
+| --- | --- | --- | --- |
+| the nine holds, Raven Rock | 9 to 100 each | arrest, attack on sight (Winterhold's off) | the guards' dialogue (`DialogueCrimeGuards`, `DLC2DialogueCrimeGuards`) and scripts |
+| the Orc strongholds | 35 | arrest, attack on sight | `DialogueCrimeOrcs` |
+| the Imperial Legion's, the Stormcloaks' | 48 each; 21 and 46 of them in `GuardDialogueFaction` | attack on sight, no arrest; no jail | the guards' dialogue, whose quest needs only `IsGuard` and `GuardDialogueFaction`. A crime in their camps makes their soldiers attack **[R]** |
+| the Companions' | 8, without guard dialogue | arrest | `DialogueCompanionsJorrvaskr` and `CompanionsDialogueScript`: after thefts in Jorrvaskr, a member takes the stolen value, or attacks |
+
+The other 34, among them each housecarl's and hireling's, the Khajiit caravans', the Skaal's, the Volkihar's and quests' groups, have no guards, and no
+dialogue or script reads their crime gold: they keep crimes against their members from the hold's crime faction.
 
 | Record | ID | Record | ID |
 | --- | --- | --- | --- |

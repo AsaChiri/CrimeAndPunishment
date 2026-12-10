@@ -48,71 +48,117 @@ TEST_CASE("a report goes to the jurisdiction of the faction it names, else of th
 	}
 }
 
-TEST_CASE("the jurisdiction without a faction covers every crime faction without one of its own, and never one with", "[jurisdictions]")
+TEST_CASE("a report to a crime faction that the law gives no jurisdiction is dropped: Report gives 0, and nothing is recorded", "[jurisdictions]")
 {
-	SpecWorld world(R"({ "statutes": { "s:murder": { "match": { "crimes": ["skyrim:murder"] },
-	                                                 "punishments": { "fine": { "punishment": "skyrim:fine", "params": { "gold": 1000 } } } } },
-	                     "codes": { "s:wide": { "statutes": { "s:theft": {}, "s:assault": {}, "s:murder": {} } } },
-	                     "jurisdictions": { "s:others": { "code": "s:wide" } } })");
-
-	SECTION("every crime faction without its own")
+	SECTION("a faction the law doesn't name")
 	{
-		world.ReportCrime("skyrim:murder", kHaafingar);
-		world.ReportCrime("skyrim:murder", kEastmarch);
-		CHECK(world.Charged(kHaafingar) == 1);
-		CHECK(world.Charged(kEastmarch) == 1);
+		SpecWorld world;
+		CHECK(world.core.QueueReport({ .crime = "skyrim:assault", .jurisdiction = kWinterhold }) == 0);
+		CHECK(world.ReportCrime("skyrim:assault", kWinterhold) == 0);
+		world.core.Update();
+		CHECK(world.core.KnownJurisdictions().empty());
+		CHECK(world.game.CountEvents(EventType::kIncidentRecorded) == 0);
+		CHECK(world.core.GetCrimeGold(kWinterhold).Total() == 0);
 	}
-	SECTION("never a faction with its own")
+	SECTION("the empty law")
 	{
-		world.ReportCrime("skyrim:murder", kWhiterun);
-		REQUIRE(world.Known(kWhiterun) == 1);
-		CHECK(world.Charged(kWhiterun) == 0);
+		World world(LawFile::kNone);
+		CHECK(world.Necklace() == 0);
+		CHECK(world.core.KnownJurisdictions().empty());
+	}
+	SECTION("a report waiting to be recorded when the law loses the jurisdiction")
+	{
+		SpecWorld world;
+		REQUIRE(world.core.QueueReport({ .crime = "skyrim:assault", .jurisdiction = kRift }) != 0);
+		REQUIRE(world.core.SetLaw("/jurisdictions/s:rift", "null").empty());
+		world.core.Update();
+		CHECK(world.core.KnownJurisdictions().empty());
+		CHECK(world.core.GetCrimeGold(kRift).Total() == 0);
 	}
 }
 
-TEST_CASE("the jurisdiction without a faction acts as one jurisdiction per crime faction it covers", "[jurisdictions]")
+TEST_CASE("when the law loses a jurisdiction, what it knew, its punishments due and its log go, and what runs for it ends; what it shared stays known where it was shared", "[jurisdictions]")
+{
+	SECTION("what it knew and its punishments due, then nothing when it has a jurisdiction again")
+	{
+		SpecWorld world;
+		world.DueFine(kWhiterun, 25);
+		world.Steal(kWhiterun, 10);
+		REQUIRE(world.core.SetLaw("/jurisdictions/s:whiterun", "null").empty());
+		CHECK(world.core.StateOf(kWhiterun) == nullptr);
+		CHECK(world.core.GetCrimeGold(kWhiterun).Total() == 0);
+		REQUIRE(world.Try(NewJurisdiction("s:whiterun", "CrimeFactionWhiterun")).empty());
+		CHECK(world.core.StateOf(kWhiterun) == nullptr);
+	}
+	SECTION("its log")
+	{
+		SpecWorld world;
+		Arrest(world);
+		REQUIRE(world.core.ChooseResponse("guards:arrest", "guards:resist"));
+		REQUIRE(world.core.SetLaw("/jurisdictions/s:whiterun", "null").empty());
+		CHECK(world.core.StateOf(kWhiterun) == nullptr);
+	}
+	SECTION("the encounter running for it")
+	{
+		SpecWorld world;
+		Arrest(world);
+		REQUIRE(world.core.SetLaw("/jurisdictions/s:whiterun", "null").empty());
+		CHECK(world.core.GetRunningEncounter().empty());
+		CHECK(world.game.CountEvents(EventType::kEncounterEnded) == 1);
+	}
+	SECTION("the custody")
+	{
+		SpecWorld world;
+		world.game.AddGuard(kGuard, kWhiterun).available = false;
+		world.Steal(kWhiterun, 10);
+		REQUIRE(world.core.SubmitTo(kGuard));
+		REQUIRE(world.InCustody(kWhiterun));
+		REQUIRE(world.core.SetLaw("/jurisdictions/s:whiterun", "null").empty());
+		CHECK(world.core.GetCustody().empty());
+	}
+	SECTION("the punishment carried out, as when its punishments due are cleared")
+	{
+		SpecWorld world;
+		world.game.AddGuard(kGuard, kWhiterun).available = false;
+		world.Steal(kWhiterun, 10);
+		REQUIRE(world.core.SubmitTo(kGuard));
+		REQUIRE(world.core.AcceptSentence(world.core.GetSentence()));
+		REQUIRE(world.core.CurrentPunishment() == "skyrim:confiscation");
+		REQUIRE(world.core.SetLaw("/jurisdictions/s:whiterun", "null").empty());
+		CHECK(world.core.CurrentPunishment().empty());
+		CHECK(world.game.CallsOf("punishment ended").size() == 1);
+		CHECK_FALSE(world.core.GetStage());
+	}
+	SECTION("an incident it shared")
+	{
+		SpecWorld world(R"({ "jurisdictions": { "s:whiterun": { "share": { "s": { "with": ["s:rift"] } } } } })");
+		const auto theft = world.Steal(kWhiterun, 10);
+		REQUIRE(world.Knows(kRift, theft));
+		REQUIRE(world.core.SetLaw("/jurisdictions/s:whiterun", "null").empty());
+		CHECK(world.Knows(kRift, theft));
+		CHECK(world.core.GetCrimeGold(kRift).Total() > 0);
+	}
+}
+
+TEST_CASE("a change that leaves a crime faction its jurisdiction keeps what it knows, charged by its rules from then, also when the jurisdiction is renamed", "[jurisdictions]")
 {
 	World world(LawFile::kRealism);
-	const auto theft = world.ReportCrime("skyrim:theft", kRift, Theft(1, 300));  // under skyrim:others
+	const auto theft = world.ReportCrime("skyrim:theft", kFalkreath, Theft(1, 300));
+	REQUIRE(world.Fine(kFalkreath) == 150);
+	world.Law(R"({ "codes": { "t:lenient": { "statutes": { "realism:theft": { "punishments": { "fine": { "params": { "gold": 1 } } } } } } } })", true);
 
-	SECTION("knowledge")
+	SECTION("its code changed")
 	{
-		CHECK(world.Knows(kRift, theft));
-		CHECK(world.Known(kFalkreath) == 0);
+		world.Law(R"({ "jurisdictions": { "skyrim:falkreath": { "code": "t:lenient" } } })", true);
 	}
-	SECTION("charges")
+	SECTION("renamed in the same change, with another code")
 	{
-		CHECK(world.Charged(kRift) == 1);
-		CHECK(world.Charged(kFalkreath) == 0);
-	}
-	SECTION("crime gold")
-	{
-		CHECK(world.core.GetCrimeGold(kRift).Total() == 1);
-		CHECK(world.core.GetCrimeGold(kFalkreath).Total() == 0);
-	}
-	SECTION("custody")
-	{
-		world.game.AddGuard(0xA2, kFalkreath).available = false;
-		CHECK_FALSE(world.core.SubmitTo(0xA2));
-		world.game.AddGuard(0xA1, kRift).available = false;
-		REQUIRE(world.core.SubmitTo(0xA1));
-		CHECK(world.InCustody(kRift));
-		CHECK_FALSE(world.InCustody(kFalkreath));
-	}
-	SECTION("the log")
-	{
-		world.Law(R"({ "enforcement": { "t:others": { "arrest": { "order": 10, "who": { "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } } },
-		               "jurisdictions": { "skyrim:others": { "enforcement": "t:others" } } })",
+		world.Law(R"({ "jurisdictions": { "skyrim:falkreath": null,
+		               "t:falkreath": { "faction": "CrimeFactionFalkreath", "code": "t:lenient", "presenter": "guards:conversation" } } })",
 			true);
-		world.game.AddGuard(0xA1, kRift);
-		world.core.Update();
-		REQUIRE(world.core.GetJurisdiction(world.core.GetRunningEncounter()) == kRift);
-		REQUIRE(world.core.ChooseResponse(world.core.GetRunningEncounter(), "guards:resist"));
-		REQUIRE(world.core.StateOf(kRift));
-		CHECK(world.core.StateOf(kRift)->log.contains("guards:resist"));
-		const auto* falkreath = world.core.StateOf(kFalkreath);
-		CHECK((falkreath == nullptr || falkreath->log.empty()));
 	}
+	CHECK(world.Knows(kFalkreath, theft));
+	CHECK(world.Fine(kFalkreath) == 1);
 }
 
 TEST_CASE("without territory, the territory is the locations that name the jurisdiction's faction", "[jurisdictions]")
@@ -157,17 +203,17 @@ TEST_CASE("with territory, away() is false in the listed locations and those ins
 	}
 }
 
-TEST_CASE("two jurisdictions with the same faction, or two without one, are refused", "[jurisdictions]")
+TEST_CASE("a jurisdiction without a faction, or two with the same faction, are refused", "[jurisdictions]")
 {
 	SpecWorld world;
 
 	SECTION("the same faction")
 	{
-		REQUIRE(world.Try(NewJurisdiction("s:haafingar", "CrimeFactionHaafingar")).empty());
-		CHECK_FALSE(world.Try(NewJurisdiction("s:second", "0x29DB0~Skyrim.esm")).empty());   // Haafingar again
+		REQUIRE(world.Try(NewJurisdiction("s:winterhold", "CrimeFactionWinterhold")).empty());
+		CHECK_FALSE(world.Try(NewJurisdiction("s:second", "0x2816F~Skyrim.esm")).empty());   // Winterhold again
 		CHECK_FALSE(world.Try(NewJurisdiction("s:third", "CrimeFactionWhiterun")).empty());  // s:whiterun's, by its editor ID
 	}
-	SECTION("two without a faction")
+	SECTION("without a faction")
 	{
 		CHECK_FALSE(world.Try(NewJurisdiction("s:second", "")).empty());
 	}

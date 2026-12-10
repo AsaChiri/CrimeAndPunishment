@@ -27,18 +27,18 @@ How mods that touch crime work with CnP and the CnP Starter Pack ([03 §5](03-en
 | new guards in a crime faction | | picked by enforcement rules for that faction's guards, like the game's own |
 | a DLL that ends hostility without a bounty | Zero Bounty Hostility Fix (NM:95989) | works as in the original game, with CnP's answer as the bounty ([03 §3.3](03-engine-integration.md#33-crime-gold-is-an-answer)) |
 
-**Arrest lines.** Vanilla Guard Scenes replaces the game's arrest conversation, so lines that mods add to the game's arrest conversation don't appear. The
+**Arrest lines.** Vanilla Scenes replaces the game's arrest conversation, so lines that mods add to the game's arrest conversation don't appear. The
 fixes of USSEP and USMP are in its lines.
 
 **The original game's scripts:** the Starter Pack's versions of the scripts that add a bounty ([03 §5.3](03-engine-integration.md#53-vanilla-reports))
-are the original scripts with a report added, and Vanilla Guard Scenes' version of `WIDeadBody01`'s quest script also has the player submit. The
+are the original scripts with a report added, and Vanilla Scenes' version of `WIDeadBody01`'s quest script also has the player submit. The
 Unofficial Skyrim Special Edition Patch replaces none of these scripts. A mod that replaces one of them conflicts with it: the one that wins in the
 load order is used, and a patch adds the report to the other.
 
 **Patches** call CnP's API; CnP's log lists the calls that need one ([02 §11](02-architecture.md#11-diagnostics)).
 
 **Not compatible:** mods that change what the engine functions CnP takes over do ([03 §4](03-engine-integration.md#4-hooks)), such as No Crime Teleport RE
-(NM:71691) and PlayerPayCrimeGold Tweak (NM:76493), which hook `PayFine`. With Vanilla Guard Scenes, the move after paying is its param `moveAfterPaying`,
+(NM:71691) and PlayerPayCrimeGold Tweak (NM:76493), which hook `PayFine`. With Vanilla Scenes, the move after paying is its param `moveAfterPaying`,
 in the law.
 
 ## 2. Replaced by law files

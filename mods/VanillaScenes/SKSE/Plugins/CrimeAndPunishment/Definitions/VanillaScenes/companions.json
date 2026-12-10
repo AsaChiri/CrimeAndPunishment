@@ -1,0 +1,26 @@
+// CnP Starter Pack - Vanilla Scenes: the Companions' confrontation over what the player took in Jorrvaskr as an encounter, and the payment that goes
+// on in custody as a presenter (docs/design/03 §5.2).
+{
+  "$schema": "../../../../../../../CrimeAndPunishment/schemas/definitions.schema.json",
+  "encounters": {
+    // A member of the Circle asks the player to pay their debts. Apologizing is submitting, which is always offered besides refusing.
+    "companions:confront": {
+      "title": "$Companions_Confront",
+      "handler": "0x860~VanillaScenes.esp",
+      "alias": "Enforcer",
+      "timeoutHours": 1,
+      "responses": {
+        "companions:refuse": { "label": "$Companions_Refuse", "description": "$Companions_Refuse_Desc" }
+      }
+    }
+  },
+  "presenters": {
+    // The conversation goes on with the member the player submitted to: the player pays, or is sent away when they can't.
+    "companions:payment": {
+      "title": "$Companions_Payment",
+      "handler": "0x860~VanillaScenes.esp",
+      "alias": "Custody",
+      "timeoutHours": 1
+    }
+  }
+}

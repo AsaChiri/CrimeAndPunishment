@@ -1,0 +1,62 @@
+FormKey: 000880:VanillaScenes.esp
+EditorID: VS_BountyCollector
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_BountyCollectorScript
+    Properties:
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Enforcer
+      Object: 000880:VanillaScenes.esp
+      Alias: 0
+    - MutagenObjectType: ScriptObjectProperty
+      Name: Gold001
+      Object: 00000F:Skyrim.esm
+    - MutagenObjectType: ScriptObjectListProperty
+      Name: Holds
+      Objects:
+      - Name: ''
+        Object: 0267EA:Skyrim.esm
+      - Name: ''
+        Object: 02816B:Skyrim.esm
+      - Name: ''
+        Object: 029DB0:Skyrim.esm
+      - Name: ''
+        Object: 0267E3:Skyrim.esm
+      - Name: ''
+        Object: 028170:Skyrim.esm
+      - Name: ''
+        Object: 02816E:Skyrim.esm
+      - Name: ''
+        Object: 02816D:Skyrim.esm
+      - Name: ''
+        Object: 02816C:Skyrim.esm
+      - Name: ''
+        Object: 02816F:Skyrim.esm
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_BountyCollectorHold
+      Object: 000882:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_BountyCollectorPay
+      Object: 000884:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_BountyCollectorPrice
+      Object: 000883:VanillaScenes.esp
+    - MutagenObjectType: ScriptObjectProperty
+      Name: VS_BountyCollectorRefuse
+      Object: 000885:VanillaScenes.esp
+  FileName: ''
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 96
+QuestFormVersion: 0
+TextDisplayGlobals:
+- 000883:VanillaScenes.esp
+NextAliasID: 1
+Aliases:
+- Name: Enforcer
+  Flags:
+  - Optional
+  PackageData:
+  - 000886:VanillaScenes.esp
+  VoiceTypes: Null

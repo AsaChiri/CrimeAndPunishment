@@ -67,14 +67,18 @@ namespace cnp
 
 		std::vector<std::string> ListDefinitions(std::string_view a_path) const;
 
-		// Any thread. The ID is reserved now; the incident is recorded at the next Update or Flush.
+		// Any thread: 0 if the crime isn't registered or the law has no jurisdiction for the report's crime faction. The ID is reserved now; the
+		// incident is recorded at the next Update or Flush, if its crime is still registered and the law still has the jurisdiction then.
 		std::uint32_t QueueReport(Report a_report);
 		// Any thread: whether the crime is registered, so that its reports are taken: a mod defines it, and the law doesn't turn it off (04 §4.1).
 		bool Registered(std::string_view a_crime) const;
-		// Any thread: an ID for a report built in steps, 0 if the crime isn't registered; QueueReport(id, report) sends it.
-		std::uint32_t ReserveReport(std::string_view a_crime);
+		// Any thread: the crime faction a report is made to: the one it names, else its victim's.
+		FormID MadeTo(const Report& a_report) const;
+		// Any thread: an ID for a report built in steps, 0 if the crime isn't registered or the law has no jurisdiction for the crime faction
+		// it is made to; QueueReport(id, report) sends it.
+		std::uint32_t ReserveReport(std::string_view a_crime, FormID a_jurisdiction);
 		void QueueReport(std::uint32_t a_id, Report a_report);
-		std::uint32_t ReportNow(const Report& a_report);
+		std::uint32_t ReportNow(const Report& a_report);  // main thread: 0 if the report isn't taken
 		// Closes the open incidents of a crime, tag or statute ("": all). Punishments due stay due.
 		void Pardon(FormID a_jurisdiction, std::string_view a_name);
 		// Any thread: closes the incident in every jurisdiction. Queued with reports, so it never overtakes one.
@@ -196,7 +200,7 @@ namespace cnp
 		void CheckSaved(Problems& a_errors) const;
 		std::string CommitLaw(Json a_candidate, std::string_view a_path);
 		std::string LogRefused(std::string_view a_path, std::string a_report);  // returns a_report
-		void Record(const Report& a_report, std::uint32_t a_id);
+		bool Record(const Report& a_report, std::uint32_t a_id);                // false if the law has no jurisdiction for its crime faction
 		void ProcessQueue();
 		// Any thread: counts a report in its jurisdiction's crime gold until it is recorded, where the law has the jurisdiction; whether it did.
 		bool CountReport(FormID a_jurisdiction);
@@ -212,6 +216,8 @@ namespace cnp
 		// By a report or a share: the days counted toward forgetting the incidents under the same forget entry start again.
 		void Learned(FormID a_jurisdiction, const Incident& a_incident);
 		void DropUnknown();
+		// Only the law's jurisdictions hold crimes: a crime faction the law gives none loses what it knows, its punishments due and its log.
+		void DropWithoutJurisdiction();
 		const ForgetEntry* ForgetEntryFor(const Jurisdiction& a_jurisdiction, const Incident& a_incident) const;
 		std::vector<Charge> ComputeCharges(FormID a_jurisdiction) const;
 		bool HasSomethingToSentence(FormID a_jurisdiction) const;
@@ -278,6 +284,8 @@ namespace cnp
 
 		std::map<std::uint32_t, Incident> _incidents;
 		std::map<FormID, JurisdictionState> _states;
+		// The jurisdictions left knowing nothing by forgetting or a pardon: Refresh clears their logs once what ran for them has ended.
+		std::set<FormID> _logsToClear;
 		// During a pass of forgetting or sharing: what the jurisdictions knew before it, which `count` reads.
 		const std::map<FormID, JurisdictionState>* _knownBefore = nullptr;
 		std::vector<RecordEntry> _record;

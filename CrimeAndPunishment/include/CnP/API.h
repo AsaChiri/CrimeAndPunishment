@@ -146,7 +146,8 @@ namespace CnP::API
 		// The listener stays registered for the session.
 		virtual void Listen(IListener* a_listener, EventMask a_mask) noexcept = 0;
 
-		// Any thread, queued in order with reports. Report returns the incident's ID, or 0 if the crime isn't registered: no mod defines it, or the law turns it off.
+		// Any thread, queued in order with reports. Report returns the incident's ID, or 0 if the crime isn't registered (no mod defines it, or
+		// the law turns it off), or the law has no jurisdiction for the crime faction: the one it names, else the victim's.
 		virtual ID Report(const IncidentDesc& a_incident) noexcept = 0;
 		virtual void PardonIncident(ID a_incident) noexcept = 0;
 
@@ -158,8 +159,8 @@ namespace CnP::API
 		virtual void ClearPunishmentsDue(FormID a_jurisdiction, const char* a_punishment) noexcept = 0;
 
 		// ---- The law and the definitions ----
-		// Paths are JSON Pointers; files are Laws/<file>.json. A change returns false when it is refused: the law stays as it was, and the
-		// errors go to a_errors, which may be null.
+		// Paths are JSON Pointers; files are Laws/<file>.json, named without folder or extension. A change returns false when it is refused:
+		// the law stays as it was, and the errors go to a_errors, which may be null.
 		virtual const char* GetLaw(const char* a_path, IScratch& a_scratch) const noexcept = 0;  // "" if there is nothing
 		virtual void ListLaw(const char* a_path, IStringSink& a_names) const noexcept = 0;
 		virtual bool SetLaw(const char* a_path, const char* a_json, IErrorSink* a_errors) noexcept = 0;

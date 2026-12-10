@@ -277,11 +277,11 @@ TEST_CASE("forms are saved as plugin name plus local ID, so the same form is fou
 	SpecWorld w;
 	const auto assault = w.core.ReportNow({ .crime = "skyrim:assault", .victim = kHunters, .jurisdiction = kWhiterun });
 	const auto saved = w.core.Save();
-	CHECK(saved.dump().find("0x805~hunters.esp") != std::string::npos);
+	CHECK(saved.dump().find("0x805~Hunters.esp") != std::string::npos);
 
 	World moved(LawFile::kNone);
 	constexpr FormID kHuntersOnePlaceLater = 0x06000805;
-	moved.game.forms["0x805~hunters.esp"] = kHuntersOnePlaceLater;
+	moved.game.forms["0x805~Hunters.esp"] = kHuntersOnePlaceLater;
 	Problems problems;
 	REQUIRE(moved.core.Load(saved, problems));
 	REQUIRE(moved.core.FindIncident(assault));
@@ -294,7 +294,7 @@ TEST_CASE("a saved form that no longer exists, such as a victim from a removed p
 	const auto assault = w.core.ReportNow({ .crime = "skyrim:assault", .victim = kHunters, .jurisdiction = kWhiterun });
 
 	World removed(LawFile::kNone);
-	removed.game.forms.erase("0x805~hunters.esp");
+	removed.game.forms.erase("0x805~Hunters.esp");
 	Problems problems;
 	REQUIRE(removed.core.Load(w.core.Save(), problems));
 	REQUIRE(removed.core.FindIncident(assault));
@@ -325,4 +325,30 @@ TEST_CASE("a form created in play that the game deletes names none from then on,
 	const auto later = w.core.ReportNow({ .crime = "skyrim:assault", .victim = kSpawned, .jurisdiction = kWhiterun });
 	REQUIRE(w.core.FindIncident(later));
 	CHECK(w.core.FindIncident(later)->victim == kSpawned);
+}
+
+TEST_CASE("a report waiting to be recorded is saved, and recorded after the load only if its crime is still registered then", "[saves]")
+{
+	World w;
+	const auto id = w.core.QueueReport({ .crime = "skyrim:theft", .jurisdiction = kWhiterun, .fields = Theft(1, 300) });
+	REQUIRE(id != 0);
+	auto saved = w.core.Save();
+
+	SECTION("registered: recorded")
+	{
+		const auto other = Reload(w);
+		CHECK(other->core.GetCrimeGold(kWhiterun).Total() == 1);
+		other->core.Flush();
+		CHECK(other->Knows(kWhiterun, id));
+	}
+	SECTION("the law turns its crime off: dropped")
+	{
+		saved["law"]["law"]["crimes"]["skyrim:theft"] = { { "off", true } };
+		World other(LawFile::kNone);
+		Problems problems;
+		REQUIRE(other.core.Load(saved, problems));
+		other.core.Flush();
+		CHECK(other.core.GetIncidents(kWhiterun).empty());
+		CHECK(other.core.GetCrimeGold(kWhiterun).Total() == 0);
+	}
 }

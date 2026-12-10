@@ -1,0 +1,8 @@
+FormKey: 00082F:VanillaScenes.esp
+EditorID: VS_FrameSubmit
+Name:
+  TargetLanguage: English
+  Value: I'll come quietly.
+Branch: 00082D:VanillaScenes.esp
+Quest: 000812:VanillaScenes.esp
+SubtypeName: CUST

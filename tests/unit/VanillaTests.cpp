@@ -10,13 +10,30 @@ using namespace cnp::test;
 
 namespace
 {
-	constexpr FormID kFactionWithoutJurisdiction = 0x000C0001;
-	constexpr FormID kSecondFactionWithoutJurisdiction = 0x000C0002;
+	constexpr FormID kCompanions = 0x00048362;
+	constexpr FormID kImperialLegion = 0x00028848;
+	constexpr FormID kStormcloaks = 0x00028849;
+	// Crime factions the Vanilla law doesn't name: the game's HousecarlWhiterunCrimeFaction, without guards, and one a mod adds.
+	constexpr FormID kHousecarlWhiterun = 0x0010336E;
+	constexpr FormID kModsFaction = 0x000C0001;
 
 	constexpr std::array kJurisdictionsWithJail{ kWhiterun, kRift, kHaafingar, kEastmarch, kFalkreath, kPale, kHjaalmarch, kReach, kWinterhold, kRavenRock };
-	constexpr std::array kJurisdictionsWithFaction{ kWhiterun, kRift, kHaafingar, kEastmarch, kFalkreath, kPale, kHjaalmarch, kReach, kWinterhold, kRavenRock, kOrcs };
+	constexpr std::array kHoldsRavenRockAndOrcs{ kWhiterun, kRift, kHaafingar, kEastmarch, kFalkreath, kPale, kHjaalmarch, kReach, kWinterhold, kRavenRock, kOrcs };
 
 	constexpr std::string_view kArrest = "guards:arrest";
+	constexpr std::string_view kConfront = "companions:confront";
+	constexpr std::string_view kRefuse = "companions:refuse";
+	constexpr std::string_view kPayment = "companions:payment";
+	constexpr FormID kCircle = 0x00109C71;  // CompanionsCirclePlusKodlak
+
+	// A member of the Companions' Circle, who is one of their guards, at a distance from the player, not seeing them.
+	Npc& AddCircleMember(World& a_world, FormID a_id, double a_distance)
+	{
+		auto& member = a_world.game.AddGuard(a_id, kCompanions, a_distance);
+		member.factions.insert(kCircle);
+		member.seesPlayer = false;
+		return member;
+	}
 	constexpr std::string_view kAttack = "guards:attack";
 	constexpr std::string_view kGuild = "vanilla:guild_influence";
 
@@ -104,8 +121,8 @@ namespace
 			if (a_installed.vanillaReports) {
 				definitions.LoadDirectory(Data(std::string(kVanillaReportsFolder) + "/Definitions"), problems);
 			}
-			if (a_installed.vanillaGuardScenes) {
-				definitions.LoadDirectory(Data(std::string(kVanillaGuardScenesFolder) + "/Definitions"), problems);
+			if (a_installed.vanillaScenes) {
+				definitions.LoadDirectory(Data(std::string(kVanillaScenesFolder) + "/Definitions"), problems);
 			}
 			if (a_installed.examples) {
 				definitions.LoadDirectory(Data("tests/unit/data/Definitions"), problems);
@@ -204,13 +221,14 @@ TEST_CASE("flat fines, violent or not; no escape statute in the Reach", "[vanill
 	}
 }
 
-TEST_CASE("the holds, Raven Rock and the Orc strongholds each send their own guards; every other crime faction has no enforcement; "
-		  "nothing is forgotten or shared; the presenter is guards:conversation",
+TEST_CASE("the holds, Raven Rock and the Orc strongholds each send their own guards; the Legion's and the Stormcloaks' soldiers attack; the "
+		  "Companions' Circle comes; the game's other crime factions have no jurisdiction; nothing is forgotten or shared; the presenter is "
+		  "guards:conversation, and the Companions' companions:payment",
 	"[vanilla]")
 {
 	SECTION("each of the nine holds, Raven Rock and the Orc strongholds charges a murder there and sends its own guard")
 	{
-		for (const FormID hold : kJurisdictionsWithFaction) {
+		for (const FormID hold : kHoldsRavenRockAndOrcs) {
 			CAPTURE(hold);
 			World w;
 			const auto guard = HoldGuardBehindOthers(w, hold);
@@ -220,23 +238,51 @@ TEST_CASE("the holds, Raven Rock and the Orc strongholds each send their own gua
 			CHECK(w.Enforcer() == guard);
 		}
 	}
-	SECTION("every other crime faction: charged by the jurisdiction without a faction, and nobody comes, not even its guards")
+	SECTION("the Companions: a theft in Jorrvaskr is charged, and a member of their Circle comes; their other members don't")
 	{
 		World w;
-		w.game.AddGuard(0xC1, kFactionWithoutJurisdiction, 100);
-		w.game.AddGuard(0xC2, kSecondFactionWithoutJurisdiction, 100);
-		for (const FormID faction : { kFactionWithoutJurisdiction, kSecondFactionWithoutJurisdiction }) {
-			CAPTURE(faction);
-			w.ReportCrime("skyrim:murder", faction);
-			CHECK(w.Charged(faction) == 1);
+		w.game.AddGuard(0xC1, kCompanions, 100);
+		w.ReportCrime("skyrim:theft", kCompanions, Theft(1, 100));
+		CHECK(w.Charged(kCompanions) == 1);
+		CHECK(w.core.GetCrimeGold(kCompanions).Total() > 0);
+		CHECK(w.core.GetRunningEncounter().empty());
+		AddCircleMember(w, 0xD1, 100);
+		w.Advance(1.0 / 24);
+		CHECK(w.core.GetRunningEncounter() == kConfront);
+		CHECK(w.Enforcer() == 0xD1);
+	}
+	SECTION("the Legion and the Stormcloaks: a theft in their camps is charged, and their soldier who sees the player attacks; one who doesn't "
+			"see the player doesn't")
+	{
+		for (const FormID camp : { kImperialLegion, kStormcloaks }) {
+			CAPTURE(camp);
+			World w;
+			w.game.AddGuard(0xC1, camp, 100).seesPlayer = false;
+			w.ReportCrime("skyrim:theft", camp, Theft(1, 100));
+			CHECK(w.Charged(camp) == 1);
+			CHECK(w.core.GetCrimeGold(camp).Total() > 0);
 			CHECK(w.core.GetRunningEncounter().empty());
+			w.game.AddGuard(0xC2, camp, 100);
+			w.Advance(1.0 / 24);
+			CHECK(w.core.GetRunningEncounter() == kAttack);
+			CHECK(w.Enforcer() == 0xC2);
+		}
+	}
+	SECTION("the game's other crime factions, and a mod's: their reports are dropped")
+	{
+		World w;
+		for (const FormID faction : { kHousecarlWhiterun, kModsFaction }) {
+			CAPTURE(faction);
+			CHECK(w.ReportCrime("skyrim:murder", faction) == 0);
+			CHECK(w.Known(faction) == 0);
+			CHECK(w.core.GetCrimeGold(faction).Total() == 0);
 		}
 	}
 	SECTION("nothing is forgotten or shared: after 300 days, each knows its own crimes and no other's")
 	{
 		World w;
-		std::vector<FormID> factions(kJurisdictionsWithFaction.begin(), kJurisdictionsWithFaction.end());
-		factions.push_back(kFactionWithoutJurisdiction);
+		std::vector<FormID> factions(kHoldsRavenRockAndOrcs.begin(), kHoldsRavenRockAndOrcs.end());
+		factions.insert(factions.end(), { kImperialLegion, kStormcloaks, kCompanions });
 		for (const FormID faction : factions) {
 			w.ReportCrime("skyrim:theft", faction, Theft(1, 100));
 			for (const std::string_view crime : { "skyrim:pickpocket", "skyrim:trespass", "skyrim:assault", "skyrim:murder", "skyrim:werewolf", "skyrim:jail_escape" }) {
@@ -251,11 +297,15 @@ TEST_CASE("the holds, Raven Rock and the Orc strongholds each send their own gua
 			CHECK(w.Known(faction) == 7);
 		}
 	}
-	SECTION("each names the presenter guards:conversation, with moveAfterPaying true, but false in the Orc strongholds")
+	SECTION("the Companions name the presenter companions:payment; the others guards:conversation, with moveAfterPaying true where the faction "
+			"has a jail: not in the Orc strongholds or the camps")
 	{
 		World w;
-		std::vector<FormID> factions(kJurisdictionsWithFaction.begin(), kJurisdictionsWithFaction.end());
-		factions.push_back(kFactionWithoutJurisdiction);
+		w.ReportCrime("skyrim:pickpocket", kCompanions);
+		REQUIRE(w.Custody(kCompanions));
+		CHECK(w.core.GetCustody() == kPayment);
+		std::vector<FormID> factions(kHoldsRavenRockAndOrcs.begin(), kHoldsRavenRockAndOrcs.end());
+		factions.insert(factions.end(), { kImperialLegion, kStormcloaks });
 		for (const FormID faction : factions) {
 			w.ReportCrime("skyrim:pickpocket", faction);
 		}
@@ -263,7 +313,8 @@ TEST_CASE("the holds, Raven Rock and the Orc strongholds each send their own gua
 			CAPTURE(faction);
 			REQUIRE(w.Custody(faction));
 			CHECK(w.core.GetCustody() == "guards:conversation");
-			CHECK(w.core.GetParamFloat("guards:conversation", "moveAfterPaying") == (faction == kOrcs ? 0 : 1));
+			const bool jail = std::ranges::find(kJurisdictionsWithJail, faction) != kJurisdictionsWithJail.end();
+			CHECK(w.core.GetParamFloat("guards:conversation", "moveAfterPaying") == (jail ? 1 : 0));
 		}
 	}
 }
@@ -304,7 +355,7 @@ TEST_CASE("rule 1 comes first by order, then rules 2, 3 and 4: the hold's guards
 		REQUIRE(w.core.GetRunningEncounter() == kArrest);
 		CHECK(w.Enforcer() == 0xA1);
 	}
-	SECTION("after the player resisted and Vanilla Guard Scenes cancelled the arrest, a guard who sees the player attacks, for about two hours")
+	SECTION("after the player resisted and Vanilla Scenes cancelled the arrest, a guard who sees the player attacks, for about two hours")
 	{
 		World w;
 		w.game.AddGuard(0xA1, kWhiterun);
@@ -601,8 +652,8 @@ TEST_CASE("the fine converts as a whole to jail where there is a jail; confiscat
 	}
 	SECTION("the fine converts in the nine holds and Raven Rock, not in the Orc strongholds or for any other crime faction")
 	{
-		std::vector<FormID> factions(kJurisdictionsWithFaction.begin(), kJurisdictionsWithFaction.end());
-		factions.push_back(kFactionWithoutJurisdiction);
+		std::vector<FormID> factions(kHoldsRavenRockAndOrcs.begin(), kHoldsRavenRockAndOrcs.end());
+		factions.insert(factions.end(), { kImperialLegion, kStormcloaks, kCompanions });
 		for (const FormID faction : factions) {
 			w.ReportCrime("skyrim:pickpocket", faction);
 		}
@@ -762,12 +813,13 @@ TEST_CASE("in the Orc strongholds only guards:resist can be used", "[vanilla]")
 	CHECK(w.core.GetResponses(kArrest) == std::vector<Id>{ "guards:resist" });
 }
 
-TEST_CASE("the Vanilla law file needs Vanilla Reports' and Vanilla Guard Scenes' definitions", "[vanilla]")
+TEST_CASE("the Vanilla law file needs Vanilla Reports' and Vanilla Scenes' definitions", "[vanilla]")
 {
 	constexpr std::array<std::string_view, 8> kCrimes{ "skyrim:theft", "skyrim:pickpocket", "skyrim:trespass", "skyrim:assault", "skyrim:murder",
 		"skyrim:werewolf", "skyrim:disturbing_the_peace", "skyrim:obstruction" };
-	constexpr std::array<std::string_view, 9> kGuardScenes{ "guards:arrest", "guards:attack", "guards:conversation", "guards:resist", "guards:bribe",
-		"guards:persuade", "guards:influence", "guards:never_mind", "moveAfterPaying" };
+	constexpr std::array<std::string_view, 15> kScenes{ "guards:arrest", "guards:attack", "guards:conversation", "guards:resist", "guards:bribe",
+		"guards:persuade", "guards:influence", "guards:never_mind", "moveAfterPaying", "companions:confront", "companions:refuse", "companions:payment",
+		"collector:demand", "collector:pay", "collector:refuse" };
 
 	SECTION("with Vanilla Reports' definitions: it imports into the empty law, and a save with it loads")
 	{
@@ -794,10 +846,10 @@ TEST_CASE("the Vanilla law file needs Vanilla Reports' and Vanilla Guard Scenes'
 			CHECK(!NamesIgnoringCase(text, "skyrim:jail_escape"));
 		}
 	}
-	SECTION("without Vanilla Guard Scenes' definitions: refused, and a save with it stops CnP; the errors name its encounters, presenter, "
+	SECTION("without Vanilla Scenes' definitions: refused, and a save with it stops CnP; the errors name its encounters, presenters, "
 			"responses and moveAfterPaying")
 	{
-		Installation game(Installed{ .vanillaGuardScenes = false, .examples = false });
+		Installation game(Installed{ .vanillaScenes = false, .examples = false });
 		const auto error = game.ImportVanillaLaw();
 		CHECK(!error.empty());
 		Problems problems;
@@ -805,9 +857,170 @@ TEST_CASE("the Vanilla law file needs Vanilla Reports' and Vanilla Guard Scenes'
 		CHECK(game.core.Stopped());
 		for (const auto& text : { error, Describe(game.core.Errors()) }) {
 			CAPTURE(text);
-			for (const auto name : kGuardScenes) {
+			for (const auto name : kScenes) {
 				CHECK(NamesIgnoringCase(text, name));
 			}
 		}
+	}
+}
+
+TEST_CASE("the Companions' Circle asks the player to pay for a crime in Jorrvaskr: a member within 4000 units comes for a crime reported after "
+		  "the last confrontation ended, and one the player talks to asks again; after the player refuses, a member who sees them attacks for a "
+		  "new crime; paying settles it",
+	"[vanilla]")
+{
+	World w;
+	auto& member = AddCircleMember(w, 0xD1, 5000);
+	w.ReportCrime("skyrim:theft", kCompanions, Theft(1, 100));
+	w.Advance(1.0 / 24);
+	REQUIRE(w.core.GetRunningEncounter().empty());
+
+	SECTION("a member within 4000 units comes, once: not again for the same crime once the confrontation ended")
+	{
+		member.distance = 1000;
+		w.Advance(1.0 / 24);
+		CHECK(w.core.GetRunningEncounter() == kConfront);
+		CHECK(w.Enforcer() == 0xD1);
+		w.core.CancelEncounter(kConfront);
+		w.Advance(1.0 / 24);
+		CHECK(w.core.GetRunningEncounter().empty());
+	}
+	SECTION("a member the player talks to asks them to pay, while anything is charged")
+	{
+		member.inDialogueWithPlayer = true;
+		CHECK(w.core.RequestEncounter(0xD1) == kConfront);
+	}
+	SECTION("refusing can be chosen; once the player refused, a member who sees them attacks for a crime reported after the refusal, not for one before")
+	{
+		member.distance = 1000;
+		w.Advance(1.0 / 24);
+		REQUIRE(w.core.GetRunningEncounter() == kConfront);
+		REQUIRE(w.core.ChooseResponse(kConfront, kRefuse));
+		w.core.CancelEncounter(kConfront);
+		member.seesPlayer = true;
+		w.Advance(1.0 / 24);
+		CHECK(w.core.GetRunningEncounter().empty());
+		w.ReportCrime("skyrim:theft", kCompanions, Theft(1, 100));
+		w.Advance(1.0 / 24);
+		CHECK(w.core.GetRunningEncounter() == kAttack);
+		CHECK(w.Enforcer() == 0xD1);
+	}
+	SECTION("submitting puts the player in the custody of companions:payment; once they paid, a new crime brings a member to ask again, not an attack")
+	{
+		member.distance = 1000;
+		w.Advance(1.0 / 24);
+		REQUIRE(w.core.ChooseResponse(kConfront, kRefuse));
+		w.core.CancelEncounter(kConfront);
+		member.inDialogueWithPlayer = true;
+		REQUIRE(w.core.RequestEncounter(0xD1) == kConfront);
+		REQUIRE(w.core.SubmitTo(0xD1));
+		CHECK(w.core.GetCustody() == kPayment);
+		REQUIRE(w.core.AcceptSentence(w.core.GetSentence()));
+		while (!w.core.CurrentPunishment().empty()) {
+			w.Done();
+		}
+		member.inDialogueWithPlayer = false;
+		member.seesPlayer = true;
+		w.ReportCrime("skyrim:theft", kCompanions, Theft(1, 100));
+		CHECK(w.core.GetRunningEncounter() == kConfront);
+	}
+}
+
+TEST_CASE("the holds' bounty collector comes for a murder or a werewolf sighting, or for ten incidents or more, while the player is outside the "
+		  "hold's territory, at most once a day; his price is 1000 for each murder and werewolf sighting and 200 for each open incident; after "
+		  "the player refused, he attacks if he sees them, for about two hours",
+	"[vanilla]")
+{
+	constexpr std::string_view kDemand = "collector:demand";
+	World w;
+	// Vanilla Scenes' collector, brought near the player while he is wanted.
+	auto& collector = w.game.npcs.emplace_back(Npc{ .id = 0xE1, .factions = { kCollectorFaction }, .distance = 3000, .seesPlayer = false });
+
+	SECTION("a murder in Whiterun: he is wanted, and comes for Whiterun")
+	{
+		collector.available = false;
+		w.ReportCrime("skyrim:murder", kWhiterun);
+		CHECK(w.core.IsEnforcerWanted(0xE1));
+		CHECK(w.core.GetRunningEncounter().empty());
+		collector.available = true;
+		w.Advance(1.0 / 24);
+		CHECK(w.core.GetRunningEncounter() == kDemand);
+		CHECK(w.Enforcer() == 0xE1);
+		CHECK(w.core.GetJurisdiction(kDemand) == kWhiterun);
+	}
+	SECTION("a werewolf sighting: he comes")
+	{
+		w.ReportCrime("skyrim:werewolf", kRift);
+		CHECK(w.core.GetRunningEncounter() == kDemand);
+	}
+	SECTION("in the hold's territory: he isn't wanted")
+	{
+		w.game.present.insert(kWhiterun);
+		w.ReportCrime("skyrim:murder", kWhiterun);
+		CHECK(!w.core.IsEnforcerWanted(0xE1));
+		CHECK(w.core.GetRunningEncounter().empty());
+	}
+	SECTION("nine thefts: he isn't wanted; the tenth: he comes")
+	{
+		for (int i = 0; i < 9; ++i) {
+			w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 100));
+		}
+		CHECK(!w.core.IsEnforcerWanted(0xE1));
+		w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 100));
+		CHECK(w.core.GetRunningEncounter() == kDemand);
+	}
+	SECTION("once his demand ended, not again within a day")
+	{
+		w.ReportCrime("skyrim:murder", kWhiterun);
+		REQUIRE(w.core.GetRunningEncounter() == kDemand);
+		w.core.CancelEncounter(kDemand);
+		w.Advance(0.5);
+		CHECK(w.core.GetRunningEncounter().empty());
+		CHECK(!w.core.IsEnforcerWanted(0xE1));
+		w.Advance(0.6);
+		CHECK(w.core.GetRunningEncounter() == kDemand);
+	}
+	SECTION("his price for a murder and two thefts: 1600")
+	{
+		w.ReportCrime("skyrim:murder", kWhiterun);
+		w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 100));
+		w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 100));
+		REQUIRE(w.core.GetRunningEncounter() == kDemand);
+		CHECK(CanRespond(w.core, kDemand, "collector:pay"));
+		CHECK(w.core.GetParamFloat("collector:pay", "price") == 1600);
+	}
+	SECTION("once the player refused, he attacks when he sees them within two hours, not after")
+	{
+		w.ReportCrime("skyrim:murder", kWhiterun);
+		REQUIRE(w.core.GetRunningEncounter() == kDemand);
+		REQUIRE(w.core.ChooseResponse(kDemand, "collector:refuse"));
+		w.core.CancelEncounter(kDemand);
+		w.Advance(1.0 / 24);
+		CHECK(w.core.GetRunningEncounter().empty());
+		CHECK(w.core.IsEnforcerWanted(0xE1));
+
+		SECTION("seen within two hours: he attacks")
+		{
+			collector.seesPlayer = true;
+			w.Advance(1.0 / 24);
+			CHECK(w.core.GetRunningEncounter() == kAttack);
+			CHECK(w.Enforcer() == 0xE1);
+		}
+		SECTION("seen after three hours: nothing")
+		{
+			w.Advance(2.0 / 24);
+			collector.seesPlayer = true;
+			w.Advance(1.0 / 24);
+			CHECK(w.core.GetRunningEncounter().empty());
+		}
+	}
+	SECTION("paying pardons the hold: nothing is left to sentence, the demand ends, and he isn't wanted")
+	{
+		w.ReportCrime("skyrim:murder", kWhiterun);
+		REQUIRE(w.core.ChooseResponse(kDemand, "collector:pay"));
+		w.core.Pardon(kWhiterun, "");
+		w.Advance(1.0 / 24);
+		CHECK(w.core.GetRunningEncounter().empty());
+		CHECK(!w.core.IsEnforcerWanted(0xE1));
 	}
 }

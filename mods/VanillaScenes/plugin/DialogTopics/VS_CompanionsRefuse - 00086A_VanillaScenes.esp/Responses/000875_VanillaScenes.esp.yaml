@@ -1,0 +1,14 @@
+FormKey: 000875:VanillaScenes.esp
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+ResponseData: 0FF230:Skyrim.esm
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+    ReferenceAliasIndex: 1

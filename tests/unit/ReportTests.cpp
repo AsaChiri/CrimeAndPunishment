@@ -141,37 +141,6 @@ TEST_CASE("days_known counts from when the jurisdiction learned of the incident,
 	}
 }
 
-TEST_CASE("what each crime faction knows is kept whatever the law says", "[reports]")
-{
-	SECTION("a faction without a jurisdiction: kept, and charged with its days once it has one")
-	{
-		World world(LawFile::kNone);
-		const auto id = world.ReportCrime("skyrim:theft", kRift, Theft(1, 300));
-		REQUIRE(world.core.StateOf(kRift));
-		CHECK(world.core.StateOf(kRift)->known.contains(id));
-		world.Advance(1);
-		world.Law(kSpecLaw);
-		CHECK(world.Charged(kRift) == 1);
-		REQUIRE(world.core.Charges(kRift).size() == 1);
-		CHECK(world.core.Charges(kRift).front().day == 10);
-		CHECK(world.core.Charges(kRift).front().learned == 10);
-	}
-	SECTION("Falkreath given its own jurisdiction, and then without it again")
-	{
-		World world(LawFile::kRealism);
-		const auto id = world.ReportCrime("skyrim:theft", kFalkreath, Theft(1, 300));
-		REQUIRE(world.Fine(kFalkreath) == 150);  // skyrim:others
-		world.Law(R"({ "codes": { "t:lenient": { "statutes": { "realism:theft": { "punishments": { "fine": { "params": { "gold": 1 } } } } } } },
-		               "jurisdictions": { "t:falkreath": { "faction": "CrimeFactionFalkreath", "code": "t:lenient", "presenter": "guards:conversation" } } })",
-			true);
-		CHECK(world.Knows(kFalkreath, id));
-		CHECK(world.Fine(kFalkreath) == 1);
-		world.Law(R"({ "jurisdictions": { "t:falkreath": null } })", true);
-		CHECK(world.Knows(kFalkreath, id));
-		CHECK(world.Fine(kFalkreath) == 150);  // skyrim:others
-	}
-}
-
 TEST_CASE("a report of a crime that isn't installed gets no ID, and nothing is recorded", "[reports]")
 {
 	World world(LawFile::kNone, Installed{ .examples = false });

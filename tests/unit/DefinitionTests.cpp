@@ -158,7 +158,7 @@ TEST_CASE("CnP's built-in definitions are skyrim:jail_escape and the engine's fi
 {
 	SECTION("the built-in definitions")
 	{
-		World w(LawFile::kNone, Installed{ .vanillaReports = false, .vanillaGuardScenes = false, .examples = false });
+		World w(LawFile::kNone, Installed{ .vanillaReports = false, .vanillaScenes = false, .examples = false });
 		CHECK(w.core.ListDefinitions("/crimes") == std::vector<std::string>{ "skyrim:jail_escape" });
 		CHECK(Sorted(w.core.ListDefinitions("/punishments")) == std::vector<std::string>{ "skyrim:confiscation", "skyrim:fine", "skyrim:jail" });
 		CHECK(w.core.ListDefinitions("/encounters").empty());
@@ -167,20 +167,22 @@ TEST_CASE("CnP's built-in definitions are skyrim:jail_escape and the engine's fi
 	SECTION("without Vanilla Reports' definitions, skyrim:theft can't be reported, and skyrim:jail_escape can")
 	{
 		World w(LawFile::kNone, Installed{ .vanillaReports = false });
+		w.Law(R"({ "codes": { "t:none": { "statutes": {} } },
+		           "jurisdictions": { "t:whiterun": { "faction": "CrimeFactionWhiterun", "code": "t:none", "presenter": "guards:conversation" } } })");
 		CHECK(w.ReportCrime("skyrim:theft", kWhiterun, Theft(1, 300)) == 0);
 		CHECK(w.ReportCrime("skyrim:jail_escape", kWhiterun) != 0);
 	}
 }
 
-TEST_CASE("the built-in definitions load without errors, and so do Vanilla Reports', Vanilla Guard Scenes' and the example definitions with them", "[definitions]")
+TEST_CASE("the built-in definitions load without errors, and so do Vanilla Reports', Vanilla Scenes' and the example definitions with them", "[definitions]")
 {
 	SECTION("the built-in definitions alone")
 	{
-		World w(LawFile::kNone, Installed{ .vanillaReports = false, .vanillaGuardScenes = false, .examples = false });
+		World w(LawFile::kNone, Installed{ .vanillaReports = false, .vanillaScenes = false, .examples = false });
 		CHECK_FALSE(w.core.Stopped());
 		CHECK(w.core.Errors().empty());
 	}
-	SECTION("with Vanilla Reports', Vanilla Guard Scenes' and the example definitions")
+	SECTION("with Vanilla Reports', Vanilla Scenes' and the example definitions")
 	{
 		World w(LawFile::kNone);
 		CHECK_FALSE(w.core.Stopped());
@@ -249,4 +251,10 @@ TEST_CASE("a definition given a second time, by any mod, stops CnP", "[definitio
 			CHECK(StoppedWithErrors(w));
 		}
 	}
+}
+
+TEST_CASE("player-visible text isn't empty: a response with an empty label stops CnP", "[definitions]")
+{
+	Installing w("ResponseEmptyLabel");
+	CHECK(StoppedWithErrors(w));
 }

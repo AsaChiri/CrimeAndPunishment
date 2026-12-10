@@ -1,0 +1,8 @@
+FormKey: 000825:VanillaScenes.esp
+EditorID: VS_ArrestPersuade
+Name:
+  TargetLanguage: English
+  Value: Any chance I could talk you into overlooking this? (Persuade)
+Branch: 000820:VanillaScenes.esp
+Quest: 000800:VanillaScenes.esp
+SubtypeName: CUST

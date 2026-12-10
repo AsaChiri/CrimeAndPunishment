@@ -156,10 +156,12 @@ namespace cnp::bridge
 
 	std::uint32_t Runtime::BeginReport(std::string_view a_crime, FormID a_victim, FormID a_jurisdiction)
 	{
-		const auto id = _core.ReserveReport(a_crime);
+		Report report{ .crime = std::string(a_crime), .victim = a_victim, .jurisdiction = a_jurisdiction };
+		report.jurisdiction = _core.MadeTo(report);
+		const auto id = _core.ReserveReport(a_crime, report.jurisdiction);
 		if (id) {
 			const std::lock_guard lock(_reportsLock);
-			_reports[id] = Report{ .crime = std::string(a_crime), .victim = a_victim, .jurisdiction = a_jurisdiction };
+			_reports[id] = std::move(report);
 		}
 		return id;
 	}

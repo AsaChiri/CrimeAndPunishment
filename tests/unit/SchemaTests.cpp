@@ -237,3 +237,20 @@ TEST_CASE("a law punishment entry has order, merge (sum, max or an expression) a
 		}
 	}
 }
+
+TEST_CASE("player-visible text isn't empty: a modifier's or conversion's label, a statute's title", "[schema]")
+{
+	const Cases empty{
+		{ "a modifier's label", R"({ "modifiers": { "s:m": { "label": "", "effects": { "keep": { "remove": { "punishment": "skyrim:confiscation" } } } } } })" },
+		{ "a conversion's label", R"({ "punishments": { "skyrim:fine": { "conversions": { "serve": { "label": "" } } } } })" },
+		{ "a statute's title", R"({ "statutes": { "s:theft": { "title": "" } } })" },
+		{ "a statute's title in a code", R"({ "codes": { "s:code": { "statutes": { "s:theft": { "title": "" } } } } })" }
+	};
+	for (const auto& [name, patch] : empty) {
+		DYNAMIC_SECTION(name << " that is empty is rejected")
+		{
+			SpecWorld w;
+			CHECK_FALSE(w.Try(patch).empty());
+		}
+	}
+}

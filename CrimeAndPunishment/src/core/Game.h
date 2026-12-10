@@ -29,7 +29,7 @@ namespace cnp
 		std::string alias;    // the enforcer alias; "" if none
 	};
 
-	// Every call is made on the main thread.
+	// Every call is made on the main thread, except where one says otherwise.
 	class IGame
 	{
 	public:
@@ -50,6 +50,7 @@ namespace cnp
 		virtual double ActorValue(FormID a_actor, std::string_view a_name) const = 0;
 		// a_what: "faction", "perk", "keyword", "item" (count) or "worn".
 		virtual double ActorHas(FormID a_actor, std::string_view a_what, FormID a_form) const = 0;
+		// Any thread: a report naming only its victim is made to the victim's crime faction when it is reported.
 		virtual FormID CrimeFactionOf(FormID a_actor) const = 0;
 
 		// Whether the player is outside the jurisdiction: its territory, or the locations that name its faction.

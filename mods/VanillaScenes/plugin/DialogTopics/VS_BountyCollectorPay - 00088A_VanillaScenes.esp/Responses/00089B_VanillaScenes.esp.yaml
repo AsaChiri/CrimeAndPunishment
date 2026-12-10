@@ -1,0 +1,36 @@
+FormKey: 00089B:VanillaScenes.esp
+VirtualMachineAdapter:
+  Scripts:
+  - Name: VS_TIF_BountyCollectorPay
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: VS_TIF_BountyCollectorPay
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: VS_TIF_BountyCollectorPay
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+FavorLevel: None
+Responses:
+- Emotion: Happy
+  EmotionValue: 60
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: I will make sure this gets back to the Jarl. Minus my cut, of course. Consider your name cleared, for now.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetIsAliasRefConditionData
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetGlobalValueConditionData
+    Global: 000884:VanillaScenes.esp
+  ComparisonValue: 1

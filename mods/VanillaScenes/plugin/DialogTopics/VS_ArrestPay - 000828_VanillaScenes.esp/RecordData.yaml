@@ -1,0 +1,8 @@
+FormKey: 000828:VanillaScenes.esp
+EditorID: VS_ArrestPay
+Name:
+  TargetLanguage: English
+  Value: I'll pay off my bounty. (<Global=VS_Fine> gold)
+Branch: 000820:VanillaScenes.esp
+Quest: 000800:VanillaScenes.esp
+SubtypeName: CUST

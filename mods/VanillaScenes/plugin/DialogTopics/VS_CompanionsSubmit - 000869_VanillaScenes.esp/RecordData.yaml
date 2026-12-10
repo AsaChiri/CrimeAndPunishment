@@ -1,0 +1,8 @@
+FormKey: 000869:VanillaScenes.esp
+EditorID: VS_CompanionsSubmit
+Name:
+  TargetLanguage: English
+  Value: I'm sorry.
+Branch: 000865:VanillaScenes.esp
+Quest: 000860:VanillaScenes.esp
+SubtypeName: CUST

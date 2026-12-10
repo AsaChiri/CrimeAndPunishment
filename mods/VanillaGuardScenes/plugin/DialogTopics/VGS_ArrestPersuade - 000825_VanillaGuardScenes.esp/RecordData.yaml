@@ -1,8 +1,0 @@
-FormKey: 000825:VanillaGuardScenes.esp
-EditorID: VGS_ArrestPersuade
-Name:
-  TargetLanguage: English
-  Value: Any chance I could talk you into overlooking this? (Persuade)
-Branch: 000820:VanillaGuardScenes.esp
-Quest: 000800:VanillaGuardScenes.esp
-SubtypeName: CUST
