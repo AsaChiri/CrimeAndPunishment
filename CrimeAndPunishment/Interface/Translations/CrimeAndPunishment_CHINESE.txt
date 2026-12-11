@@ -149,6 +149,7 @@ $CnP_law#/definitions/effect	scale、add、remove 三者恰好取其一
 $CnP_law#/definitions/punishment/properties/merge	每个参数如何合并。没有设置 merge 的参数：数字取最大值，布尔值有一个为 true 即为 true，文本或 Form 取第一个
 $CnP_law#/definitions/conversion/properties/partial	可以部分折算的参数。不填时只能全部折算或不折算
 $CnP_law#/definitions/conversion/properties/params	折算成的刑罚的参数值
+$CnP_Error_AddressesMissing	此游戏版本 {} 的 Address Library 中没有 {} 的地址：罪与罚不支持此版本
 $CnP_Error_CantCall	菜单无法调用 {}
 $CnP_Error_CantRead	无法读取 {}
 $CnP_Error_CantReadHere	此处不能读取“{}”

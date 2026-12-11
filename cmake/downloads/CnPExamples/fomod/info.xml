@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fomod>
+	<Name>CnP Example Mods</Name>
+	<Version>@CNP_VERSION@</Version>
+	<Description>Example mods for Crime and Punishment, with their sources, for mod authors. Each needs CnP and the CnP Starter Pack.
+罪与罚的示例模组，附带源代码，供模组作者参考。每个示例都需要罪与罚和 CnP 入门包。</Description>
+</fomod>

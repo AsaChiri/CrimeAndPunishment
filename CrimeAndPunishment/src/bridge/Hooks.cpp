@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bridge/Hooks.h"
 
+#include "bridge/Addresses.h"
 #include "core/Core.h"
 
 #include <Windows.h>
@@ -129,15 +130,15 @@ namespace cnp::bridge
 
 		// ---- Hooks ----
 
-		// The function of Address Library ID ID, its original as Detours keeps it, and the hook's name. Its first call is logged, to show that the
-		// hook sees calls.
-		template <std::uint64_t ID, class F>
+		// The function at an address, its original as Detours keeps it, and the hook's name. Its first call is logged, to show that the hook sees
+		// calls.
+		template <const engine::Address& A, class F>
 		struct Original;
 
-		template <std::uint64_t ID, class R, class... Args>
-		struct Original<ID, R(Args...)>
+		template <const engine::Address& A, class R, class... Args>
+		struct Original<A, R(Args...)>
 		{
-			static constexpr std::uint64_t kID = ID;
+			static constexpr const engine::Address& kAddress = A;
 			static inline R (*original)(Args...) = nullptr;
 			static inline std::atomic_bool seen = false;
 			static inline const char* name = "";
@@ -145,7 +146,7 @@ namespace cnp::bridge
 			static void Seen()
 			{
 				if (!seen.load(std::memory_order_relaxed) && !seen.exchange(true)) {
-					logger::info("hook {} ({}) sees its first call", name, ID);
+					logger::info("hook {} ({}) sees its first call", name, A.Name());
 				}
 			}
 		};
@@ -154,18 +155,18 @@ namespace cnp::bridge
 		bool Attach(const char* a_name)
 		{
 			Hook::name = a_name;
-			Hook::original = reinterpret_cast<decltype(Hook::original)>(REL::Relocation<std::uintptr_t>(REL::ID(Hook::kID)).address());
+			Hook::original = reinterpret_cast<decltype(Hook::original)>(Hook::kAddress.Get());
 			return DetourAttach(&reinterpret_cast<PVOID&>(Hook::original), reinterpret_cast<PVOID>(&Hook::Thunk)) == NO_ERROR;
 		}
 
 		// Runs the function with its thread marked.
-		template <std::uint64_t ID, class F, class Scope>
+		template <const engine::Address& A, class F, class Scope>
 		struct MarkingHook;
 
-		template <std::uint64_t ID, class R, class... Args, class Scope>
-		struct MarkingHook<ID, R(Args...), Scope> : Original<ID, R(Args...)>
+		template <const engine::Address& A, class R, class... Args, class Scope>
+		struct MarkingHook<A, R(Args...), Scope> : Original<A, R(Args...)>
 		{
-			using Base = Original<ID, R(Args...)>;
+			using Base = Original<A, R(Args...)>;
 
 			static R Thunk(Args... a_args)
 			{
@@ -177,18 +178,18 @@ namespace cnp::bridge
 
 		using CrimeCode = Marking<Marker::kCrimeCode>;
 
-		// H1: the alarm functions. The assault alarm 37425 also covers 37424, which jumps into it.
-		using StealAlarm = MarkingHook<37422, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t, std::int32_t, RE::TESForm*, bool), CrimeCode>;
-		using PickpocketAlarm = MarkingHook<37423, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t), CrimeCode>;
-		using AssaultAlarm = MarkingHook<37425, void(RE::Actor*, RE::Actor*, bool, std::int32_t), CrimeCode>;
-		using MurderAlarm = MarkingHook<37426, void(RE::Actor*, RE::TESObjectREFR*), CrimeCode>;
-		using TrespassAlarm = MarkingHook<37427, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t), CrimeCode>;
-		using WerewolfAlarm = MarkingHook<37428, void(RE::Actor*, RE::Actor*), CrimeCode>;
-		using StartAlarm = MarkingHook<37554, void(RE::Actor*, RE::Crime*, std::int32_t, bool, RE::TESObjectREFR*), CrimeCode>;
+		// H1: the alarm functions.
+		using StealAlarm = MarkingHook<addresses::kStealAlarm, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t, std::int32_t, RE::TESForm*, bool), CrimeCode>;
+		using PickpocketAlarm = MarkingHook<addresses::kPickpocketAlarm, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t), CrimeCode>;
+		using AssaultAlarm = MarkingHook<addresses::kAssaultAlarm, void(RE::Actor*, RE::Actor*, bool, std::int32_t), CrimeCode>;
+		using MurderAlarm = MarkingHook<addresses::kMurderAlarm, void(RE::Actor*, RE::TESObjectREFR*), CrimeCode>;
+		using TrespassAlarm = MarkingHook<addresses::kTrespassAlarm, void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t), CrimeCode>;
+		using WerewolfAlarm = MarkingHook<addresses::kWerewolfAlarm, void(RE::Actor*, RE::Actor*), CrimeCode>;
+		using StartAlarm = MarkingHook<addresses::kStartAlarm, void(RE::Actor*, RE::Crime*, std::int32_t, bool, RE::TESObjectREFR*), CrimeCode>;
 
 		// H2: ReportCrimeAddBounty, which gets the Crime record an alarm made, and H6: the withdrawal. Both show a bounty line (H12).
-		using ReportCrime = MarkingHook<37679, void(RE::Actor*, RE::Crime*), Marking<Marker::kCrimeCode, Marker::kBountyLine>>;
-		using Withdrawal = MarkingHook<41363, void(RE::ProcessLists*), Marking<Marker::kCrimeCode, Marker::kBountyLine>>;
+		using ReportCrime = MarkingHook<addresses::kReportCrime, void(RE::Actor*, RE::Crime*), Marking<Marker::kCrimeCode, Marker::kBountyLine>>;
+		using Withdrawal = MarkingHook<addresses::kWithdrawal, void(RE::ProcessLists*), Marking<Marker::kCrimeCode, Marker::kBountyLine>>;
 
 		// A script's Faction.SetCrimeGold(0) or SetCrimeGoldViolent(0), which clears crime gold.
 		bool ScriptClears(std::uint32_t a_amount)
@@ -202,7 +203,7 @@ namespace cnp::bridge
 		}
 
 		// H3: the player's crime gold writes. Clearing it pardons the jurisdiction.
-		struct SetCrimeGold : Original<40638, void(RE::PlayerCharacter*, RE::TESFaction*, bool, std::uint32_t)>
+		struct SetCrimeGold : Original<addresses::kSetCrimeGold, void(RE::PlayerCharacter*, RE::TESFaction*, bool, std::uint32_t)>
 		{
 			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_violent, std::uint32_t a_amount)
 			{
@@ -222,7 +223,7 @@ namespace cnp::bridge
 			}
 		};
 
-		struct RemoveCrimeGold : Original<40640, void(RE::PlayerCharacter*, RE::TESFaction*, bool, std::int32_t)>
+		struct RemoveCrimeGold : Original<addresses::kRemoveCrimeGold, void(RE::PlayerCharacter*, RE::TESFaction*, bool, std::int32_t)>
 		{
 			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_violent, std::int32_t a_amount)
 			{
@@ -235,7 +236,7 @@ namespace cnp::bridge
 			}
 		};
 
-		struct ClearAllCrimeGold : Original<40653, void(RE::PlayerCharacter*, RE::TESFaction*)>
+		struct ClearAllCrimeGold : Original<addresses::kClearAllCrimeGold, void(RE::PlayerCharacter*, RE::TESFaction*)>
 		{
 			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction)
 			{
@@ -254,10 +255,10 @@ namespace cnp::bridge
 			return !a_faction || Marked(Marker::kConfronting) ? CrimeGoldAnswer{} : core->GetCrimeGold(a_faction->GetFormID());
 		}
 
-		template <std::uint64_t ID, double CrimeGoldAnswer::*Part>
-		struct ReadCrimeGold : Original<ID, std::uint32_t(const RE::PlayerCharacter*, const RE::TESFaction*)>
+		template <const engine::Address& A, double CrimeGoldAnswer::*Part>
+		struct ReadCrimeGold : Original<A, std::uint32_t(const RE::PlayerCharacter*, const RE::TESFaction*)>
 		{
-			using Base = Original<ID, std::uint32_t(const RE::PlayerCharacter*, const RE::TESFaction*)>;
+			using Base = Original<A, std::uint32_t(const RE::PlayerCharacter*, const RE::TESFaction*)>;
 
 			static std::uint32_t Thunk(const RE::PlayerCharacter* a_player, const RE::TESFaction* a_faction)
 			{
@@ -274,12 +275,12 @@ namespace cnp::bridge
 			}
 		};
 
-		using GetCrimeGold = ReadCrimeGold<40641, nullptr>;
-		using GetViolentCrimeGold = ReadCrimeGold<40642, &CrimeGoldAnswer::violent>;
-		using GetNonViolentCrimeGold = ReadCrimeGold<40643, &CrimeGoldAnswer::nonviolent>;
+		using GetCrimeGold = ReadCrimeGold<addresses::kGetCrimeGold, nullptr>;
+		using GetViolentCrimeGold = ReadCrimeGold<addresses::kGetViolentCrimeGold, &CrimeGoldAnswer::violent>;
+		using GetNonViolentCrimeGold = ReadCrimeGold<addresses::kGetNonViolentCrimeGold, &CrimeGoldAnswer::nonviolent>;
 
-		// 40639 returns the new value.
-		struct ModCrimeGold : Original<40639, std::int32_t(RE::PlayerCharacter*, RE::TESFaction*, bool, std::int32_t)>
+		// It returns the new value.
+		struct ModCrimeGold : Original<addresses::kModCrimeGold, std::int32_t(RE::PlayerCharacter*, RE::TESFaction*, bool, std::int32_t)>
 		{
 			static std::int32_t Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_violent, std::int32_t a_amount)
 			{
@@ -325,7 +326,7 @@ namespace cnp::bridge
 		}
 
 		// H5: arrest on sight, which reads crime gold.
-		struct ArrestOnSight : Original<39748, bool(RE::Actor*, RE::Actor*)>
+		struct ArrestOnSight : Original<addresses::kArrestOnSight, bool(RE::Actor*, RE::Actor*)>
 		{
 			static bool Thunk(RE::Actor* a_guard, RE::Actor* a_target)
 			{
@@ -343,7 +344,7 @@ namespace cnp::bridge
 		// wanted and aren't hostile, to arrest them.
 		constexpr float kReachDistance = 500.0f;
 
-		struct ConfrontAlarmTarget : Original<40076, void(RE::AIProcess*, RE::Actor*)>
+		struct ConfrontAlarmTarget : Original<addresses::kConfrontAlarmTarget, void(RE::AIProcess*, RE::Actor*)>
 		{
 			static void Thunk(RE::AIProcess* a_process, RE::Actor* a_actor)
 			{
@@ -368,7 +369,7 @@ namespace cnp::bridge
 		const char* YesNo(bool a_value) { return a_value ? "true" : "false"; }
 
 		// H8: the payment does nothing: CnP's fine is cnp:fine, which takes its gold itself.
-		struct PayFine : Original<40659, void(RE::PlayerCharacter*, RE::TESFaction*, bool, bool)>
+		struct PayFine : Original<addresses::kPayFine, void(RE::PlayerCharacter*, RE::TESFaction*, bool, bool)>
 		{
 			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_goToJail, bool a_removeStolenItems)
 			{
@@ -385,7 +386,7 @@ namespace cnp::bridge
 		// H8: a script's jail runs as in the original game, except during a jail punishment that the player serves, when it does nothing.
 		// Without a real jail, its ClearPrison pardons (H11). The engine defers a call made during a paired animation, and calls this again
 		// from the player's update.
-		struct GoToPrison : Original<40655, void(RE::PlayerCharacter*, RE::TESFaction*, bool, bool)>
+		struct GoToPrison : Original<addresses::kGoToPrison, void(RE::PlayerCharacter*, RE::TESFaction*, bool, bool)>
 		{
 			static void Thunk(RE::PlayerCharacter* a_player, RE::TESFaction* a_faction, bool a_removeInventory, bool a_realJail)
 			{
@@ -408,7 +409,7 @@ namespace cnp::bridge
 		}
 
 		// H9: serving time. When the engine releases the player from the jail punishment they serve, the punishment is done.
-		struct ServePrisonTime : Original<40657, void(RE::PlayerCharacter*)>
+		struct ServePrisonTime : Original<addresses::kServePrisonTime, void(RE::PlayerCharacter*)>
 		{
 			static void Thunk(RE::PlayerCharacter* a_player)
 			{
@@ -426,10 +427,10 @@ namespace cnp::bridge
 
 		// H9: serving time's skill loss, which takes the progress of floor(crime gold × fCrimeGoldSkillPenaltyMult) skills. For the jail punishment
 		// the player serves, it takes the punishment's skillLoss: each time, the skill with the least progress above 0 loses it, as the engine
-		// chooses (41583).
+		// chooses (AE 41583).
 		using PlayerSkills = RE::PlayerCharacter::PlayerSkills;
 
-		struct TakeSkillProgress : Original<41568, void(PlayerSkills*, std::uint32_t)>
+		struct TakeSkillProgress : Original<addresses::kTakeSkillProgress, void(PlayerSkills*, std::uint32_t)>
 		{
 			static void Thunk(PlayerSkills* a_skills, std::uint32_t a_crimeGold)
 			{
@@ -453,7 +454,7 @@ namespace cnp::bridge
 
 		// H10: the engine finds an escape from its jail, whoever started the jail, and adds a bounty, which is ignored, with a HUD line, which
 		// isn't shown. The escape is reported to the prison faction's jurisdiction, also in shadow mode.
-		struct SetEscaping : Original<40660, void(RE::PlayerCharacter*, bool, bool)>
+		struct SetEscaping : Original<addresses::kSetEscaping, void(RE::PlayerCharacter*, bool, bool)>
 		{
 			static void Thunk(RE::PlayerCharacter* a_player, bool a_flag, bool a_escaped)
 			{
@@ -476,7 +477,7 @@ namespace cnp::bridge
 
 		// H11: ClearPrison, which only Game.ClearPrison, PayFine and GoToPrison without a real jail call. One that isn't CnP's own pardons the
 		// prison faction's jurisdiction and clears its punishments due.
-		struct ClearPrison : Original<40709, void(RE::PlayerCharacter*)>
+		struct ClearPrison : Original<addresses::kClearPrison, void(RE::PlayerCharacter*)>
 		{
 			static void Thunk(RE::PlayerCharacter* a_player)
 			{
@@ -494,7 +495,7 @@ namespace cnp::bridge
 		};
 
 		// H12: DebugNotification. The bounty lines of the report, the withdrawal and the escape aren't shown.
-		struct ShowNotification : Original<52933, void(const char*, const char*, bool)>
+		struct ShowNotification : Original<addresses::kShowNotification, void(const char*, const char*, bool)>
 		{
 			static void Thunk(const char* a_text, const char* a_sound, bool a_cancelIfQueued)
 			{
@@ -509,7 +510,7 @@ namespace cnp::bridge
 
 		// The Papyrus virtual machine calls each native function through this: it names the script behind a call that is ignored.
 		using CallResult = RE::BSScript::IFunction::CallResult;
-		struct NativeCall : Original<104651, CallResult(RE::BSScript::NF_util::NativeFunctionBase*, const RE::BSTSmartPointer<RE::BSScript::Stack>&, RE::BSScript::ErrorLogger*, RE::BSScript::Internal::VirtualMachine*, bool)>
+		struct NativeCall : Original<addresses::kNativeCall, CallResult(RE::BSScript::NF_util::NativeFunctionBase*, const RE::BSTSmartPointer<RE::BSScript::Stack>&, RE::BSScript::ErrorLogger*, RE::BSScript::Internal::VirtualMachine*, bool)>
 		{
 			struct Scope
 			{

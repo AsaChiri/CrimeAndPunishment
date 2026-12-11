@@ -86,14 +86,15 @@ The tick covers inputs that send no signal, such as conditions, global variables
 
 | Phase | What happens |
 | --- | --- |
-| Plugin load | hooks, Papyrus natives, co-save callbacks, API export |
+| Plugin load | the engine's addresses found in the Address Library, hooks, Papyrus natives, co-save callbacks, API export |
 | `kPostLoad` and later | C++ mods fetch the API and register functions and listeners |
 | `kDataLoaded` | translation files read; definition files read and checked, forms resolved; CnP adds its menu's pages |
 | New game or load | the law restored, or empty in a new game, and compiled; state restored, and what it has running checked; charges and enforcement worked out |
 
-**If a check fails,** in a definition file, the law or what the save has running, CnP stops for that session. It records nothing, answers the engine as
-if the player were wanted nowhere, begins nothing, and its API does nothing. It shows the errors in a message box and in its menu, and when the game is
-saved, writes its data as it was loaded. The player fixes the cause, such as a missing or changed mod, and loads again.
+**If a check fails,** in a definition file, the law or what the save has running, or an address of the engine that the game's version lacks
+([03 §4](03-engine-integration.md#4-hooks)), CnP stops for that session. It records nothing, answers the engine as if the player were wanted nowhere,
+begins nothing, and its API does nothing. It shows the errors in a message box and in its menu, and when the game is saved, writes its data as it was
+loaded. The player fixes the cause, such as a missing or changed mod, and loads again.
 
 ## 7. Threading
 

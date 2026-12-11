@@ -17,6 +17,7 @@ target_compile_options(cnp_conditions PRIVATE /permissive- /utf-8 /Zc:__cplusplu
 target_compile_definitions(cnp_conditions PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 
 add_library(cnp_bridge STATIC
+	Addresses.h
 	BuiltinHandlers.cpp
 	BuiltinHandlers.h
 	Game.cpp
@@ -36,6 +37,6 @@ add_library(cnp_bridge STATIC
 target_precompile_headers(cnp_bridge PRIVATE PCH.h)
 target_include_directories(cnp_bridge PUBLIC "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/src" "${PROJECT_SOURCE_DIR}/CrimeAndPunishment/include")
 target_include_directories(cnp_bridge SYSTEM PRIVATE ${DETOURS_INCLUDE_DIRS})
-target_link_libraries(cnp_bridge PUBLIC cnp_core CommonLibSSE::CommonLibSSE PRIVATE cnp_pages cnp_conditions magic_enum::magic_enum ${DETOURS_LIBRARY})
+target_link_libraries(cnp_bridge PUBLIC cnp_core cnp_engine CommonLibSSE::CommonLibSSE PRIVATE cnp_pages cnp_conditions magic_enum::magic_enum ${DETOURS_LIBRARY})
 target_compile_options(cnp_bridge PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
 target_compile_definitions(cnp_bridge PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)

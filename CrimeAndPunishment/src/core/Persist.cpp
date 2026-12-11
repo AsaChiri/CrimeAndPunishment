@@ -234,7 +234,7 @@ namespace cnp
 		Reset();
 		_loaded = a_saved;
 		LogNewDefinitionReports();
-		Problems errors = _definitions.Check(_game);
+		Problems errors = CheckStart();
 
 		const bool savedWithoutCnP = !a_saved.is_object() || a_saved.empty();
 		if (savedWithoutCnP) {

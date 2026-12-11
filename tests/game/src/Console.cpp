@@ -67,6 +67,16 @@ namespace
 		return std::regex_search(a_printed, std::regex(std::format(R"(\b{}\b)", a_word), std::regex::icase));
 	}
 
+	// The player at the start of the run, out of any conversation, away from the NPCs of an earlier test, which could begin an encounter for its
+	// charges; and the Vanilla law.
+	void Start()
+	{
+		EndConversation();
+		ReturnToStart();
+		GodMode();
+		ImportLaw("Vanilla");
+	}
+
 	bool Charged(std::uint32_t a_incident)
 	{
 		return std::ranges::contains(OnMain([] { return Charges(kWhiterun); }), a_incident);
@@ -110,8 +120,7 @@ TEST_CASE("cnp report reports a crime against the console's selected reference, 
 		  "it prints the incident, or 0 for a crime that isn't registered",
 	"[console]")
 {
-	GodMode();
-	ImportLaw("Vanilla");
+	Start();
 	Pardon(kWhiterun);
 	Pardon(kRift);
 	const auto holds = OnMain([] { return FindNpcs(); });
@@ -148,8 +157,7 @@ TEST_CASE("cnp report reports a crime against the console's selected reference, 
 
 TEST_CASE("cnp incidents and cnp charges print a jurisdiction's open incidents and charges: all of them, or those of a crime, tag or statute", "[console]")
 {
-	GodMode();
-	ImportLaw("Vanilla");
+	Start();
 	Pardon(kWhiterun);
 	const auto trespass = Report("skyrim:trespass", kWhiterun);
 	const auto assault = Report("skyrim:assault", kWhiterun);
@@ -175,8 +183,7 @@ TEST_CASE("cnp incidents and cnp charges print a jurisdiction's open incidents a
 
 TEST_CASE("cnp pardonincident pardons an incident, and cnp pardon a jurisdiction's incidents of a crime, tag or statute, or all of them", "[console]")
 {
-	GodMode();
-	ImportLaw("Vanilla");
+	Start();
 	Pardon(kWhiterun);
 	const auto trespass = Report("skyrim:trespass", kWhiterun);
 	const auto assault = Report("skyrim:assault", kWhiterun);
@@ -201,8 +208,7 @@ TEST_CASE("cnp submit has the player submit to the selected NPC, and prints whet
 		  "jurisdiction's punishments due of a punishment, or all of them",
 	"[console]")
 {
-	GodMode();
-	ImportLaw("Vanilla");
+	Start();
 	SetLaw("/punishments/cnpgt:manual", R"({ "order": 0 })");
 	SetLaw("/jurisdictions/skyrim:whiterun/statutes/cnpgt:manual",
 		R"({ "title": "carried out by the test", "match": { "crimes": ["skyrim:pickpocket"] }, "punishments": { "manual": { "punishment": "cnpgt:manual" } } })");

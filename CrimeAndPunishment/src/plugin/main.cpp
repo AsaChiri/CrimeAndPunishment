@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "bridge/Addresses.h"
 #include "bridge/Hooks.h"
 #include "bridge/Menu.h"
 #include "bridge/Papyrus.h"
@@ -9,7 +10,7 @@ using cnp::bridge::Runtime;
 namespace
 {
 	// The game versions the tests in the game run on.
-	constexpr std::array kTestedOn{ REL::Version{ 1, 6, 640, 0 }, REL::Version{ 1, 6, 1170, 0 } };
+	constexpr std::array kTestedOn{ REL::Version{ 1, 5, 97, 0 }, REL::Version{ 1, 6, 640, 0 }, REL::Version{ 1, 6, 1170, 0 }, REL::Version{ 1, 7, 104, 0 } };
 	constexpr std::uint32_t kCoSaveId = 'CNP_';
 
 	void OnMessage(SKSE::MessagingInterface::Message* a_message)
@@ -83,12 +84,18 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 		logger::warn("this version of the game is untested; CnP is tested on {}", tested);
 	}
 
-	if (!cnp::bridge::InstallHooks(Runtime::Get().GetCore())) {
-		logger::critical("could not install the hooks");
-		return false;
+	// The engine's addresses, before anything is hooked or called. Without one, CnP hooks nothing and stops in every game it starts.
+	if (const auto missing = engine::Resolve(); !missing.empty()) {
+		logger::critical("the Address Library of this version of the game has no address for {}", missing);
+		Runtime::Get().GetCore().FailAtStart({ { "", { "$CnP_Error_AddressesMissing", { game.string("."), missing } } } });
+	} else {
+		if (!cnp::bridge::InstallHooks(Runtime::Get().GetCore())) {
+			logger::critical("could not install the hooks");
+			return false;
+		}
+		REL::Relocation<std::uintptr_t> playerVtable{ RE::VTABLE_PlayerCharacter[0] };
+		PlayerUpdate::func = playerVtable.write_vfunc(PlayerUpdate::kSlot, PlayerUpdate::Thunk);
 	}
-	REL::Relocation<std::uintptr_t> playerVtable{ RE::VTABLE_PlayerCharacter[0] };
-	PlayerUpdate::func = playerVtable.write_vfunc(PlayerUpdate::kSlot, PlayerUpdate::Thunk);
 
 	const auto* papyrus = SKSE::GetPapyrusInterface();
 	const auto* messaging = SKSE::GetMessagingInterface();

@@ -2,6 +2,7 @@
 #include "CrimeHelpers.h"
 
 #include "CnP.h"
+#include "bridge/Addresses.h"
 
 #include <cstring>
 #include <variant>
@@ -168,10 +169,8 @@ namespace cnp_game_tests
 
 	void ReportAgain(CrimeType a_type, std::uint32_t a_number, RE::Actor* a_actor)
 	{
-		using func_t = void(RE::Actor*, RE::Crime*);
-		static REL::Relocation<func_t*> report{ REL::ID(37679) };
 		if (auto* crime = const_cast<RE::Crime*>(RecordNumbered(a_type, a_number))) {
-			report(a_actor, crime);
+			cnp::bridge::addresses::kReportCrime.As<void(RE::Actor*, RE::Crime*)>()(a_actor, crime);
 		}
 	}
 
@@ -222,15 +221,12 @@ namespace cnp_game_tests
 	void PickpocketAlarm(RE::Actor* a_thief, RE::TESObjectREFR* a_target, RE::TESForm* a_object, std::int32_t a_count)
 	{
 		using func_t = void(RE::Actor*, RE::TESObjectREFR*, RE::TESForm*, std::int32_t);
-		static REL::Relocation<func_t*> alarm{ REL::ID(37423) };
-		alarm(a_thief, a_target, a_object, a_count);
+		cnp::bridge::addresses::kPickpocketAlarm.As<func_t>()(a_thief, a_target, a_object, a_count);
 	}
 
 	void WerewolfAlarm(RE::Actor* a_witness, RE::Actor* a_werewolf)
 	{
-		using func_t = void(RE::Actor*, RE::Actor*);
-		static REL::Relocation<func_t*> alarm{ REL::ID(37428) };
-		alarm(a_witness, a_werewolf);
+		cnp::bridge::addresses::kWerewolfAlarm.As<void(RE::Actor*, RE::Actor*)>()(a_witness, a_werewolf);
 	}
 
 	RE::FormID PrisonFaction()
@@ -303,35 +299,45 @@ namespace cnp_game_tests
 					}
 					return static_cast<const RE::TESNPC*>(nullptr);
 				};
+				// A copy of a unique NPC only for a crime faction whose guards are all unique, such as the Orc strongholds'.
 				std::vector<RE::TESNPC*> found;
+				std::vector<RE::TESNPC*> unique;
 				std::size_t ofFaction = 0;
 				for (auto* npc : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESNPC>()) {
-					const auto* source = npc && !npc->IsUnique() && !npc->IsEssential() ? factionsOf(npc) : nullptr;
+					const auto* source = npc && !npc->IsEssential() ? factionsOf(npc) : nullptr;
 					if (!source || !source->crimeFaction || source->crimeFaction->GetFormID() != faction) {
 						continue;
 					}
 					++ofFaction;
 					if (guards && source->IsInFaction(guards)) {
-						found.push_back(npc);
+						(npc->IsUnique() ? unique : found).push_back(npc);
 					}
 				}
-				searched = std::format("guard faction {:X}; {} NPCs of the crime faction, {} of them in the guard faction", guards ? guards->GetFormID() : 0, ofFaction,
-					found.size());
-				return found;
+				searched = std::format("guard faction {:X}; {} NPCs of the crime faction, {} of them in the guard faction, {} of those unique",
+					guards ? guards->GetFormID() : 0, ofFaction, found.size() + unique.size(), unique.size());
+				return found.empty() ? unique : found;
 			});
 			constexpr std::size_t kTries = 10;
 			for (std::size_t i = 0; i < candidates.size() && i < kTries; ++i) {
 				auto* base = candidates[i];
 				const auto handle = OnMain([base, a_distance, a_sideToTheRight] { return Place(base, a_distance, a_sideToTheRight); });
 				std::this_thread::sleep_for(1s);
-				const bool usable = OnMain([handle, faction] {
+				std::string why;
+				const bool usable = OnMain([handle, faction, &why] {
 					auto* actor = ActorOf(handle);
 					const auto* crimeFaction = actor ? actor->GetCrimeFaction() : nullptr;
-					return actor && actor->IsGuard() && crimeFaction && crimeFaction->GetFormID() == faction && !actor->IsDead() && !actor->IsHostileToActor(Player());
+					if (!actor) {
+						why = "not placed";
+						return false;
+					}
+					why = std::format("{:X}: guard {}, crime faction {:X}, dead {}, hostile {}", actor->GetFormID(), actor->IsGuard(),
+						crimeFaction ? crimeFaction->GetFormID() : 0, actor->IsDead(), actor->IsHostileToActor(Player()));
+					return actor->IsGuard() && crimeFaction && crimeFaction->GetFormID() == faction && !actor->IsDead() && !actor->IsHostileToActor(Player());
 				});
 				if (usable) {
 					return { handle, base };
 				}
+				logger::info("placed another guard of {}: {}", a_hold.hold.name, why);
 				Remove(handle);
 			}
 			throw Failure(std::format("no guard of {} to place: {}", a_hold.hold.name, searched));

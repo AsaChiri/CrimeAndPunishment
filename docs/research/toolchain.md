@@ -4,8 +4,12 @@
 
 ## CommonLibSSE-NG
 
-- **[C]** alandtse/CommonLibSSE-NG, branch `ng`, v16.11.1 (2026-11-22), C++23. Runtimes include 1.5.97, 1.6.1170, 1.6.1179, 1.7.104 and VR 1.4.15.
+- **[C]** alandtse/CommonLibSSE-NG, branch `ng`, v20.0.0 (2026-12-08), C++23. Runtimes include 1.5.97, 1.6.1170, 1.6.1179, 1.7.104 and VR 1.4.15.
 - **[C]** GPL-3.0-or-later with the exceptions in `EXCEPTIONS.md`.
+- **[C]** `REX` comes from libxse/commonlib-shared (GPL-3.0-or-later with its exceptions), which the CMake build fetches at the commit
+  `cmake/ports/commonlib-shared/pin.cmake` names; it logs wide strings, so spdlog needs its `wchar` feature.
+- **[C]** A build for SE and AE sizes a type whose size differs between them for the larger, so `new` of an engine type such as
+  `ExtraDataList` allocates enough on both.
 - **[C]** Hooking helpers are vtable, call-site and branch writes. There are no function detours.
 - **[C]** Declares `RegisterLatentFunction`, `IVirtualMachine::SendEvent` and `BGSStoryEventManager::AddEvent`. Its registration classes deliver events to a form's scripts
   with the same `SendEvent`, by the form's handle.

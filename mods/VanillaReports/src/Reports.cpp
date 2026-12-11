@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Reports.h"
 
+#include "Addresses.h"
 #include "CnP/API.h"
 
 #include <Windows.h>
@@ -65,15 +66,13 @@ namespace vr
 			}
 		}
 
-		// What one item is worth, as the engine values it for a theft (14978, which 42513 calls).
+		// What one item is worth, as the engine values it for a theft (AE 14978, which AE 42513 calls).
 		double UnitValue(const RE::TESForm* a_item)
 		{
 			if (!a_item) {
 				return 0.0;
 			}
-			using func_t = std::int32_t(const RE::TESForm*);
-			static REL::Relocation<func_t*> goldValue{ REL::ID(14978) };
-			return goldValue(a_item);
+			return addresses::kGoldValue.As<std::int32_t(const RE::TESForm*)>()(a_item);
 		}
 
 		RE::FormID IdOf(const RE::TESForm* a_form) { return a_form ? a_form->GetFormID() : 0; }
@@ -172,7 +171,7 @@ namespace vr
 			static inline decltype(&Thunk) original = nullptr;
 		};
 
-		// The withdrawal (41363) asks this for each record and frees those it returns true for.
+		// The withdrawal (AE 41363) asks this for each record and frees those it returns true for.
 		struct IsCrimeWithdrawn
 		{
 			static bool Thunk(RE::Crime* a_crime)
@@ -188,9 +187,9 @@ namespace vr
 		};
 
 		template <class Hook>
-		bool Attach(std::uint64_t a_id)
+		bool Attach(const engine::Address& a_address)
 		{
-			Hook::original = reinterpret_cast<decltype(Hook::original)>(REL::Relocation<std::uintptr_t>(REL::ID(a_id)).address());
+			Hook::original = reinterpret_cast<decltype(Hook::original)>(a_address.Get());
 			return DetourAttach(&reinterpret_cast<PVOID&>(Hook::original), reinterpret_cast<PVOID>(&Hook::Thunk)) == NO_ERROR;
 		}
 	}
@@ -199,7 +198,7 @@ namespace vr
 	{
 		DetourTransactionBegin();
 		DetourUpdateThread(GetCurrentThread());
-		if (!Attach<ReportCrime>(37679) || !Attach<IsCrimeWithdrawn>(42509)) {
+		if (!Attach<ReportCrime>(addresses::kReportCrime) || !Attach<IsCrimeWithdrawn>(addresses::kIsCrimeWithdrawn)) {
 			DetourTransactionAbort();
 			return false;
 		}

@@ -68,7 +68,7 @@ Keep what is learned about this project where it belongs (the docs, the test spe
 - **Structure before prose:** code, types, schemas, data, tests and lint say and enforce what they can; comments, documents and notes say only the
   rest, briefly.
 - `ctest` runs the tests and the checks, `ctest -L lint` the checks alone. `cmake --build --preset <preset> --target deploy` deploys the mods into Mod
-  Organizer 2, and `tests/game/game-tests.ps1` in the build folder builds, deploys and runs the tests in game; a machine's paths are in its
+  Organizer 2, `--target package` makes the downloads, and `tests/game/game-tests.ps1` in the build folder builds, deploys and runs the tests in game; a machine's paths are in its
   `CMakeUserPresets.json`.
 
 ## Documents

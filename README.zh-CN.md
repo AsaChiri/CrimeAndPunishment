@@ -8,7 +8,7 @@
 
 罪与罚附带的法律玩起来和原版游戏一样：卫兵走到你面前，你可以交罚金、去坐牢、拒捕，或者试着贿赂、说服他们。这套法律的每个部分都可以在游戏内的菜单中修改，其他模组也可以加入自己的罪行、人物和场景。
 
-罪与罚目前是 Alpha 版，已在天际 1.6.1170 和 1.6.640 上进行过游戏内测试，不支持天际 1.5.97 和天际 VR。如果遇到问题，请[提交 issue](https://github.com/AsaChiri/CrimeAndPunishment/issues)。
+罪与罚目前是 Alpha 版，已在天际 1.7.104、1.6.1170、1.6.640 和 1.5.97 上进行过游戏内测试，不支持天际 VR。如果遇到问题，请[提交 issue](https://github.com/AsaChiri/CrimeAndPunishment/issues)。
 
 ## 可以更改什么
 
@@ -37,12 +37,12 @@
 
 ## 运行要求
 
-天际特别版或周年纪念版 1.6.1170 或 1.6.640，以及 [SKSE64](https://skse.silverlock.org/)、[Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) 和
+天际特别版或周年纪念版 1.7.104、1.6.1170、1.6.640 或 1.5.97，以及 [SKSE64](https://skse.silverlock.org/)、[Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) 和
 [SKSE Menu Framework](https://www.nexusmods.com/skyrimspecialedition/mods/120352)。详见[玩家指南](docs/zh-CN/guide/players.md#安装)。罪与罚和入门包提供英文和简体中文版本。
 
 ## 许可证
 
-[GPL-3.0-or-later](LICENSE)。API（[`CnP/API.h`](CrimeAndPunishment/include/CnP/API.h) 和 [`CnP.psc`](CrimeAndPunishment/papyrus/CnP.psc)）以及[示例模组](docs/zh-CN/guide/modding.md#示例模组)采用 MIT 许可证，模组可以直接使用。
+[GPL-3.0-or-later](LICENSE)。API（[`CnP/API.h`](CrimeAndPunishment/include/CnP/API.h) 和 [`CnP.psc`](CrimeAndPunishment/papyrus/CnP.psc)）以及[示例模组](docs/zh-CN/guide/modding.md#示例模组)采用 [MIT](LICENSE-MIT) 许可证，模组可以直接使用。
 
 ## 致谢
 

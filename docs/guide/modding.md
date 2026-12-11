@@ -346,7 +346,7 @@ text, and English where it doesn't.
 
 ## Example mods
 
-Each is a separate mod in [`mods`](../../mods), tested in the game.
+Each is a separate mod in [`mods`](../../mods), tested in the game. The example mods' download installs any of them, with their sources.
 
 | Example | Shows | Uses |
 | --- | --- | --- |

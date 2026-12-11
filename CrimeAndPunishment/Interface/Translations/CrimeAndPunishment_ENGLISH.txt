@@ -149,6 +149,7 @@ $CnP_law#/definitions/effect	Exactly one of scale, add or remove
 $CnP_law#/definitions/punishment/properties/merge	How each param merges. A param without merge keeps the largest number, true if any is true, and the first text or form
 $CnP_law#/definitions/conversion/properties/partial	The param that can be converted in part. Without it: all or nothing
 $CnP_law#/definitions/conversion/properties/params	The values of the punishment it converts into
+$CnP_Error_AddressesMissing	this version of the game, {}, has no address for {} in the Address Library: CnP doesn't support it
 $CnP_Error_CantCall	the menu can't call {}
 $CnP_Error_CantRead	can't read {}
 $CnP_Error_CantReadHere	'{}' can't be read here

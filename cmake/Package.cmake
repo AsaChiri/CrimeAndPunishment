@@ -1,0 +1,130 @@
+# Script mode: makes the downloads that cmake/downloads describes in <build>/package. Each is an archive with a FOMOD installer and the mods
+# its ModuleConfig.xml names, each in its folder, with the licenses. SETTINGS names the build and its mods (Mods.cmake).
+cmake_minimum_required(VERSION 3.25)
+include("${SETTINGS}")
+
+set(output "${CNP_BUILD}/package")
+file(REMOVE_RECURSE "${output}")
+
+# The licenses of what CnP's DLLs link, which a download with a DLL carries: a name, then its file.
+set(notices
+	"CommonLibSSE NG" "${CNP_SOURCE}/extern/CommonLibSSE-NG/COPYING.txt"
+	"CommonLibSSE NG: its exceptions" "${CNP_SOURCE}/extern/CommonLibSSE-NG/EXCEPTIONS.md"
+	"CommonLibSSE NG: the license of the code it is based on" "${CNP_SOURCE}/extern/CommonLibSSE-NG/licenses/LICENSE-MIT.txt"
+	"CommonLibSSE NG: hde64" "${CNP_SOURCE}/extern/CommonLibSSE-NG/licenses/LICENSE-hde64.txt"
+	"commonlib-shared" "${CNP_COMMONLIB_SHARED}/LICENSE"
+	"commonlib-shared: its exceptions" "${CNP_COMMONLIB_SHARED}/EXCEPTIONS"
+	"CLibUtil" "${CNP_SOURCE}/extern/CLibUtil/LICENSE"
+	"Dynamic String Distributor" "${CNP_SOURCE}/extern/DynamicStringDistributor/LICENSE"
+	"MergeMapper" "${CNP_SOURCE}/extern/MergeMapper/LICENSE"
+	"SKSE Menu Framework" "${CNP_SOURCE}/extern/SKSEMenuFramework/LICENSE")
+foreach(port boost-algorithm boost-regex detours directxmath directxtk exprtk fmt json-schema-validator magic-enum nlohmann-json rapidcsv spdlog
+	yaml-cpp)
+	list(APPEND notices "${port}" "${CNP_VCPKG_SHARE}/${port}/copyright")
+endforeach()
+set(notice_text "The DLLs of this download are built with these libraries, under these licenses.\n")
+list(LENGTH notices count)
+math(EXPR last "${count} - 1")
+foreach(i RANGE 0 ${last} 2)
+	math(EXPR j "${i} + 1")
+	list(GET notices ${i} name)
+	list(GET notices ${j} file)
+	file(READ "${file}" text)
+	string(APPEND notice_text "\n\n==== ${name} ====\n\n${text}")
+endforeach()
+
+# A download names no one: no path in the user's folder, nor the machine's name. A regular expression for a text in any case, with either
+# separator of a path.
+function(any_case variable text)
+	set(pattern "")
+	string(LENGTH "${text}" length)
+	math(EXPR last "${length} - 1")
+	foreach(i RANGE 0 ${last})
+		string(SUBSTRING "${text}" ${i} 1 c)
+		string(TOLOWER "${c}" lower)
+		string(TOUPPER "${c}" upper)
+		if(c STREQUAL "/" OR c STREQUAL "\\")
+			string(APPEND pattern "[/\\]")
+		elseif(NOT lower STREQUAL upper)
+			string(APPEND pattern "[${lower}${upper}]")
+		elseif(c MATCHES "[0-9 _-]")
+			string(APPEND pattern "${c}")
+		else()
+			string(APPEND pattern "[${c}]")
+		endif()
+	endforeach()
+	set(${variable} "${pattern}" PARENT_SCOPE)
+endfunction()
+set(personal "")
+foreach(text IN ITEMS "$ENV{USERPROFILE}" "$ENV{COMPUTERNAME}")
+	if(text)
+		any_case(pattern "${text}")
+		list(APPEND personal "${pattern}")
+	endif()
+endforeach()
+
+file(GLOB downloads LIST_DIRECTORIES true "${CNP_SOURCE}/cmake/downloads/*")
+foreach(source_dir IN LISTS downloads)
+	cmake_path(GET source_dir FILENAME download)
+	set(stage "${output}/${download}")
+	file(READ "${source_dir}/fomod/ModuleConfig.xml" config)
+	string(REGEX MATCHALL "source=\"[^\"]+\"" sources "${config}")
+	foreach(source IN LISTS sources)
+		string(REGEX REPLACE "source=\"([^\"]+)\"" "\\1" folder "${source}")
+		set(found "")
+		foreach(mod IN LISTS CNP_MODS)
+			if(CNP_MOD_FOLDER_${mod} STREQUAL folder)
+				set(found ${mod})
+			endif()
+		endforeach()
+		if(NOT found)
+			message(FATAL_ERROR "${download}: its installer names the folder ${folder}, which no mod is deployed into")
+		endif()
+		execute_process(COMMAND "${CMAKE_COMMAND}" --install "${CNP_BUILD}" --component ${found} --prefix "${stage}/${folder}"
+			OUTPUT_VARIABLE log ERROR_VARIABLE log RESULT_VARIABLE result)
+		if(result)
+			message(FATAL_ERROR "Installing ${found} failed:\n${log}")
+		endif()
+	endforeach()
+	configure_file("${source_dir}/fomod/info.xml" "${stage}/fomod/info.xml" @ONLY)
+	configure_file("${source_dir}/fomod/ModuleConfig.xml" "${stage}/fomod/ModuleConfig.xml" COPYONLY)
+
+	file(GLOB_RECURSE scripts "${stage}/*.pex")
+	if(scripts)
+		execute_process(COMMAND "${CNP_DOTNET}" "${CNP_PEX_NAMES}" ${scripts} RESULT_VARIABLE result)
+		if(result)
+			message(FATAL_ERROR "${download}: the names in its scripts weren't cleared")
+		endif()
+	endif()
+
+	configure_file("${CNP_SOURCE}/LICENSE" "${stage}/LICENSE.txt" COPYONLY)
+	configure_file("${CNP_SOURCE}/LICENSE-MIT" "${stage}/LICENSE-MIT.txt" COPYONLY)
+	file(GLOB_RECURSE dlls "${stage}/*.dll")
+	if(dlls)
+		file(WRITE "${stage}/THIRD-PARTY-NOTICES.txt" "${notice_text}")
+	endif()
+endforeach()
+
+file(GLOB_RECURSE binaries "${output}/*.dll" "${output}/*.pdb" "${output}/*.pex" "${output}/*.esp" "${output}/*.esm")
+foreach(binary IN LISTS binaries)
+	foreach(pattern IN LISTS personal)
+		file(STRINGS "${binary}" found REGEX "${pattern}" LIMIT_COUNT 1)
+		if(found)
+			message(FATAL_ERROR "${binary} names this machine or its user: ${found}\nAn incrementally linked PDB keeps what earlier links wrote: delete it and build again.")
+		endif()
+	endforeach()
+endforeach()
+
+file(GLOB stages LIST_DIRECTORIES true "${output}/*")
+foreach(stage IN LISTS stages)
+	cmake_path(GET stage FILENAME name)
+	set(archive "${output}/${name}-${CNP_VERSION}.7z")
+	file(GLOB entries RELATIVE "${stage}" "${stage}/*")
+	execute_process(COMMAND "${CMAKE_COMMAND}" -E tar cf "${archive}" --format=7zip -- ${entries} WORKING_DIRECTORY "${stage}" RESULT_VARIABLE result)
+	if(result)
+		message(FATAL_ERROR "${archive} wasn't made")
+	endif()
+	file(SIZE "${archive}" size)
+	math(EXPR megabytes "${size} / 1048576")
+	message(STATUS "${archive}: ${megabytes} MB")
+endforeach()

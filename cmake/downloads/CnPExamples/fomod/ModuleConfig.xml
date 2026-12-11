@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The example mods' download: each a mod's folder in the download (cmake/Package.cmake). -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+	<moduleName>CnP Example Mods</moduleName>
+	<installSteps order="Explicit">
+		<installStep name="Example mods / 示例模组">
+			<optionalFileGroups order="Explicit">
+				<group name="Example mods / 示例模组" type="SelectAny">
+					<plugins order="Explicit">
+						<plugin name="example-vigilants">
+							<description>A law file alone: the Vigilants of Stendarr start the guards' arrest for crimes tagged heresy.
+只有一个法律文件：斯坦德尔的警戒者针对带有 heresy 标签的罪行发起卫兵的逮捕。</description>
+							<files>
+								<folder source="CnP Example - Vigilants" destination="" />
+							</files>
+							<typeDescriptor>
+								<type name="Optional" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="example-hunters">
+							<description>NPCs of its own, brought while an enforcement rule asks for them.
+自己的 NPC，在执法规则需要时被带来。</description>
+							<files>
+								<folder source="CnP Example - Hunters" destination="" />
+							</files>
+							<typeDescriptor>
+								<type name="Optional" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="example-ambush">
+							<description>An encounter with its own responses, ending in custody or cancelled, and a law file that pairs it with example-hunters.
+带有自己回应的遭遇，以羁押或取消告终，以及一个让它与 example-hunters 搭配的法律文件。</description>
+							<files>
+								<folder source="CnP Example - Ambush" destination="" />
+							</files>
+							<typeDescriptor>
+								<type name="Optional" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="example-war">
+							<description>Changing the player's law during a siege, and putting it back.
+在围城期间更改玩家的法律，之后再恢复。</description>
+							<files>
+								<folder source="CnP Example - War" destination="" />
+							</files>
+							<typeDescriptor>
+								<type name="Optional" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="example-magistrate">
+							<description>Custody as an escort to court, with an escape, and sentencing as a courtroom scene.
+羁押是押送上法庭，可以逃脱；量刑是一场法庭场景。</description>
+							<files>
+								<folder source="CnP Example - Magistrate" destination="" />
+							</files>
+							<typeDescriptor>
+								<type name="Optional" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="example-cpp">
+							<description>A crime reported by a DLL, an expression function, a listener.
+由 DLL 举报的罪行、表达式函数、监听器。</description>
+							<files>
+								<folder source="CnP Example - Cpp" destination="" />
+							</files>
+							<typeDescriptor>
+								<type name="Optional" />
+							</typeDescriptor>
+						</plugin>
+					</plugins>
+				</group>
+			</optionalFileGroups>
+		</installStep>
+	</installSteps>
+</config>

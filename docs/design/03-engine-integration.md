@@ -110,11 +110,17 @@ encounter's quest has a high priority. On `SubmitTo`, CnP clears the encounter's
 
 ## 4. Hooks
 
-CnP hooks the engine's functions themselves with Microsoft Detours, by Address Library ID: the alarms, the report and its withdrawal, the crime gold
-reads and writes, arrest on sight, the alarmed actor's greeting, the payment, the jail and serving time, the escape, `ClearPrison` and the HUD
-notification. [`Hooks.cpp`](../../CrimeAndPunishment/src/bridge/Hooks.cpp) describes each. Thread-local markers tell apart CnP's own calls, calls from
-the engine's crime code and calls from others; while the Papyrus virtual machine calls a native function, a marker names it and the script that
-called it, for the log. In shadow mode, every hook runs the original function.
+CnP hooks the engine's functions themselves with Microsoft Detours: the alarms, the report and its withdrawal, the crime gold reads and writes, arrest
+on sight, the alarmed actor's greeting, the payment, the jail and serving time, the escape, `ClearPrison` and the HUD notification.
+[`Hooks.cpp`](../../CrimeAndPunishment/src/bridge/Hooks.cpp) describes each. Thread-local markers tell apart CnP's own calls, calls from the engine's crime
+code and calls from others; while the Papyrus virtual machine calls a native function, a marker names it and the script that called it, for the log.
+In shadow mode, every hook runs the original function.
+
+Each DLL lists the engine's functions and globals it hooks and calls in one table, by name, each with its Address Library ID from each game version
+on: SE's Address Library numbers 1.5's functions, AE's those of 1.6 and later, and a later version that gives a function a new ID adds an entry
+([`engine/Address.h`](../../engine/include/engine/Address.h), CnP's [`Addresses.h`](../../CrimeAndPunishment/src/bridge/Addresses.h)). At plugin
+load, the DLL finds them all in the running version's Address Library before it hooks or calls any. If one is missing, CnP hooks nothing, so the
+engine's crime functions run as in the original game, and stops in every game, naming the addresses.
 
 ## 5. The original game
 

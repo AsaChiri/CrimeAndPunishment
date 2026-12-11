@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Reports.h"
 
+#include "Addresses.h"
 #include "CnP/API.h"
 
 namespace
@@ -37,6 +38,11 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 	SKSE::Init(a_skse, { .logName = "VanillaReports" });
 	logger::info("CnP Starter Pack - Vanilla Reports {} on Skyrim {}", SKSE::GetPluginVersion().string("."), a_skse->RuntimeVersion().string("."));
 
+	// The engine's addresses, before anything is hooked or called.
+	if (const auto missing = engine::Resolve(); !missing.empty()) {
+		logger::critical("the Address Library of this version of the game has no address for {}: no crime is reported", missing);
+		return false;
+	}
 	const auto* messaging = SKSE::GetMessagingInterface();
 	if (!vr::InstallHooks() || !RegisterCoSave() || !messaging || !messaging->RegisterListener(OnMessage)) {
 		logger::critical("could not install the hooks or register with SKSE");

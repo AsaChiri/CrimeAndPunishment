@@ -13,10 +13,14 @@ if(MSVC)
 	file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}" source_dir)
 	add_compile_options("/d1trimfile:${source_dir}")
 	add_link_options("/PDBALTPATH:%_PDB%")
+	# The linker writes the resources' object in TMP, and the PDB keeps its path: a folder of the build, not the user's.
+	set(link_temp "${CMAKE_BINARY_DIR}/link-temp")
+	file(MAKE_DIRECTORY "${link_temp}")
+	set(CMAKE_CXX_LINKER_LAUNCHER "${CMAKE_COMMAND}" -E env "TMP=${link_temp}" "TEMP=${link_temp}")
 endif()
 
 include(cmake/Embed.cmake)
-# Each mod, with its scripts and plugin, and the deploy target.
+# Each mod, with its scripts and plugin, and the deploy and package targets.
 include(cmake/Mods.cmake)
 include(cmake/Papyrus.cmake)
 include(cmake/Spriggit.cmake)
@@ -24,8 +28,8 @@ include(cmake/Spriggit.cmake)
 # Enum names, in the core and on the game side.
 find_package(magic_enum CONFIG REQUIRED)
 
-# CommonLibSSE-NG, built from source for the AE runtimes only.
-set(ENABLE_SKYRIM_SE OFF CACHE BOOL "" FORCE)
+# CommonLibSSE-NG, built from source for the SE and AE runtimes: one DLL takes each runtime's Address Library IDs.
+set(ENABLE_SKYRIM_SE ON CACHE BOOL "" FORCE)
 set(ENABLE_SKYRIM_AE ON CACHE BOOL "" FORCE)
 set(ENABLE_SKYRIM_VR OFF CACHE BOOL "" FORCE)
 set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -40,6 +44,8 @@ find_library(DETOURS_LIBRARY detours REQUIRED)
 
 # Boost.Regex, for the condition parser built from extern/DynamicStringDistributor.
 find_package(boost_regex CONFIG REQUIRED)
+
+add_subdirectory(engine)
 
 # CnP, the CnP Starter Pack and the example mods, each a mod of its own.
 add_subdirectory(CrimeAndPunishment)
@@ -59,3 +65,4 @@ if(CNP_BUILD_TESTS)
 endif()
 
 cnp_add_deploy()
+cnp_add_package()

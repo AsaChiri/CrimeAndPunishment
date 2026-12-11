@@ -1,0 +1,25 @@
+FormKey: 000828:CnPGameTests.esp
+EditorID: CnPGT_SceneStand
+Flags: []
+Phases:
+- Name: ''
+  Unused2: {}
+  EditorWidth: 200
+Actors:
+- Flags: []
+  BehaviorFlags:
+  - DeathEnd
+  - DialoguePause
+Actions:
+- Type: Package
+  Name: Stand
+  ActorID: 0
+  Index: 1
+  StartPhase: 0
+  EndPhase: 0
+  Packages:
+  - 0654E2:Skyrim.esm
+Unused2: {}
+Quest: 000827:CnPGameTests.esp
+LastActionIndex: 1
+VNAM: 0x03000000030000000300000003000000

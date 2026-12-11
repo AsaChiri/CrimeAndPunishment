@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "bridge/BuiltinHandlers.h"
 
+#include "bridge/Addresses.h"
 #include "bridge/Hooks.h"
 #include "core/Core.h"
 
@@ -16,11 +17,9 @@ namespace cnp::bridge
 		bool InPairedAnimation(RE::PlayerCharacter* a_player)
 		{
 			using func_t = bool(void*, const std::uint32_t*);
-			static REL::Relocation<func_t*> isSynchronized{ REL::ID(32808) };
-			static REL::Relocation<void**> manager{ REL::ID(401100) };
 			const std::uint32_t handle = a_player->GetHandle().native_handle();
-			auto* synchronized = *manager.get();
-			return synchronized && isSynchronized(synchronized, &handle);
+			auto* synchronized = *addresses::kSynchronizedAnimations.As<void*>();
+			return synchronized && addresses::kIsSynchronized.As<func_t>()(synchronized, &handle);
 		}
 
 		// The engine's jail needs the faction's jail marker, with its teleport to the cell.
@@ -34,17 +33,14 @@ namespace cnp::bridge
 		// Ends the engine's jail where the player is: the sentence and the prison faction are cleared, and belongings stay in the chest.
 		void ClearPrison(RE::PlayerCharacter* a_player)
 		{
-			using func_t = void(RE::PlayerCharacter*);
-			static REL::Relocation<func_t*> clearPrison{ REL::ID(40709) };
-			clearPrison(a_player);
+			addresses::kClearPrison.As<void(RE::PlayerCharacter*)>()(a_player);
 		}
 
 		// Every owned stack that isn't a quest item, whoever owns it, without a HUD line, as the original fine does.
 		void Confiscate(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_to)
 		{
 			using func_t = void(RE::InventoryChanges*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::TESForm*, bool, bool);
-			static REL::Relocation<func_t*> confiscate{ REL::ID(16120) };
-			confiscate(a_player->GetInventoryChanges(), a_player, a_to, nullptr, true, false);
+			addresses::kConfiscate.As<func_t>()(a_player->GetInventoryChanges(), a_player, a_to, nullptr, true, false);
 		}
 
 		std::string FactionName(const RE::TESFaction& a_faction)
@@ -53,17 +49,15 @@ namespace cnp::bridge
 			return std::format("{} ({:08X})", name ? name : "", a_faction.GetFormID());
 		}
 
-		// ---- The engine's payment (PayFine, 40659) takes the gold it reads as crime gold: cnp:fine does what it does, with the fine's gold ----
+		// ---- The engine's payment (PayFine) takes the gold it reads as crime gold: cnp:fine does what it does, with the fine's gold ----
 
 		// Takes gold from the player, with the HUD line the payment shows.
 		void TakeGold(RE::PlayerCharacter* a_player, std::int32_t a_gold)
 		{
-			using func_t = void(RE::Actor*, RE::TESObjectREFR*, std::int32_t);
-			static REL::Relocation<func_t*> takeGold{ REL::ID(37511) };
-			takeGold(a_player, nullptr, a_gold);
+			addresses::kTakeGold.As<void(RE::Actor*, RE::TESObjectREFR*, std::int32_t)>()(a_player, nullptr, a_gold);
 		}
 
-		// The Story Manager event of paying a fine: the player, the NPC they talk to, the faction and the gold (its constructor is 32308).
+		// The Story Manager event of paying a fine: the player, the NPC they talk to, the faction and the gold (its constructor is AE 32308).
 		struct PayFineEvent
 		{
 			std::uint32_t player = 0;
@@ -71,7 +65,7 @@ namespace cnp::bridge
 			RE::TESFaction* faction = nullptr;
 			std::int32_t gold = 0;
 
-			static std::uint32_t GetIndex() { return *REL::Relocation<std::uint32_t*>{ REL::ID(380089) }; }
+			static std::uint32_t GetIndex() { return *addresses::kPayFineEventIndex.As<std::uint32_t>(); }
 		};
 		static_assert(sizeof(PayFineEvent) == 0x18);
 
@@ -89,9 +83,8 @@ namespace cnp::bridge
 				.faction = &a_faction,
 				.gold = a_gold };
 			RE::BGSStoryEventManager::GetSingleton()->AddEvent(paid);
-			static REL::Relocation<RE::BSTEventSource<FinePaid>* (*)()> finesPaid{ REL::ID(41063) };
 			const FinePaid counted{ .gold = a_gold };
-			finesPaid()->SendEvent(&counted);
+			addresses::kFinesPaidSource.As<RE::BSTEventSource<FinePaid>*()>()()->SendEvent(&counted);
 		}
 	}
 

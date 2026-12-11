@@ -45,3 +45,40 @@ function(cnp_add_deploy)
 	get_property(targets GLOBAL PROPERTY CNP_MOD_TARGETS)
 	add_dependencies(deploy ${targets})
 endfunction()
+
+# cnp_add_package(): the target package, which builds every mod and makes the downloads of cmake/downloads with Package.cmake, once every mod
+# is declared. PexNames (PexNames/Program.cs) clears the names a compiled script keeps.
+function(cnp_add_package)
+	if(NOT CNP_PAPYRUS_COMPILER OR NOT CNP_DOTNET)
+		return()
+	endif()
+	set(pex_names "${CMAKE_BINARY_DIR}/dotnet/bin/PexNames/release/PexNames.dll")
+	add_custom_command(
+		OUTPUT "${pex_names}"
+		COMMAND "${CNP_DOTNET}" build "${PROJECT_SOURCE_DIR}/cmake/PexNames/PexNames.csproj" -c Release --artifacts-path "${CMAKE_BINARY_DIR}/dotnet"
+			--nologo -v quiet
+		DEPENDS "${PROJECT_SOURCE_DIR}/cmake/PexNames/PexNames.csproj" "${PROJECT_SOURCE_DIR}/cmake/PexNames/Program.cs"
+		COMMENT "Building PexNames"
+		VERBATIM)
+	get_property(mods GLOBAL PROPERTY CNP_MODS)
+	set(settings "set(CNP_BUILD \"${CMAKE_BINARY_DIR}\")\nset(CNP_SOURCE \"${PROJECT_SOURCE_DIR}\")\nset(CNP_VERSION ${PROJECT_VERSION})\n")
+	string(APPEND settings "set(CNP_DOTNET \"${CNP_DOTNET}\")\nset(CNP_PEX_NAMES \"${pex_names}\")\n")
+	string(APPEND settings "set(CNP_VCPKG_SHARE \"${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share\")\nset(CNP_MODS ${mods})\n")
+	# commonlib-shared, which CommonLibSSE-NG fetches and builds with it.
+	include(FetchContent)
+	FetchContent_GetProperties(commonlib_shared SOURCE_DIR commonlib_shared_dir)
+	string(APPEND settings "set(CNP_COMMONLIB_SHARED \"${commonlib_shared_dir}\")\n")
+	foreach(mod IN LISTS mods)
+		cnp_mod_folder(folder ${mod})
+		string(APPEND settings "set(CNP_MOD_FOLDER_${mod} \"${folder}\")\n")
+	endforeach()
+	file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/package.cmake" CONTENT "${settings}" @ONLY)
+	add_custom_target(package
+		COMMAND "${CMAKE_COMMAND}" "-DSETTINGS=${CMAKE_BINARY_DIR}/package.cmake" -P "${PROJECT_SOURCE_DIR}/cmake/Package.cmake"
+		DEPENDS "${pex_names}"
+		COMMENT "Making the downloads in ${CMAKE_BINARY_DIR}/package"
+		USES_TERMINAL
+		VERBATIM)
+	get_property(targets GLOBAL PROPERTY CNP_MOD_TARGETS)
+	add_dependencies(package ${targets})
+endfunction()

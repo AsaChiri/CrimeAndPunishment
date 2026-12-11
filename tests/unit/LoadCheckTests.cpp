@@ -411,3 +411,24 @@ TEST_CASE("saving while stopped writes back what was loaded; once the cause is f
 		CHECK(loaded.Fine(kWhiterun) == 30);
 	}
 }
+
+TEST_CASE("an error found when the game starts, such as an address this version of the game lacks, stops every new game and load", "[load-checks]")
+{
+	SpecWorld w;
+	w.Steal(kWhiterun, 30);
+	const auto saved = w.core.Save();
+	World loaded(LawFile::kNone);
+	loaded.core.FailAtStart({ { "", { "$CnP_Error_AddressesMissing", { "1.8.0.0", "PayFine, StartAlarm" } } } });
+	SECTION("a load stops with it, and saving writes back what was loaded")
+	{
+		REQUIRE(LoadStops(loaded, saved));
+		CHECK(Describe(loaded.core.Errors()).find("PayFine, StartAlarm") != std::string::npos);
+		CHECK(loaded.core.Save() == saved);
+	}
+	SECTION("a new game stops with it")
+	{
+		loaded.core.NewGame();
+		CHECK(loaded.core.Stopped());
+		CHECK(Describe(loaded.core.Errors()).find("1.8.0.0") != std::string::npos);
+	}
+}

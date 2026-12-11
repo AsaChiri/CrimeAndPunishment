@@ -7,6 +7,7 @@
 #include "ui/Client.h"
 
 #include <SkyrimTestFramework/SkyrimTestFramework.h>
+#include <engine/Address.h>
 
 using namespace SkyrimTestFramework;
 using namespace cnp_game_tests;
@@ -200,10 +201,12 @@ namespace
 		REQUIRE(jailed);
 	}
 
-	// The setting bSaveOnWait that serving time reads (40657): it autosaves while the setting is on, which the tests turn off, as they never save.
+	// The setting bSaveOnWait that serving time reads: it autosaves while the setting is on, which the tests turn off, as they never save.
+	const engine::Address kSaveOnWait{ "SaveOnWait", { { engine::kSE, 510568 }, { engine::kAE, 383643 } } };
+
 	RE::Setting* SaveOnWait()
 	{
-		auto* setting = REL::Relocation<RE::Setting*>{ REL::ID(383643) }.get();
+		auto* setting = kSaveOnWait.As<RE::Setting>();
 		const char* name = setting->GetName();
 		return name && std::string_view(name).starts_with("bSaveOnWait") ? setting : nullptr;
 	}

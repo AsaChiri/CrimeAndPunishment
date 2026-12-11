@@ -18,17 +18,14 @@
 
 | | |
 | --- | --- |
-| 游戏 | 天际特别版或周年纪念版，1.6.1170 或 1.6.640；不支持 1.5.97 和天际 VR |
+| 游戏 | 天际特别版或周年纪念版，1.7.104、1.6.1170、1.6.640 或 1.5.97；不支持天际 VR |
 | 必需 | [SKSE64](https://skse.silverlock.org/)、[Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444)、[SKSE Menu Framework](https://www.nexusmods.com/skyrimspecialedition/mods/120352) |
 | 推荐 | [ConsoleUtil Extended](https://www.nexusmods.com/skyrimspecialedition/mods/133569)：用于控制台命令 `cnp`；[powerofthree's Tweaks](https://www.nexusmods.com/skyrimspecialedition/mods/51073)：让法律文件可以用 EditorID 指定 Form |
 | 可选 | [MergeMapper](https://www.nexusmods.com/skyrimspecialedition/mods/74689)：在你合并了法律文件中指定的插件时使用 |
 
-游戏版本为 1.6.640 时，请使用这些模组适配该版本的文件。
+请使用这些模组适配你的游戏版本的文件。
 
-用模组管理器安装以下内容：
-
-1. 罪与罚本体。
-2. CnP 入门包，它把原版游戏的罪行、场景和法律带到罪与罚中，分为三个部分：Vanilla Reports 像原版游戏一样举报你的罪行，Vanilla Scenes 带来卫兵、战友团和赏金猎人，Vanilla Law 则是法律文件 *Vanilla*。
+用模组管理器安装罪与罚的下载包。安装程序会安装罪与罚本体，并提供 CnP 入门包的三个部分。入门包把原版游戏的罪行、场景和法律带到罪与罚中：Vanilla Reports 像原版游戏一样举报你的罪行，Vanilla Scenes 带来卫兵、战友团和赏金猎人，Vanilla Law 则是法律文件 *Vanilla*。三个部分默认都已选中；除非有别的模组取代其中某个部分，否则请全部安装。
 
 罪与罚各插件的加载顺序无关紧要。
 

@@ -1,0 +1,10 @@
+FormKey: 000827:CnPGameTests.esp
+EditorID: CnPGT_Scene
+Priority: 50
+QuestFormVersion: 0
+NextAliasID: 1
+Aliases:
+- Name: Actor
+  Flags:
+  - Optional
+  VoiceTypes: Null

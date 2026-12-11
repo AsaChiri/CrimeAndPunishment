@@ -12,7 +12,7 @@ say to them, and what the sentence is.
 The law that comes with CnP plays like the original game: guards come up to you, and you pay the fine, go to jail, resist, or try to bribe or
 persuade them. Every part of it can be changed in a menu in the game, and other mods can add their own crimes, characters and scenes.
 
-CnP is in alpha. It has been tested in the game on Skyrim 1.6.1170 and 1.6.640; Skyrim 1.5.97 and Skyrim VR aren't supported. If something goes
+CnP is in alpha. It has been tested in the game on Skyrim 1.7.104, 1.6.1170, 1.6.640 and 1.5.97; Skyrim VR isn't supported. If something goes
 wrong, please [open an issue](https://github.com/AsaChiri/CrimeAndPunishment/issues).
 
 ## What you can change
@@ -49,7 +49,7 @@ only add to it. The [mod author guide](docs/guide/modding.md) explains how to us
 
 ## Requirements
 
-Skyrim Special Edition or Anniversary Edition, version 1.6.1170 or 1.6.640, with [SKSE64](https://skse.silverlock.org/),
+Skyrim Special Edition or Anniversary Edition, version 1.7.104, 1.6.1170, 1.6.640 or 1.5.97, with [SKSE64](https://skse.silverlock.org/),
 [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) and
 [SKSE Menu Framework](https://www.nexusmods.com/skyrimspecialedition/mods/120352). The [player guide](docs/guide/players.md#installing) has the
 details. CnP and the Starter Pack are available in English and Simplified Chinese.
@@ -57,7 +57,7 @@ details. CnP and the Starter Pack are available in English and Simplified Chines
 ## License
 
 [GPL-3.0-or-later](LICENSE). The API, [`CnP/API.h`](CrimeAndPunishment/include/CnP/API.h) and [`CnP.psc`](CrimeAndPunishment/papyrus/CnP.psc), and
-the [example mods](docs/guide/modding.md#example-mods) are MIT, so that mods can use them as they are.
+the [example mods](docs/guide/modding.md#example-mods) are [MIT](LICENSE-MIT), so that mods can use them as they are.
 
 ## Acknowledgements
 

@@ -9,7 +9,7 @@
 | Offender | the player |
 | Hosting | public GitHub repository |
 | Text | English in the code and data, each language in the game's translation formats ([02 §12](02-architecture.md#12-text-and-languages)); CnP and the Starter Pack ship English and Simplified Chinese; development is in English |
-| Game version | developed on Steam 1.6.1170 with SKSE 2.2.8; the tests in the game also run on 1.6.640 with SKSE 2.2.3. Address Library IDs only, built for the Anniversary Edition's runtimes. SE 1.5.97 and VR need their own IDs |
+| Game version | developed on Steam 1.6.1170 with SKSE 2.2.8; the tests in the game also run on 1.7.104 with SKSE 2.3.1, on 1.6.640 with SKSE 2.2.3 and on 1.5.97 with SKSE 2.0.20. One DLL for SE and AE, by Address Library ID ([03 §4](03-engine-integration.md#4-hooks)); VR has IDs of its own and isn't supported |
 
 ## 2. Dependencies
 
@@ -18,7 +18,7 @@ The packages are in [vcpkg.json](../../vcpkg.json) and the submodules in [.gitmo
 
 | Need | Choice |
 | --- | --- |
-| Game API | CommonLibSSE-NG (alandtse, `ng`) |
+| Game API | CommonLibSSE-NG (alandtse, `ng`), with commonlib-shared, which its build fetches |
 | Function hooks | Microsoft Detours |
 | JSON, JSON Pointer | nlohmann-json |
 | Schema checks | json-schema-validator |
@@ -57,14 +57,8 @@ text, which Spriggit builds them from; they are changed in the Creation Kit or x
 | **M3** ✔ | Takeover of arrests and crime gold; the menu; crimes the law turns off | a script that clears crime gold pardons, its other changes do nothing, and reading it gives CnP's answer; where the engine's guards would arrest the player CnP begins the law's encounter instead, and a change made in the menu takes effect at once |
 | **M4** ✔ | Encounters, sentencing, punishments; Vanilla Scenes | a guard chosen by an enforcement rule walks up, and an arrest runs from response to punishment; `guards:attack` ends when the player yields; refusing the guard in `WIDeadBody01` ends in custody, and running from Cidhna Mine's ambush leads into its story under any law |
 | **M5** ✔ | NPCs other than guards as enforcers, mods' encounters and presenters; API frozen | the example mods work against the released API; the bounty collector is an encounter of Vanilla Scenes, whose payment the law prices and which pardons |
-| **M6** | The remaining example mods (`example-talos`, `example-favor`, `example-labor`, `example-defeat`) and example law files (`example-fines`, `example-forgetting`); CnP's download, with the Starter Pack | a new author adds a crime, an encounter and a punishment using only the docs, and a player brings them into the law in the menu |
-
-Not yet checked in the game:
-
-- guards help a victim who fights back;
-- the Orc strongholds' guards pass `IsGuard`;
-- Vanilla Scenes' lines show CnP's current answers, such as the bribe's price, after the alias is cleared and filled again;
-- the alias takes an NPC a mod requests while it is in a scene or in combat.
+| **M6** | CnP's download, with the Starter Pack, and the example mods' download: the first alpha | installed from its download with a mod manager, the Vanilla law imports, and a guard's arrest runs to its punishment |
+| **M7** | The remaining example mods (`example-talos`, `example-favor`, `example-labor`, `example-defeat`) and example law files (`example-fines`, `example-forgetting`) | a new author adds a crime, an encounter and a punishment using only the docs, and a player brings them into the law in the menu |
 
 ## 5. Risks
 

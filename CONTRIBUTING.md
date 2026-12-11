@@ -77,6 +77,13 @@ deleted. Other files there, such as MO2's `meta.ini`, stay.
 `cmake --install build/release --component <mod> --prefix <folder>` lays one mod out in `<folder>` as in the game's `Data` folder. The components are
 `CrimeAndPunishment`, `VanillaReports`, `VanillaScenes`, `VanillaLaw`, the example mods and `CnPGameTests`.
 
+## Making the downloads
+
+`cmake --build --preset local --target package` builds every mod and makes the downloads in `build/release/package`, one for each folder of
+`cmake/downloads`: CnP's, with the CnP Starter Pack, and the example mods'. Each is a 7z archive with a FOMOD installer, whose `ModuleConfig.xml`
+names the mods' folders, and the licenses. It clears the user's and the machine's names that
+the compiled scripts keep, and refuses while a file of a download names this machine or a path in the user's folder.
+
 ## Tests in the game
 
 ```text
@@ -91,6 +98,14 @@ options. The game shouldn't be used while it runs; the tests keep the display on
 Write a test in the game for what only the game can show, in the file of its feature in [tests/game/src](tests/game/src), named for what the player
 or a mod does and what follows. Everything else is tested off the game: the core in [tests/unit](tests/unit), the menu's pages in
 [tests/menu](tests/menu).
+
+## Game versions
+
+One DLL runs on every version of the game that the Address Library numbers. Each DLL lists the engine's functions and globals it uses in one table,
+by name, with their Address Library IDs: CnP's [Addresses.h](CrimeAndPunishment/src/bridge/Addresses.h) and Vanilla Reports'
+[Addresses.h](mods/VanillaReports/src/Addresses.h). At plugin load, the DLL finds them all in the running version's Address Library; CnP names those
+it lacks, and stops. Where a version gives a function a new ID, add the ID to the function's entries from that version on
+([engine/Address.h](engine/include/engine/Address.h)), and run the tests in the game on that version and the one before.
 
 ## Plugins, scripts and voices
 
@@ -120,8 +135,9 @@ Pack ship English and Simplified Chinese.
 | --- | --- |
 | `CrimeAndPunishment` | CnP: its DLL's sources in `src`, a folder per layer (`core`, `bridge`, `plugin`), `ui` for what its menu shows and sends, `pages` for its drawing; the APIs in `include` and `papyrus`; its ESM as text in `plugin`; the JSON Schemas in `schemas`; the console command's file in `SKSE` |
 | `mods` | the CnP Starter Pack and the example mods, a folder per mod |
+| `engine` | what the DLLs share about the engine: its functions and globals by name, with their Address Library IDs by game version |
 | `tests` | `unit`, the core's and the menu's logic; `menu`, the menu's pages drawn off the game; `game`, the tests in the game; `lint`, the checks |
-| `cmake` | the helpers that compile the scripts, build the plugins and deploy the mods; the vcpkg triplet |
+| `cmake` | the helpers that compile the scripts, build the plugins, deploy the mods and make the downloads; the downloads' installers; the vcpkg triplet |
 | `docs` | the [guides](docs/guide), the [design](docs/design) and the [research](docs/research) |
 | `extern` | third-party code and the Skyrim Test Framework, as Git submodules |
 

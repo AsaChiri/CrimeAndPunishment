@@ -115,11 +115,19 @@ namespace cnp
 		}
 	}
 
+	Problems Core::CheckStart() const
+	{
+		Problems errors = _startErrors;
+		auto definitions = _definitions.Check(_game);
+		errors.insert(errors.end(), std::make_move_iterator(definitions.begin()), std::make_move_iterator(definitions.end()));
+		return errors;
+	}
+
 	void Core::NewGame()
 	{
 		Reset();
 		LogNewDefinitionReports();
-		Problems errors = _definitions.Check(_game);
+		Problems errors = CheckStart();
 		if (!errors.empty()) {
 			Stop(std::move(errors));
 			return;

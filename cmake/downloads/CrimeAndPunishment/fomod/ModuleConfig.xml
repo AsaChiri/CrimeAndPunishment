@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CnP's download: CnP, and the parts of the CnP Starter Pack to choose, each a mod's folder in the download (cmake/Package.cmake). -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+	<moduleName>Crime and Punishment</moduleName>
+	<requiredInstallFiles>
+		<folder source="CrimeAndPunishment" destination="" />
+	</requiredInstallFiles>
+	<installSteps order="Explicit">
+		<installStep name="CnP Starter Pack / CnP 入门包">
+			<optionalFileGroups order="Explicit">
+				<group name="CnP Starter Pack / CnP 入门包" type="SelectAny">
+					<plugins order="Explicit">
+						<plugin name="Vanilla Reports">
+							<description>Reports your crimes as the original game detects them.
+像原版游戏那样发现并举报你的罪行。</description>
+							<files>
+								<folder source="CnP Starter Pack - Vanilla Reports" destination="" />
+							</files>
+							<typeDescriptor>
+								<type name="Recommended" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="Vanilla Scenes">
+							<description>Brings the guards, the Companions and the bounty collector.
+带来卫兵、战友团和赏金猎人。</description>
+							<files>
+								<folder source="CnP Starter Pack - Vanilla Scenes" destination="" />
+							</files>
+							<typeDescriptor>
+								<type name="Recommended" />
+							</typeDescriptor>
+						</plugin>
+						<plugin name="Vanilla Law">
+							<description>The law file Vanilla, which you import in CnP's menu to play as in the original game.
+法律文件 Vanilla，在罪与罚的菜单中导入它，就能像原版游戏那样游玩。</description>
+							<files>
+								<folder source="CnP Starter Pack - Vanilla Law" destination="" />
+							</files>
+							<typeDescriptor>
+								<type name="Recommended" />
+							</typeDescriptor>
+						</plugin>
+					</plugins>
+				</group>
+			</optionalFileGroups>
+		</installStep>
+	</installSteps>
+</config>

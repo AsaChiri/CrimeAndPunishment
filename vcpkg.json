@@ -17,7 +17,12 @@
     "magic-enum",
     "nlohmann-json",
     "rapidcsv",
-    "spdlog",
+    {
+      "name": "spdlog",
+      "features": [
+        "wchar"
+      ]
+    },
     "yaml-cpp"
   ],
   "vcpkg-configuration": {

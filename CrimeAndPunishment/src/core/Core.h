@@ -44,6 +44,8 @@ namespace cnp
 		Json Save() const;
 		bool Load(const Json& a_saved, Problems& a_problems);  // a save without CnP's state is a new game
 		bool Stopped() const { return _stopped; }
+		// What fails when the game starts, such as an address of the engine that this version of the game lacks: NewGame and Load stop with it.
+		void FailAtStart(Problems a_errors) { _startErrors = std::move(a_errors); }
 		// Shadow mode: incidents are recorded and charged, but no encounter or custody begins.
 		void SetShadow(bool a_shadow) { _shadow = a_shadow; }
 		bool Shadow() const { return _shadow; }
@@ -201,6 +203,7 @@ namespace cnp
 		void Stop(Problems a_errors);
 		void LogNewDefinitionReports();
 		void CheckSaved(Problems& a_errors) const;
+		Problems CheckStart() const;  // what fails at start, and the definitions' check
 		std::string CommitLaw(Json a_candidate, std::string_view a_path);
 		std::string Refused(std::string_view a_path, const Problems& a_problems);  // logs them, and returns them as the player reads them
 		std::string StoppedText() const;
@@ -283,6 +286,7 @@ namespace cnp
 		bool _stopped = false;
 		bool _shadow = false;
 		Problems _errors;
+		Problems _startErrors;
 		std::size_t _reportsLogged = 0;
 		Json _loaded;  // saved again while stopped
 

@@ -5,6 +5,7 @@
 #include "CnP.h"
 #include "CrimeHelpers.h"
 #include "Scenes.h"
+#include "ui/Client.h"
 
 #include <SkyrimTestFramework/SkyrimTestFramework.h>
 
@@ -20,9 +21,14 @@ namespace
 	constexpr RE::FormID kGreetTopic = 0x821;
 	constexpr RE::FormID kSubmitTopic = 0x822;
 	constexpr RE::FormID kResistTopic = 0x823;
+	constexpr RE::FormID kBribeTopic = 0x824;
 	constexpr RE::FormID kNeverMindTopic = 0x827;
 	constexpr RE::FormID kPayTopic = 0x828;
 	constexpr RE::FormID kServeTopic = 0x829;
+
+	// The test plugin's quest whose scene has its one actor stand where it is.
+	constexpr RE::FormID kSceneQuest = 0x827;
+	constexpr RE::FormID kScene = 0x828;
 
 	// WIDeadBody01, a guard's questions over a body.
 	constexpr RE::FormID kDeadBodyQuest = 0x3833C;
@@ -126,7 +132,66 @@ namespace
 
 		static RE::TESQuest* Quest() { return RE::TESForm::LookupByID<RE::TESQuest>(kDeadBodyQuest); }
 
-		std::vector<REX::EnumSet<RE::BGSBaseAlias::FLAGS, std::uint32_t>> _flags;
+		std::vector<decltype(RE::BGSBaseAlias::flags)> _flags;
+	};
+
+	// On the main thread: the text the dialogue menu shows for a topic the player can choose now; "" if it isn't offered.
+	std::string TopicText(RE::FormID a_topic)
+	{
+		const auto* topics = RE::MenuTopicManager::GetSingleton();
+		if (topics && topics->dialogueList) {
+			for (const auto* dialogue : *topics->dialogueList) {
+				if (dialogue && dialogue->parentTopic && dialogue->parentTopic->GetFormID() == a_topic) {
+					return dialogue->topicText.c_str();
+				}
+			}
+		}
+		return {};
+	}
+
+	// The NPC plays the test plugin's scene while this lives.
+	class InScene
+	{
+	public:
+		explicit InScene(RE::ObjectRefHandle a_npc)
+		{
+			OnMain([] {
+				bool started = false;
+				TestForm<RE::TESQuest>(kSceneQuest)->EnsureQuestStarted(started, true);
+				return true;
+			});
+			if (!WaitOnMain([] { return TestForm<RE::TESQuest>(kSceneQuest)->IsRunning(); }, 10s)) {
+				throw Failure("CnPGT_Scene didn't start");
+			}
+			OnMain([a_npc] {
+				static_cast<RE::BGSRefAlias*>(TestForm<RE::TESQuest>(kSceneQuest)->aliases[0])->ForceRefTo(ActorOf(a_npc));
+				CallPapyrus(TestForm<RE::BGSScene>(kScene), "Scene", "ForceStart");
+				return true;
+			});
+			playing = WaitOnMain(
+				[a_npc] {
+					const auto* actor = ActorOf(a_npc);
+					return actor && actor->GetCurrentScene() == TestForm<RE::BGSScene>(kScene);
+				},
+				10s);
+		}
+
+		InScene(const InScene&) = delete;
+		InScene& operator=(const InScene&) = delete;
+
+		~InScene()
+		{
+			try {
+				OnMain([] {
+					CallPapyrus(TestForm<RE::TESQuest>(kSceneQuest), "Quest", "Stop");
+					return true;
+				});
+			} catch (const std::exception& e) {
+				logger::error("CnPGT_Scene wasn't stopped: {}", e.what());
+			}
+		}
+
+		bool playing = false;
 	};
 
 	// The guard stands within the distance at which it greets, and the player comes quietly: the encounter ends, and the conversation goes on in
@@ -360,4 +425,86 @@ TEST_CASE("talking to a guard while wanted, the guard asks CnP for an encounter;
 	INFO(std::format("after the guard's line, {}", Now()));
 	CHECK(onlyNeverMind);
 	CHECK(EventsSince(mark, CnP::API::EventType::kEncounterBegan).size() == 1);
+}
+
+TEST_CASE("the arrest's lines show CnP's answers as they are when the guard greets: the bribe's price, also once the enforcer alias is cleared and "
+		  "filled again",
+	"[scenes]")
+{
+	const auto holds = WithTheVanillaLaw();
+	Pardon(kWhiterun);
+	OnMain([] {
+		SetPlayerGold(1000);
+		return true;
+	});
+	// The guard greets for the price the law sets; once the guard is taken out and Whiterun pardoned, the encounter ends and its alias is cleared.
+	const auto greetedFor = [&](int a_price) {
+		SetLaw("/encounters/guards:arrest/responses/guards:bribe", std::format(R"({{ "params": {{ "price": {} }} }})", a_price).c_str());
+		Arrest arrest(holds[0], 150.0f, 0.0f);
+		INFO(arrest.Text());
+		REQUIRE(arrest.greeted);
+		std::string text;
+		WaitOnMain(
+			[&] {
+				text = TopicText(ScenesForm(kBribeTopic));
+				return !text.empty();
+			},
+			30s);
+		INFO(std::format("offered: {}", Now()));
+		CHECK_FALSE(text.empty());
+		return text;
+	};
+	const auto first = greetedFor(111);
+	CHECK(first.contains("111"));
+	const bool ended = WaitFor([] { return OnMain([] { return cnp::ui::TextOf([](auto& a_scratch) { return Api().GetRunningEncounter(a_scratch); }); }).empty(); }, 30s);
+	REQUIRE(ended);
+	const auto second = greetedFor(222);
+	CHECK(second.contains("222"));
+}
+
+TEST_CASE("the enforcer alias takes the NPC a mod requests while it plays a scene or fights, which CnP doesn't choose itself", "[scenes]")
+{
+	constexpr RE::FormID kRift = 0x2816B;
+	const auto holds = WithTheVanillaLaw();
+	Pardon(kWhiterun);
+	Pardon(kRift);
+	// The Rift's charges, for which a rule sends Whiterun's guards: Whiterun has none, so its guards don't arrest the player by themselves, and the
+	// arrest begins only with an NPC CnP chooses or a mod requests.
+	SetLaw("/jurisdictions/skyrim:rift/enforcement", R"({ "whiterun_guards": { "order": 10,
+		"who": { "faction": "0x267EA~Skyrim.esm", "conditions": ["Self IsGuard NONE == 1"] }, "encounter": "guards:arrest" } })");
+	const auto requested = [&](const Guard& a_guard) {
+		const auto mark = EventMark();
+		Report("skyrim:trespass", kRift);
+		std::this_thread::sleep_for(3s);
+		CHECK(EventsSince(mark, CnP::API::EventType::kEncounterBegan).empty());
+		const auto [encounter, enforcer] = OnMain([&] {
+			const auto begun = cnp::ui::TextOf([&](auto& a_scratch) { return Api().RequestEncounter(a_guard.id, a_scratch); });
+			return std::pair{ begun, Api().GetEnforcer("guards:arrest") };
+		});
+		CHECK(encounter == "guards:arrest");
+		CHECK(enforcer == a_guard.id);
+		Pardon(kRift);
+		CHECK(WaitFor([&] { return EventsSince(mark, CnP::API::EventType::kEncounterEnded, "guards:arrest").size() == 1; }, 30s));
+	};
+
+	SECTION("in a scene")
+	{
+		const Guard guard(holds[0], 300.0f, 0.0f);
+		const InScene scene(guard.handle);
+		INFO(std::format("the guard: {}", OnMain([&] { return Sight(guard.handle); })));
+		REQUIRE(scene.playing);
+		requested(guard);
+	}
+	SECTION("in combat")
+	{
+		const Guard guard(holds[0], 300.0f, 0.0f);
+		OnMain([&] {
+			CallPapyrus(ActorOf(guard.handle), "Actor", "StartCombat", static_cast<RE::Actor*>(Player()));
+			return true;
+		});
+		const bool fights = WaitFor([&] { return Fighting(guard.handle); }, 10s);
+		INFO(std::format("the guard: {}", OnMain([&] { return Sight(guard.handle); })));
+		REQUIRE(fights);
+		requested(guard);
+	}
 }

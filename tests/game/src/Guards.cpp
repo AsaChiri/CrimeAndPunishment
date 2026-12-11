@@ -4,6 +4,7 @@
 #include "CnP.h"
 #include "CrimeHelpers.h"
 #include "Scenes.h"
+#include "bridge/Addresses.h"
 
 #include <SkyrimTestFramework/SkyrimTestFramework.h>
 
@@ -244,9 +245,8 @@ TEST_CASE("a guard that would arrest the player on sight begins the encounter th
 		const auto handle = Place(guardBase, 3000.0f, 0.0f);
 		auto* actor = ActorOf(handle);
 		actor->EnableAI(false);
-		using func_t = bool(RE::Actor*, RE::Actor*);
-		static REL::Relocation<func_t*> arrestOnSight{ REL::ID(39748) };
-		return std::tuple{ handle, actor->GetFormID(), arrestOnSight(actor, Player()) };
+		const bool wouldArrest = cnp::bridge::addresses::kArrestOnSight.As<bool(RE::Actor*, RE::Actor*)>()(actor, Player());
+		return std::tuple{ handle, actor->GetFormID(), wouldArrest };
 	});
 	CHECK_FALSE(arrests);
 	const auto onSight = std::format("{:08X} would arrest the player on sight: CnP begins guards:arrest", guardId);
@@ -469,4 +469,56 @@ TEST_CASE("after a crime no guard saw, CnP begins the law's encounter with a loa
 	CHECK(aliasCleared);
 	EndConversation();
 	Remove(guard);
+}
+
+TEST_CASE("an Orc stronghold's guard passes IsGuard: after a crime in the strongholds, the Vanilla law's rules begin the guards' arrest with it",
+	"[guards]")
+{
+	constexpr RE::FormID kOrcs = 0x28713;  // CrimeFactionOrcs
+	WithTheVanillaLaw();
+	Pardon(kOrcs);
+	const HoldNpcs strongholds{ Hold{ "the Orc strongholds", kOrcs }, {} };
+	const Guard guard(strongholds, 300.0f, 0.0f);  // placed only if it passes IsGuard
+	CHECK(OnMain([&] { return ActorOf(guard.handle)->IsGuard(); }));
+	const auto mark = EventMark();
+	Report("skyrim:assault", kOrcs);
+	const bool began = WaitFor([&] { return !EventsSince(mark, CnP::API::EventType::kEncounterBegan, "guards:arrest").empty(); }, 30s);
+	INFO(std::format("the guard {:X}: {}", guard.id, OnMain([&] { return Sight(guard.handle); })));
+	REQUIRE(began);
+	CHECK(OnMain([] { return Api().GetEnforcer("guards:arrest"); }) == guard.id);
+}
+
+TEST_CASE("guards help a victim who fights back: a guard who sees the player assault an NPC that fights back joins the fight against the player, as in "
+		  "the original game",
+	"[guards]")
+{
+	const auto holds = WithTheVanillaLaw();
+	const auto& hold = holds[0];
+	Pardon(hold.hold.crimeFaction);
+	// The guard waits without AI until the assault, as in the arrest tests above.
+	const Guard guard(hold, 450.0f, 300.0f);
+	OnMain([&] {
+		ActorOf(guard.handle)->EnableAI(false);
+		return true;
+	});
+	Scene(hold, 1, [&](const std::vector<RE::ObjectRefHandle>& a_npcs) {
+		const auto victim = a_npcs.front();
+		OnMain([&] {
+			ActorOf(guard.handle)->EnableAI(true);
+			auto* actor = ActorOf(victim);
+			CallPapyrus(actor, "Actor", "SendAssaultAlarm");
+			CallPapyrus(actor, "Actor", "StartCombat", static_cast<RE::Actor*>(Player()));
+			return true;
+		});
+		const bool fightsBack = WaitFor([&] { return Fighting(victim); }, 10s);
+		const bool helps = WaitOnMain(
+			[&] {
+				auto* actor = ActorOf(guard.handle);
+				return actor && actor->IsInCombat() && actor->GetActorRuntimeData().currentCombatTarget.get().get() == Player();
+			},
+			20s);
+		INFO(std::format("the victim: {}; the guard: {}", OnMain([&] { return Sight(victim); }), OnMain([&] { return Sight(guard.handle); })));
+		REQUIRE(fightsBack);
+		CHECK(helps);
+	});
 }

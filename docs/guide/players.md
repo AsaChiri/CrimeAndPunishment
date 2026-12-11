@@ -25,18 +25,17 @@ The law is saved with your game. You can export it to a file, share it, or impor
 
 | | |
 | --- | --- |
-| Game | Skyrim Special Edition or Anniversary Edition, 1.6.1170 or 1.6.640; 1.5.97 and Skyrim VR aren't supported |
+| Game | Skyrim Special Edition or Anniversary Edition, 1.7.104, 1.6.1170, 1.6.640 or 1.5.97; Skyrim VR isn't supported |
 | Required | [SKSE64](https://skse.silverlock.org/), [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444), [SKSE Menu Framework](https://www.nexusmods.com/skyrimspecialedition/mods/120352) |
 | Recommended | [ConsoleUtil Extended](https://www.nexusmods.com/skyrimspecialedition/mods/133569), for the console command `cnp`; [powerofthree's Tweaks](https://www.nexusmods.com/skyrimspecialedition/mods/51073), to name forms by editor ID in law files |
 | Optional | [MergeMapper](https://www.nexusmods.com/skyrimspecialedition/mods/74689), if you merge plugins that a law file names |
 
-On 1.6.640, use the versions of these mods made for it.
+Use the versions of these mods made for your game's version.
 
-Install these with your mod manager:
-
-1. Crime and Punishment itself.
-2. The CnP Starter Pack, which brings the original game's crimes, scenes and law to CnP. It has three parts: Vanilla Reports reports your crimes as
-   the game does, Vanilla Scenes brings the guards, the Companions and the bounty collector, and Vanilla Law is the *Vanilla* law file.
+Install CnP's download with your mod manager. Its installer installs Crime and Punishment and offers the three parts of the CnP Starter Pack,
+which brings the original game's crimes, scenes and law to CnP: Vanilla Reports reports your crimes as the game does, Vanilla Scenes brings the
+guards, the Companions and the bounty collector, and Vanilla Law is the *Vanilla* law file. All three are chosen; leave one out only for a mod
+that takes its place.
 
 The load order of CnP's plugins doesn't matter.
 
